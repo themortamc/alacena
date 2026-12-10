@@ -1,17 +1,33 @@
-# alacena
+# Alacena (Deskathon 2026)
 
-A new Flutter project.
+App Flutter para planificar comidas, aprovechar lo que ya hay en la alacena/heladera, cuidar la nutrición y evitar el desperdicio de alimentos.
 
-## Getting Started
+## Estructura de carpetas (para no pisarnos en Git)
 
-This project is a starting point for a Flutter application.
+Cada integrante trabaja solo en sus carpetas dentro de `lib/`. Antes de pedirle código a tu IA, pásale `AGENTS.md`.
 
-A few resources to get you started if this is your first Flutter project:
+- `lib/models/` — **Natanael**: Modelos de datos compartidos y mocks.
+- `lib/theme/` — **Natanael**: Colores, tipografía y tema visual.
+- `lib/widgets/` — **Natanael**: Componentes reutilizables.
+- `lib/screens/home/` — **Natanael**: Tablero principal, menú semanal y lista de compras.
+- `lib/screens/auth/` — **Anne**: Login y registro.
+- `lib/screens/capture/` — **Anne**: Cámara/carga de foto de alacena o plato y pantalla de progreso.
+- `lib/screens/nutrition/` — **ProPlayer on Bush**: Detalle nutricional, calorías, macros y recetas.
+- `lib/prompts/` — **ProPlayer on Bush**: Prompts y reglas de nutrición.
+- `lib/screens/tips/` — **Starfire**: Retos y tips de cero desperdicio.
+- `lib/services/` — **mort4mc**: Conexión con IA local/nube y autenticación.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Comandos rápidos
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+# Correr en navegador para probar rápido
+flutter run -d chrome
+
+# Verificar que no haya errores antes de pushear
+flutter analyze
+flutter test
+```
+
+## APK de prueba
+Cada push a `main` compila automáticamente el APK en GitHub Actions y lo publica en:
+https://github.com/themortamc/alacena/releases/download/ultima/alacena.apk
