@@ -18,8 +18,15 @@ Este proyecto usa **Flutter** (`lib/`). Todo el equipo programa asistido por IA,
 | **Natanael (`nathaniel_25`)** | `lib/models/`, `lib/theme/`, `lib/widgets/`, `lib/screens/home/` | Modelos/mocks compartidos, estilos (Mobbin), widgets base, navegación y tablero principal. |
 | **Anne** | `lib/screens/auth/`, `lib/screens/capture/` | Login/registro, captura de foto (alacena/plato), formulario inicial y pantalla de progreso. |
 | **ProPlayer on Bush** | `lib/screens/nutrition/`, `lib/prompts/` | Vista y lógica nutricional (calorías, macros, recetas), prompts y reglas del producto. |
-| **mort4mc** | `lib/services/` | Servicios de IA (local/nube), autenticación backend y deploy/CI. |
+| **mort4mc** | `lib/services/` | Servicios listos en `lib/services/services.dart`: `AuthService` (login local + invitado), `AiConfigService` y `AiOrchestratorService` (Cactus local + Gemini/Groq/Ollama + fallback demo). |
 | **Starfire (`Starfire [TDP]`)** | `lib/screens/tips/` | Pantalla de tips/retos cero desperdicio, pruebas en APK y video demo. |
+
+## Guía visual / UI (mantener mismo estilo entre todos)
+- **Tema base:** Usa `AppColors` y `AppTheme.light` de `lib/theme/app_theme.dart`. Fondo claro cálido (`#F7F5F0`), tarjetas blancas (`#FFFFFF`) con `borderRadius: 20` y borde sutil (`#E6E1D6`), sin fondo negro ni ruido visual.
+- **Inicio (`home`):** Selector semanal arriba, tarjeta principal con anillo/arco de calorías + 3 mini-tarjetas de macros (`Proteína`, `Carbos`, `Grasas`), lista de comidas del día con miniatura + `kcal · P · C · F`, y botón flotante de cámara para escanear alacena o plato.
+- **Detalle nutricional (`nutrition`):** Foto del plato arriba, badge de aprovechamiento/calidad (ej. `A+ · 95%`), selector rápido de porción y desglose de macros.
+- **Tips / Cero desperdicio (`tips`):** Anillos concéntricos simples de progreso (ingredientes aprovechados, meta nutricional, ahorro) + lista accionable.
+- **Navegación:** Barra inferior limpia de hasta 4 tabs (`Inicio`, `Nutrición`, `Tips`, `Perfil`) y botón flotante de escaneo.
 
 ## Antes de hacer `git push`
 1. Corre `flutter analyze` (sin errores).

@@ -1,0 +1,404 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'ai_config_service.dart';
+import 'cloud_ai_client.dart';
+import 'local_ai/local_ai_client.dart';
+import 'service_models.dart';
+
+/// Orquestador principal de IA (Local Cactus + Gemini/Groq/Ollama + Fallback).
+class AiOrchestratorService extends ChangeNotifier {
+  AiOrchestratorService({
+    required this.config,
+    LocalAiClient? localAi,
+    CloudAiClient? cloudAi,
+  })  : _localAi = localAi ?? createLocalAiClient(),
+        _cloudAi = cloudAi ?? CloudAiClient();
+
+  static const _lastResultKey = 'alacena_last_result_v1';
+
+  final AiConfigService config;
+  final LocalAiClient _localAi;
+  final CloudAiClient _cloudAi;
+
+  bool _isProcessing = false;
+  double? _localDownloadProgress;
+  String? _localDownloadStatus;
+  String? _lastError;
+  AlacenaAnalysisResult? _lastResult;
+  List<PipelineStep> _steps = const [];
+
+  bool get isProcessing => _isProcessing;
+  bool get isLocalAiSupported => _localAi.isSupported;
+  bool get isLocalModelLoaded => _localAi.isModelLoaded;
+  String? get loadedLocalModel => _localAi.loadedModelSlug;
+  double? get localDownloadProgress => _localDownloadProgress;
+  String? get localDownloadStatus => _localDownloadStatus;
+  String? get lastError => _lastError;
+  AlacenaAnalysisResult? get lastResult => _lastResult;
+  List<PipelineStep> get steps => _steps;
+
+  Future<void> restoreLastResult() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_lastResultKey);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final modeName = decoded['mode'] as String? ?? 'pantry';
+      final mode = modeName == 'meal' ? ScanMode.meal : ScanMode.pantry;
+      _lastResult = AlacenaAnalysisResult.fromJson(
+        decoded,
+        mode: mode,
+        engineUsed: decoded['engineUsed'] as String? ?? 'Guardado',
+        usedFallback: decoded['usedFallback'] as bool? ?? false,
+      );
+      notifyListeners();
+    } catch (_) {
+      // Ignora resultados corruptos de versiones previas.
+    }
+  }
+
+  Future<List<LocalModelInfo>> listLocalModels() => _localAi.listAvailableModels();
+
+  Future<void> prepareLocalModel(String modelSlug) async {
+    _localDownloadStatus = 'Descargando $modelSlug...';
+    _localDownloadProgress = 0;
+    notifyListeners();
+    try {
+      await _localAi.downloadAndInit(
+        modelSlug: modelSlug,
+        onProgress: (progress, status, isError) {
+          _localDownloadProgress = progress;
+          _localDownloadStatus = status;
+          if (isError) _lastError = status;
+          notifyListeners();
+        },
+      );
+      await config.update(cactusModelSlug: modelSlug);
+      _localDownloadStatus = 'Modelo $modelSlug listo offline';
+      _localDownloadProgress = 1.0;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<AlacenaAnalysisResult> analyzePantry({
+    Uint8List? imageBytes,
+    String notes = '',
+    int people = 2,
+    double weeklyBudget = 500,
+    String currency = 'MXN',
+    String goal = 'Comer sano y evitar desperdicio',
+    List<String> restrictions = const [],
+  }) {
+    final prompt = _buildPantryPrompt(
+      notes: notes,
+      people: people,
+      weeklyBudget: weeklyBudget,
+      currency: currency,
+      goal: goal,
+      restrictions: restrictions,
+    );
+    return _runPipeline(
+      mode: ScanMode.pantry,
+      prompt: prompt,
+      imageBytes: imageBytes,
+      currency: currency,
+    );
+  }
+
+  Future<AlacenaAnalysisResult> analyzeMealPlate({
+    Uint8List? imageBytes,
+    String notes = '',
+    String currency = 'MXN',
+  }) {
+    final prompt = _buildMealPrompt(notes: notes);
+    return _runPipeline(
+      mode: ScanMode.meal,
+      prompt: prompt,
+      imageBytes: imageBytes,
+      currency: currency,
+    );
+  }
+
+  Future<AlacenaAnalysisResult> _runPipeline({
+    required ScanMode mode,
+    required String prompt,
+    required Uint8List? imageBytes,
+    required String currency,
+  }) async {
+    _isProcessing = true;
+    _lastError = null;
+    _steps = [
+      PipelineStep(
+        id: 'vision',
+        title: mode == ScanMode.pantry
+            ? 'Agente Cero Desperdicio'
+            : 'Agente Visión Nutricional',
+        subtitle: mode == ScanMode.pantry
+            ? 'Detectando ingredientes de tu alacena...'
+            : 'Identificando alimentos y porciones del plato...',
+        status: PipelineStepStatus.working,
+      ),
+      const PipelineStep(
+        id: 'nutrition',
+        title: 'Agente Nutricionista',
+        subtitle: 'Calculando calorías, macros y recetas',
+      ),
+      const PipelineStep(
+        id: 'shopping',
+        title: 'Agente Compras y Hábitos',
+        subtitle: 'Armando lista inteligente y consejos cero desperdicio',
+      ),
+    ];
+    notifyListeners();
+
+    try {
+      final rawOutput = await _executeInference(
+        prompt: prompt,
+        imageBytes: imageBytes,
+      );
+
+      _setStepStatus(0, PipelineStepStatus.done);
+      _setStepStatus(1, PipelineStepStatus.working);
+
+      AlacenaAnalysisResult result;
+      if (rawOutput != null) {
+        final parsed = AlacenaAnalysisResult.tryExtractJsonObject(rawOutput.$1);
+        if (parsed != null) {
+          result = AlacenaAnalysisResult.fromJson(
+            parsed,
+            mode: mode,
+            engineUsed: rawOutput.$2,
+          );
+        } else {
+          _lastError = 'La IA no devolvió JSON válido; se usó respaldo demo.';
+          result = AlacenaAnalysisResult.mock(
+            mode: mode,
+            currency: currency,
+            engineUsed: '${rawOutput.$2} (fallback demo)',
+          );
+        }
+      } else {
+        result = AlacenaAnalysisResult.mock(
+          mode: mode,
+          currency: currency,
+        );
+      }
+
+      _setStepStatus(1, PipelineStepStatus.done);
+      _setStepStatus(2, PipelineStepStatus.working);
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+      _setStepStatus(2, PipelineStepStatus.done);
+
+      _lastResult = result;
+      await _persistResult(result);
+      return result;
+    } finally {
+      _isProcessing = false;
+      notifyListeners();
+    }
+  }
+
+  Future<(String, String)?> _executeInference({
+    required String prompt,
+    required Uint8List? imageBytes,
+  }) async {
+    switch (config.mode) {
+      case AiMode.cactusLocal:
+        return _tryLocalCactus(prompt, imageBytes);
+      case AiMode.geminiCloud:
+        return _tryGemini(prompt, imageBytes);
+      case AiMode.groqCloud:
+        return _tryGroq(prompt, imageBytes);
+      case AiMode.ollamaLocal:
+        return _tryOllama(prompt, imageBytes);
+      case AiMode.auto:
+        if (_localAi.isSupported && _localAi.isModelLoaded) {
+          final local = await _tryLocalCactus(prompt, imageBytes);
+          if (local != null) return local;
+        }
+        if (config.geminiApiKey.isNotEmpty) {
+          final gemini = await _tryGemini(prompt, imageBytes);
+          if (gemini != null) return gemini;
+        }
+        if (config.groqApiKey.isNotEmpty) {
+          final groq = await _tryGroq(prompt, imageBytes);
+          if (groq != null) return groq;
+        }
+        return null;
+    }
+  }
+
+  Future<(String, String)?> _tryLocalCactus(
+    String prompt,
+    Uint8List? imageBytes,
+  ) async {
+    if (!_localAi.isSupported || !_localAi.isModelLoaded) return null;
+    try {
+      final text = await _localAi.analyze(prompt: prompt, imageBytes: imageBytes);
+      return (text, 'Local Cactus (${_localAi.loadedModelSlug ?? 'on-device'})');
+    } catch (e) {
+      _lastError = 'Cactus local falló: $e';
+      return null;
+    }
+  }
+
+  Future<(String, String)?> _tryGemini(
+    String prompt,
+    Uint8List? imageBytes,
+  ) async {
+    if (config.geminiApiKey.isEmpty) return null;
+    try {
+      final text = await _cloudAi.analyzeWithGemini(
+        apiKey: config.geminiApiKey,
+        prompt: prompt,
+        imageBytes: imageBytes,
+      );
+      return (text, 'Gemini 2.5 Flash');
+    } catch (e) {
+      _lastError = 'Gemini falló: $e';
+      return null;
+    }
+  }
+
+  Future<(String, String)?> _tryGroq(
+    String prompt,
+    Uint8List? imageBytes,
+  ) async {
+    if (config.groqApiKey.isEmpty) return null;
+    try {
+      final text = await _cloudAi.analyzeWithGroq(
+        apiKey: config.groqApiKey,
+        prompt: prompt,
+        imageBytes: imageBytes,
+      );
+      return (text, 'Groq Vision');
+    } catch (e) {
+      _lastError = 'Groq falló: $e';
+      return null;
+    }
+  }
+
+  Future<(String, String)?> _tryOllama(
+    String prompt,
+    Uint8List? imageBytes,
+  ) async {
+    try {
+      final text = await _cloudAi.analyzeWithOllama(
+        baseUrl: config.ollamaBaseUrl,
+        model: config.ollamaModel,
+        prompt: prompt,
+        imageBytes: imageBytes,
+      );
+      return (text, 'Ollama (${config.ollamaModel})');
+    } catch (e) {
+      _lastError = 'Ollama falló: $e';
+      return null;
+    }
+  }
+
+  void _setStepStatus(int index, PipelineStepStatus status) {
+    if (index < 0 || index >= _steps.length) return;
+    final copy = List<PipelineStep>.from(_steps);
+    copy[index] = copy[index].copyWith(status: status);
+    _steps = copy;
+    notifyListeners();
+  }
+
+  Future<void> _persistResult(AlacenaAnalysisResult result) async {
+    final prefs = await SharedPreferences.getInstance();
+    final payload = {
+      'mode': result.mode.name,
+      'engineUsed': result.engineUsed,
+      'usedFallback': result.usedFallback,
+      'summaryTitle': result.summaryTitle,
+      'ingredients': result.ingredients.map((e) => e.toJson()).toList(),
+      'meals': result.meals.map((e) => e.toJson()).toList(),
+      'shoppingList': result.shoppingList.map((e) => e.toJson()).toList(),
+      'zeroWasteTips': result.zeroWasteTips,
+      'dailyNutrition': result.dailyNutrition.toJson(),
+      'wasteAvoidedKg': result.wasteAvoidedKg,
+      'currency': result.currency,
+      'estimatedShoppingCost': result.estimatedShoppingCost,
+    };
+    await prefs.setString(_lastResultKey, jsonEncode(payload));
+  }
+
+  String _buildPantryPrompt({
+    required String notes,
+    required int people,
+    required double weeklyBudget,
+    required String currency,
+    required String goal,
+    required List<String> restrictions,
+  }) {
+    return '''
+Eres un equipo experto en nutrición y cocina cero desperdicio.
+Analiza la foto de la alacena/heladera (y las notas: "$notes") para $people personas, presupuesto semanal $weeklyBudget $currency, objetivo "$goal", restricciones: ${restrictions.isEmpty ? 'ninguna' : restrictions.join(', ')}.
+
+Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
+{
+  "summaryTitle": "Resumen corto del plan",
+  "ingredients": [{"name": "Tomate", "quantity": "3 unidades", "expiresInDays": 3}],
+  "meals": [
+    {
+      "day": "Día 1",
+      "mealType": "Almuerzo",
+      "name": "Nombre del plato",
+      "minutes": 20,
+      "usesHomeIngredients": true,
+      "nutrition": {"kcal": 520, "proteinGrams": 28, "carbsGrams": 54, "fatGrams": 16, "utilizationScore": 92, "grade": "A"},
+      "ingredients": ["ingrediente 1"],
+      "steps": ["paso 1"]
+    }
+  ],
+  "shoppingList": [{"name": "Cebolla", "quantity": "2 unidades", "aisle": "Verdulería", "estimatedPrice": 20}],
+  "zeroWasteTips": ["Consejo práctico 1"],
+  "dailyNutrition": {"kcal": 1850, "proteinGrams": 110, "carbsGrams": 200, "fatGrams": 60, "utilizationScore": 90, "grade": "A"},
+  "wasteAvoidedKg": 1.4,
+  "currency": "$currency",
+  "estimatedShoppingCost": 120
+}
+''';
+  }
+
+  String _buildMealPrompt({required String notes}) {
+    return '''
+Eres un nutricionista experto. Analiza la foto del plato de comida (notas adicionales: "$notes").
+Estima ingredientes visibles, calorías, macronutrientes (proteínas, carbohidratos, grasas), calidad nutricional (A+, A, B, C) y da consejos prácticos de aprovechamiento/mejora.
+
+Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
+{
+  "summaryTitle": "Nombre del plato detectado",
+  "ingredients": [{"name": "Pollo", "quantity": "150 g", "expiresInDays": null}],
+  "meals": [
+    {
+      "day": "Hoy",
+      "mealType": "Comida",
+      "name": "Nombre del plato",
+      "minutes": 15,
+      "usesHomeIngredients": true,
+      "nutrition": {"kcal": 540, "proteinGrams": 38, "carbsGrams": 52, "fatGrams": 16, "utilizationScore": 90, "grade": "A"},
+      "ingredients": ["150 g pollo"],
+      "steps": ["Observación nutricional 1"]
+    }
+  ],
+  "shoppingList": [],
+  "zeroWasteTips": ["Consejo de conservación o aprovechamiento"],
+  "dailyNutrition": {"kcal": 540, "proteinGrams": 38, "carbsGrams": 52, "fatGrams": 16, "utilizationScore": 90, "grade": "A"},
+  "wasteAvoidedKg": 0.3,
+  "currency": "MXN",
+  "estimatedShoppingCost": 0
+}
+''';
+  }
+
+  @override
+  void dispose() {
+    _localAi.dispose();
+    super.dispose();
+  }
+}

@@ -1,0 +1,521 @@
+import 'dart:convert';
+
+enum ScanMode { pantry, meal }
+
+enum AiMode {
+  auto,
+  cactusLocal,
+  geminiCloud,
+  groqCloud,
+  ollamaLocal,
+}
+
+enum PipelineStepStatus { pending, working, done, skipped }
+
+class PipelineStep {
+  const PipelineStep({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    this.status = PipelineStepStatus.pending,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final PipelineStepStatus status;
+
+  PipelineStep copyWith({PipelineStepStatus? status, String? subtitle}) {
+    return PipelineStep(
+      id: id,
+      title: title,
+      subtitle: subtitle ?? this.subtitle,
+      status: status ?? this.status,
+    );
+  }
+}
+
+class UserSession {
+  const UserSession({
+    required this.id,
+    required this.name,
+    required this.email,
+    this.isGuest = false,
+  });
+
+  final String id;
+  final String name;
+  final String email;
+  final bool isGuest;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'email': email,
+        'isGuest': isGuest,
+      };
+
+  factory UserSession.fromJson(Map<String, dynamic> json) {
+    return UserSession(
+      id: json['id'] as String? ?? 'guest',
+      name: json['name'] as String? ?? 'Invitado',
+      email: json['email'] as String? ?? '',
+      isGuest: json['isGuest'] as bool? ?? false,
+    );
+  }
+}
+
+class LocalModelInfo {
+  const LocalModelInfo({
+    required this.slug,
+    required this.name,
+    required this.sizeMb,
+    required this.supportsVision,
+    required this.description,
+    this.isDownloaded = false,
+  });
+
+  final String slug;
+  final String name;
+  final int sizeMb;
+  final bool supportsVision;
+  final String description;
+  final bool isDownloaded;
+
+  LocalModelInfo copyWith({bool? isDownloaded}) {
+    return LocalModelInfo(
+      slug: slug,
+      name: name,
+      sizeMb: sizeMb,
+      supportsVision: supportsVision,
+      description: description,
+      isDownloaded: isDownloaded ?? this.isDownloaded,
+    );
+  }
+}
+
+class DetectedIngredient {
+  const DetectedIngredient({
+    required this.name,
+    required this.quantity,
+    this.expiresInDays,
+  });
+
+  final String name;
+  final String quantity;
+  final int? expiresInDays;
+
+  factory DetectedIngredient.fromJson(Map<String, dynamic> json) {
+    return DetectedIngredient(
+      name: json['name'] as String? ?? 'Ingrediente',
+      quantity: json['quantity'] as String? ?? '1 unidad',
+      expiresInDays: (json['expiresInDays'] as num?)?.toInt(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'quantity': quantity,
+        'expiresInDays': expiresInDays,
+      };
+}
+
+class NutritionSummary {
+  const NutritionSummary({
+    required this.kcal,
+    required this.proteinGrams,
+    required this.carbsGrams,
+    required this.fatGrams,
+    this.utilizationScore = 90,
+    this.grade = 'A',
+  });
+
+  final int kcal;
+  final int proteinGrams;
+  final int carbsGrams;
+  final int fatGrams;
+  final int utilizationScore;
+  final String grade;
+
+  factory NutritionSummary.fromJson(Map<String, dynamic> json) {
+    return NutritionSummary(
+      kcal: (json['kcal'] as num?)?.toInt() ?? 0,
+      proteinGrams: (json['proteinGrams'] as num?)?.toInt() ?? 0,
+      carbsGrams: (json['carbsGrams'] as num?)?.toInt() ?? 0,
+      fatGrams: (json['fatGrams'] as num?)?.toInt() ?? 0,
+      utilizationScore: (json['utilizationScore'] as num?)?.toInt() ?? 90,
+      grade: json['grade'] as String? ?? 'A',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'kcal': kcal,
+        'proteinGrams': proteinGrams,
+        'carbsGrams': carbsGrams,
+        'fatGrams': fatGrams,
+        'utilizationScore': utilizationScore,
+        'grade': grade,
+      };
+}
+
+class MealSuggestion {
+  const MealSuggestion({
+    required this.day,
+    required this.mealType,
+    required this.name,
+    required this.minutes,
+    required this.nutrition,
+    required this.ingredients,
+    required this.steps,
+    this.usesHomeIngredients = true,
+  });
+
+  final String day;
+  final String mealType;
+  final String name;
+  final int minutes;
+  final NutritionSummary nutrition;
+  final List<String> ingredients;
+  final List<String> steps;
+  final bool usesHomeIngredients;
+
+  factory MealSuggestion.fromJson(Map<String, dynamic> json) {
+    return MealSuggestion(
+      day: json['day'] as String? ?? 'Hoy',
+      mealType: json['mealType'] as String? ?? 'Almuerzo',
+      name: json['name'] as String? ?? 'Plato saludable',
+      minutes: (json['minutes'] as num?)?.toInt() ?? 20,
+      nutrition: NutritionSummary.fromJson(
+        (json['nutrition'] as Map<String, dynamic>?) ?? const {},
+      ),
+      ingredients: (json['ingredients'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      steps: (json['steps'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      usesHomeIngredients: json['usesHomeIngredients'] as bool? ?? true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'day': day,
+        'mealType': mealType,
+        'name': name,
+        'minutes': minutes,
+        'nutrition': nutrition.toJson(),
+        'ingredients': ingredients,
+        'steps': steps,
+        'usesHomeIngredients': usesHomeIngredients,
+      };
+}
+
+class ShoppingItemSuggestion {
+  const ShoppingItemSuggestion({
+    required this.name,
+    required this.quantity,
+    required this.aisle,
+    required this.estimatedPrice,
+  });
+
+  final String name;
+  final String quantity;
+  final String aisle;
+  final double estimatedPrice;
+
+  factory ShoppingItemSuggestion.fromJson(Map<String, dynamic> json) {
+    return ShoppingItemSuggestion(
+      name: json['name'] as String? ?? '',
+      quantity: json['quantity'] as String? ?? '1',
+      aisle: json['aisle'] as String? ?? 'Almacén',
+      estimatedPrice: (json['estimatedPrice'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'quantity': quantity,
+        'aisle': aisle,
+        'estimatedPrice': estimatedPrice,
+      };
+}
+
+class AlacenaAnalysisResult {
+  const AlacenaAnalysisResult({
+    required this.mode,
+    required this.engineUsed,
+    required this.usedFallback,
+    required this.summaryTitle,
+    required this.ingredients,
+    required this.meals,
+    required this.shoppingList,
+    required this.zeroWasteTips,
+    required this.dailyNutrition,
+    required this.wasteAvoidedKg,
+    required this.currency,
+    required this.estimatedShoppingCost,
+  });
+
+  final ScanMode mode;
+  final String engineUsed;
+  final bool usedFallback;
+  final String summaryTitle;
+  final List<DetectedIngredient> ingredients;
+  final List<MealSuggestion> meals;
+  final List<ShoppingItemSuggestion> shoppingList;
+  final List<String> zeroWasteTips;
+  final NutritionSummary dailyNutrition;
+  final double wasteAvoidedKg;
+  final String currency;
+  final double estimatedShoppingCost;
+
+  String toWhatsAppShoppingText() {
+    if (shoppingList.isEmpty) {
+      return 'Lista Alacena: ya tenés todo lo necesario en casa.';
+    }
+    final buffer = StringBuffer('Lista de compras Alacena:\n');
+    for (final item in shoppingList) {
+      buffer.writeln('- ${item.name} (${item.quantity}) [${item.aisle}]');
+    }
+    buffer.writeln(
+      'Total estimado: ${estimatedShoppingCost.toStringAsFixed(0)} $currency',
+    );
+    return buffer.toString().trim();
+  }
+
+  factory AlacenaAnalysisResult.fromJson(
+    Map<String, dynamic> json, {
+    required ScanMode mode,
+    required String engineUsed,
+    bool usedFallback = false,
+  }) {
+    return AlacenaAnalysisResult(
+      mode: mode,
+      engineUsed: engineUsed,
+      usedFallback: usedFallback,
+      summaryTitle: json['summaryTitle'] as String? ?? 'Análisis completado',
+      ingredients: (json['ingredients'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(DetectedIngredient.fromJson)
+          .toList(),
+      meals: (json['meals'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(MealSuggestion.fromJson)
+          .toList(),
+      shoppingList: (json['shoppingList'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(ShoppingItemSuggestion.fromJson)
+          .toList(),
+      zeroWasteTips: (json['zeroWasteTips'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      dailyNutrition: NutritionSummary.fromJson(
+        (json['dailyNutrition'] as Map<String, dynamic>?) ?? const {},
+      ),
+      wasteAvoidedKg: (json['wasteAvoidedKg'] as num?)?.toDouble() ?? 1.2,
+      currency: json['currency'] as String? ?? 'MXN',
+      estimatedShoppingCost:
+          (json['estimatedShoppingCost'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  /// Extrae un JSON válido aunque el modelo local responda con texto o ```json.
+  static Map<String, dynamic>? tryExtractJsonObject(String raw) {
+    final cleaned = raw
+        .replaceAll(RegExp(r'```json\s*', caseSensitive: false), '')
+        .replaceAll('```', '')
+        .trim();
+    final start = cleaned.indexOf('{');
+    final end = cleaned.lastIndexOf('}');
+    if (start == -1 || end <= start) return null;
+    try {
+      final decoded = jsonDecode(cleaned.substring(start, end + 1));
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  factory AlacenaAnalysisResult.mock({
+    required ScanMode mode,
+    String currency = 'MXN',
+    String engineUsed = 'Demo local (fallback)',
+  }) {
+    if (mode == ScanMode.meal) {
+      return AlacenaAnalysisResult(
+        mode: ScanMode.meal,
+        engineUsed: engineUsed,
+        usedFallback: true,
+        summaryTitle: 'Bowl de pollo con arroz y vegetales',
+        ingredients: const [
+          DetectedIngredient(name: 'Pechuga de pollo', quantity: '150 g'),
+          DetectedIngredient(name: 'Arroz cocido', quantity: '1 taza'),
+          DetectedIngredient(name: 'Brócoli y zanahoria', quantity: '120 g'),
+          DetectedIngredient(name: 'Aceite de oliva', quantity: '1 cdita'),
+        ],
+        meals: const [
+          MealSuggestion(
+            day: 'Hoy',
+            mealType: 'Almuerzo',
+            name: 'Bowl de pollo con arroz y vegetales',
+            minutes: 15,
+            nutrition: NutritionSummary(
+              kcal: 540,
+              proteinGrams: 42,
+              carbsGrams: 58,
+              fatGrams: 14,
+              utilizationScore: 94,
+              grade: 'A',
+            ),
+            ingredients: [
+              '150 g pechuga de pollo',
+              '1 taza de arroz',
+              '120 g vegetales mixtos',
+            ],
+            steps: [
+              'Equilibrado en proteínas y fibra.',
+              'Buena porción de carbohidratos complejos para energía sostenida.',
+            ],
+          ),
+        ],
+        shoppingList: const [],
+        zeroWasteTips: const [
+          'Si te sobra arroz cocido, guárdalo en recipiente hermético hasta 48 h para un salteado rápido.',
+          'Los tallos de brócoli se pueden picar finos y sumar a tortillas o sopas.',
+        ],
+        dailyNutrition: const NutritionSummary(
+          kcal: 540,
+          proteinGrams: 42,
+          carbsGrams: 58,
+          fatGrams: 14,
+          utilizationScore: 94,
+          grade: 'A',
+        ),
+        wasteAvoidedKg: 0.4,
+        currency: currency,
+        estimatedShoppingCost: 0,
+      );
+    }
+
+    return AlacenaAnalysisResult(
+      mode: ScanMode.pantry,
+      engineUsed: engineUsed,
+      usedFallback: true,
+      summaryTitle: 'Plan semanal con 88% de aprovechamiento',
+      ingredients: const [
+        DetectedIngredient(
+          name: 'Espinaca fresca',
+          quantity: '1 atado',
+          expiresInDays: 2,
+        ),
+        DetectedIngredient(
+          name: 'Huevos',
+          quantity: '6 unidades',
+          expiresInDays: 7,
+        ),
+        DetectedIngredient(
+          name: 'Tomates',
+          quantity: '4 unidades',
+          expiresInDays: 3,
+        ),
+        DetectedIngredient(name: 'Arroz', quantity: '1 kg'),
+        DetectedIngredient(name: 'Lentejas', quantity: '500 g'),
+      ],
+      meals: const [
+        MealSuggestion(
+          day: 'Día 1',
+          mealType: 'Almuerzo',
+          name: 'Omelette de espinaca y tomate con arroz',
+          minutes: 15,
+          nutrition: NutritionSummary(
+            kcal: 520,
+            proteinGrams: 28,
+            carbsGrams: 54,
+            fatGrams: 19,
+            utilizationScore: 96,
+            grade: 'A+',
+          ),
+          ingredients: ['3 huevos', '1 puñado de espinaca', '1 tomate', 'Arroz'],
+          steps: [
+            'Saltea la espinaca y el tomate picado por 3 minutos.',
+            'Agrega los huevos batidos y cocina a fuego medio 4 minutos.',
+            'Sirve acompañado de arroz blanco.',
+          ],
+        ),
+        MealSuggestion(
+          day: 'Día 2',
+          mealType: 'Almuerzo',
+          name: 'Guiso rápido de lentejas con tomate',
+          minutes: 25,
+          nutrition: NutritionSummary(
+            kcal: 590,
+            proteinGrams: 31,
+            carbsGrams: 76,
+            fatGrams: 12,
+            utilizationScore: 92,
+            grade: 'A',
+          ),
+          ingredients: ['200 g lentejas', '2 tomates', 'Cebolla', 'Zanahoria'],
+          steps: [
+            'Sofríe cebolla y zanahoria picadas 5 minutos.',
+            'Suma tomate triturado, lentejas y agua; cocina 20 minutos.',
+          ],
+        ),
+        MealSuggestion(
+          day: 'Día 3',
+          mealType: 'Cena',
+          name: 'Arroz salteado con huevo y verduras',
+          minutes: 15,
+          nutrition: NutritionSummary(
+            kcal: 480,
+            proteinGrams: 22,
+            carbsGrams: 62,
+            fatGrams: 15,
+            utilizationScore: 90,
+            grade: 'A',
+          ),
+          ingredients: ['1 taza arroz cocido', '2 huevos', 'Espinaca restante'],
+          steps: [
+            'Saltea el arroz en sartén caliente con un toque de aceite.',
+            'Incorpora los huevos revueltos y las hojas de espinaca al final.',
+          ],
+        ),
+      ],
+      shoppingList: [
+        ShoppingItemSuggestion(
+          name: 'Cebolla',
+          quantity: '2 unidades',
+          aisle: 'Verdulería',
+          estimatedPrice: currency == 'ARS' ? 1200 : 22,
+        ),
+        ShoppingItemSuggestion(
+          name: 'Zanahoria',
+          quantity: '500 g',
+          aisle: 'Verdulería',
+          estimatedPrice: currency == 'ARS' ? 950 : 18,
+        ),
+        ShoppingItemSuggestion(
+          name: 'Pechuga de pollo',
+          quantity: '500 g',
+          aisle: 'Carnicería',
+          estimatedPrice: currency == 'ARS' ? 4500 : 75,
+        ),
+      ],
+      zeroWasteTips: const [
+        'Prioriza la espinaca y los tomates en los primeros 2 días antes de que pierdan frescura.',
+        'Cocina una porción extra de arroz el Día 1 para reutilizarla en el salteado del Día 3.',
+      ],
+      dailyNutrition: const NutritionSummary(
+        kcal: 1850,
+        proteinGrams: 112,
+        carbsGrams: 210,
+        fatGrams: 58,
+        utilizationScore: 88,
+        grade: 'A',
+      ),
+      wasteAvoidedKg: 1.6,
+      currency: currency,
+      estimatedShoppingCost: currency == 'ARS' ? 6650 : 115,
+    );
+  }
+}
