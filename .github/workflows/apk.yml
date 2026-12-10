@@ -1,0 +1,32 @@
+name: APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --release
+      # Reemplaza siempre la misma release "ultima" así el link de descarga no cambia.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk alacena.apk
+          gh release delete ultima --yes --cleanup-tag || true
+          gh release create ultima alacena.apk --title "Última versión" --notes "Commit ${GITHUB_SHA::7}" --latest
