@@ -6,6 +6,11 @@ Este proyecto usa **Flutter** (`lib/`). Todo el equipo programa asistido por IA,
 - **Trabaja únicamente dentro de tus carpetas asignadas.** No edites ni sobrescribas archivos fuera de tu módulo.
 - **No modifiques** `lib/main.dart`, `pubspec.yaml`, `.github/` ni `lib/models/` sin avisar primero en Discord (esos archivos compartidos los coordinan Natanael y mort4mc).
 - **Cero chat:** La app funciona con formularios/cámara rápidos, progreso visual y tarjetas de resultados accionables.
+- **Web + Móvil sincronizados (mismo código):**
+  - **Prohibido importar `dart:io`** en pantallas o servicios compartidos (rompe Flutter Web). Para imágenes usa `XFile` / `Uint8List` (`image_picker`), y si necesitas distinguir plataforma usa `kIsWeb` de `package:flutter/foundation.dart`.
+  - Envuelve cada pantalla en `ResponsiveShell` (`lib/widgets/responsive_shell.dart`) para que se adapte sola a celular y navegador.
+  - Paquetes ya instalados y compatibles con Web + Android: `http`, `image_picker`, `shared_preferences`, `url_launcher`, `provider`.
+  - Importa `package:material_ui/material_ui.dart` (no `package:flutter/material.dart`, que está deprecado en esta versión de Flutter).
 
 ## Carpeta por persona
 | Miembro | Carpetas propias | Responsabilidad |
