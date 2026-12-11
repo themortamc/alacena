@@ -36,10 +36,10 @@ void main() {
     await tester.pumpWidget(_app(const MacroCalculatorScreen()));
     await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -750));
-    await tester.pump();
-
+    // ensureVisible: no depende del ancho de pantalla (el alto del formulario cambia).
     final button = find.text('Calcular mis macros');
+    await tester.ensureVisible(button);
+    await tester.pump();
     await tester.tap(button);
     await tester.pump();
 

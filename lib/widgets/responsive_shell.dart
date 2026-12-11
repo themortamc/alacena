@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
+
 /// Contenedor base para que todas las pantallas se vean bien tanto en celular
 /// como en navegador web (centrado con ancho máximo en pantallas grandes).
 class ResponsiveShell extends StatelessWidget {
   const ResponsiveShell({
     super.key,
     required this.child,
-    this.maxWidth = 520,
+    this.maxWidth = 760,
   });
 
   final Widget child;
@@ -20,7 +22,7 @@ class ResponsiveShell extends StatelessWidget {
           return child;
         }
         return ColoredBox(
-          color: Theme.of(context).colorScheme.surfaceContainerLowest,
+          color: AppColors.background,
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: maxWidth),
