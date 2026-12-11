@@ -98,7 +98,7 @@ class _Group extends StatelessWidget {
             children: [
               for (var i = 0; i < items.length; i++) ...[
                 if (i > 0)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(left: 52),
                     child: Divider(height: 0.5, thickness: 0.5, color: AppColors.border),
                   ),

@@ -11,7 +11,7 @@ class PillButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.primary = true,
-    this.color = AppColors.primary,
+    this.color,
     this.expand = false,
   });
 
@@ -19,12 +19,13 @@ class PillButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool primary;
-  final Color color;
+  final Color? color;
   final bool expand;
 
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
+    final color = this.color ?? AppColors.primary;
     final fg = primary ? Colors.white : color;
     final child = AnimatedContainer(
       duration: const Duration(milliseconds: 200),

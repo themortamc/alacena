@@ -142,7 +142,7 @@ class _RestaurantsEntry extends StatelessWidget {
         children: [
           const Text('📍', style: TextStyle(fontSize: 22)),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -151,7 +151,7 @@ class _RestaurantsEntry extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
+          Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
         ],
       ),
     );

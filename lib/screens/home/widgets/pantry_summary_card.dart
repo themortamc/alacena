@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../models/models.dart';
 import '../../../theme/app_theme.dart';
@@ -73,7 +72,7 @@ class _Header extends StatelessWidget {
           child: const Text('🧺', style: TextStyle(fontSize: 18)),
         ),
         const SizedBox(width: 10),
-        const Expanded(child: Text('Tu despensa', style: AppText.headline)),
+        Expanded(child: Text('Tu despensa', style: AppText.headline)),
         ?trailing,
       ],
     );
@@ -95,7 +94,7 @@ class _Summary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Header(
+        _Header(
           trailing: Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
         ),
         const SizedBox(height: 14),
@@ -142,7 +141,7 @@ class _Summary extends StatelessWidget {
         ),
         if (soon.isNotEmpty) ...[
           const SizedBox(height: 14),
-          const Text('Úsalos primero', style: AppText.caption),
+          Text('Úsalos primero', style: AppText.caption),
           const SizedBox(height: 8),
           SizedBox(
             height: 34,
@@ -224,7 +223,7 @@ class _ExpiringChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.8),
+        color: AppColors.surface.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(AppRadii.pill),
         border: Border.all(color: AppColors.low.withValues(alpha: 0.35)),
       ),
@@ -247,9 +246,9 @@ class _Empty extends StatelessWidget {
       children: [
         const _Header(),
         const SizedBox(height: 14),
-        const Text('Tu despensa está vacía', style: AppText.title),
+        Text('Tu despensa está vacía', style: AppText.title),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Carga lo que tienes en casa y te diré qué puedes cocinar.',
           style: AppText.footnote,
         ),
@@ -294,7 +293,7 @@ class _Failure extends StatelessWidget {
       children: [
         const _Header(),
         const SizedBox(height: 14),
-        const Text('No pudimos leer tu despensa', style: AppText.headline),
+        Text('No pudimos leer tu despensa', style: AppText.headline),
         const SizedBox(height: 12),
         PillButton(label: 'Reintentar', icon: CupertinoIcons.refresh, onPressed: onRetry),
       ],

@@ -14,7 +14,7 @@ class GlassBackground extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     return Stack(
       children: [
-        const Positioned.fill(child: ColoredBox(color: AppColors.background)),
+        Positioned.fill(child: ColoredBox(color: AppColors.background)),
         _Blob(
           color: AppColors.blobGreen,
           diameter: size.width * 1.1,

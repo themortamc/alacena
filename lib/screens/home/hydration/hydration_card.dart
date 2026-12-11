@@ -27,7 +27,7 @@ class HydrationCard extends StatelessWidget {
             children: [
               const Text('💧', style: TextStyle(fontSize: 22)),
               const SizedBox(width: 8),
-              const Expanded(child: Text('Hidratación', style: AppText.headline)),
+              Expanded(child: Text('Hidratación', style: AppText.headline)),
               Semantics(
                 label: 'Agua de hoy: $ml de $goal mililitros',
                 child: Text('$ml / $goal ml', style: AppText.footnote),
@@ -41,7 +41,7 @@ class HydrationCard extends StatelessWidget {
               value: progress,
               minHeight: 10,
               backgroundColor: AppColors.surfaceMuted,
-              valueColor: const AlwaysStoppedAnimation(AppColors.fat),
+              valueColor: AlwaysStoppedAnimation(AppColors.fat),
             ),
           ),
           const SizedBox(height: 6),

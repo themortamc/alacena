@@ -21,7 +21,7 @@ class ChallengeCard extends StatelessWidget {
     final progressValue = challenge.fraction.clamp(0.0, 1.0).toDouble();
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.all(Radius.circular(20)),
         border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
@@ -34,7 +34,7 @@ class ChallengeCard extends StatelessWidget {
           children: [
             Text(
               challenge.title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 height: 1.3,
                 fontWeight: FontWeight.w700,
@@ -45,7 +45,7 @@ class ChallengeCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 description,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   height: 1.4,
                   color: AppColors.textSecondary,
@@ -63,7 +63,7 @@ class ChallengeCard extends StatelessWidget {
                 children: [
                   Text(
                     '${challenge.progress}/${challenge.target} días',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       height: 1.3,
                       fontWeight: FontWeight.w600,
@@ -82,7 +82,7 @@ class ChallengeCard extends StatelessWidget {
                 value: progressValue,
                 minHeight: 8,
                 backgroundColor: AppColors.surfaceMuted,
-                valueColor: const AlwaysStoppedAnimation<Color>(
+                valueColor: AlwaysStoppedAnimation<Color>(
                   AppColors.primary,
                 ),
                 // semanticsValue debe ser numérico: el texto va en el label.
@@ -155,7 +155,7 @@ class _StreakBadge extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.local_fire_department,
                 size: 16,
                 color: AppColors.calories,
@@ -233,7 +233,7 @@ class _CompletedActions extends StatelessWidget {
               onPressed: onReset,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textPrimary,
-                side: const BorderSide(color: AppColors.border),
+                side: BorderSide(color: AppColors.border),
                 minimumSize: const Size(0, 48),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,

@@ -10,6 +10,7 @@ import 'screens/nutrition/nutrition_module.dart';
 import 'screens/tips/tips.dart';
 import 'services/services.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,11 +25,35 @@ void main() {
   runApp(const AlacenaApp());
 }
 
-class AlacenaApp extends StatelessWidget {
+class AlacenaApp extends StatefulWidget {
   const AlacenaApp({super.key});
 
   @override
+  State<AlacenaApp> createState() => _AlacenaAppState();
+}
+
+class _AlacenaAppState extends State<AlacenaApp> {
+  @override
+  void initState() {
+    super.initState();
+    ThemeController.instance.load();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: ThemeController.instance,
+      builder: (context, _) {
+        final dark = ThemeController.instance.resolve(
+          MediaQuery.platformBrightnessOf(context),
+        );
+        ThemeController.apply(context, dark);
+        return _app();
+      },
+    );
+  }
+
+  Widget _app() {
     // Los providers van por encima de MaterialApp para que las hojas y
     // diálogos (Navigator raíz) también accedan a los cubits.
     return ChangeNotifierProvider<AuthService>(
@@ -38,7 +63,7 @@ class AlacenaApp extends StatelessWidget {
         child: MaterialApp(
           title: 'Alacena',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
+          theme: AppTheme.build(),
           home: AuthGate(
             signedInBuilder: (_) => AppShell(
               nutritionBuilder: nutritionScreenBuilder,

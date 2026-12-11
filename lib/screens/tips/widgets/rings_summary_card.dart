@@ -122,7 +122,7 @@ class _RingsLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (rings.isEmpty) {
-      return const Text(
+      return Text(
         'Aún no hay métricas para mostrar.',
         style: TextStyle(
           fontSize: 13,
@@ -177,7 +177,7 @@ class _RingLegendRow extends StatelessWidget {
             children: [
               Text(
                 ring.label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: AppColors.textPrimary,
@@ -186,7 +186,7 @@ class _RingLegendRow extends StatelessWidget {
               ),
               Text(
                 ring.valueText,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
@@ -196,7 +196,7 @@ class _RingLegendRow extends StatelessWidget {
               if (ring.caption.trim().isNotEmpty)
                 Text(
                   ring.caption,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                     height: 1.3,

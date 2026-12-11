@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../models/models.dart';
 import '../../../theme/app_theme.dart';
@@ -46,15 +45,15 @@ class _DishSearchCardState extends State<DishSearchCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('¿Qué quieres cocinar?', style: AppText.headline),
+          Text('¿Qué quieres cocinar?', style: AppText.headline),
           const SizedBox(height: 2),
-          const Text('Te digo qué tienes y qué te falta.', style: AppText.footnote),
+          Text('Te digo qué tienes y qué te falta.', style: AppText.footnote),
           const SizedBox(height: 12),
           CupertinoSearchTextField(
             controller: _controller,
             placeholder: 'Ej. tallarines verdes',
             onSubmitted: _submit,
-            backgroundColor: Colors.white.withValues(alpha: 0.75),
+            backgroundColor: AppColors.surface.withValues(alpha: 0.75),
             borderRadius: BorderRadius.circular(14),
             padding: const EdgeInsetsDirectional.fromSTEB(8, 12, 8, 12),
           ),
@@ -125,7 +124,7 @@ class _IdeaChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.8),
+          color: AppColors.surface.withValues(alpha: 0.8),
           borderRadius: BorderRadius.circular(AppRadii.pill),
           border: Border.all(color: (ready ? AppColors.have : AppColors.border).withValues(alpha: 0.6)),
         ),

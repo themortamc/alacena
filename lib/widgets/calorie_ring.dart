@@ -12,7 +12,7 @@ class ProgressRing extends StatelessWidget {
     required this.color,
     this.size = 140,
     this.strokeWidth = 14,
-    this.trackColor = const Color(0x14000000),
+    this.trackColor,
     this.child,
   });
 
@@ -21,7 +21,7 @@ class ProgressRing extends StatelessWidget {
   final Color color;
   final double size;
   final double strokeWidth;
-  final Color trackColor;
+  final Color? trackColor;
   final Widget? child;
 
   @override
@@ -35,7 +35,7 @@ class ProgressRing extends StatelessWidget {
         painter: _RingPainter(
           progress: value,
           color: color,
-          trackColor: trackColor,
+          trackColor: trackColor ?? AppColors.track,
           strokeWidth: strokeWidth,
         ),
         child: SizedBox.square(dimension: size, child: Center(child: child)),

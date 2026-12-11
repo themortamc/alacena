@@ -106,7 +106,7 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.symmetric(vertical: 60),
       child: Column(
         children: [
@@ -217,7 +217,7 @@ class _Found extends StatelessWidget {
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    const Expanded(child: Text('Porciones', style: AppText.body)),
+                    Expanded(child: Text('Porciones', style: AppText.body)),
                     QuantityStepper(
                       label: dish.servings == 1 ? '1 persona' : '${dish.servings} personas',
                       onDecrement: () => context.read<DishSearchCubit>().setServings(
@@ -296,7 +296,7 @@ class _Section extends StatelessWidget {
               children: [
                 for (var i = 0; i < items.length; i++) ...[
                   if (i > 0)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(left: 60),
                       child: Divider(height: 0.5, thickness: 0.5, color: AppColors.border),
                     ),

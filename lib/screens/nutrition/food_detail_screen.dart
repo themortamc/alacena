@@ -116,7 +116,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(CupertinoIcons.info_circle,
+                            Icon(CupertinoIcons.info_circle,
                                 size: 15, color: AppColors.textTertiary),
                             const SizedBox(width: 8),
                             Expanded(
@@ -455,7 +455,7 @@ class _CautionsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(CupertinoIcons.exclamationmark_triangle,
+              Icon(CupertinoIcons.exclamationmark_triangle,
                   size: 16, color: AppColors.low),
               const SizedBox(width: 6),
               Text('Para tener en cuenta', style: AppText.headline.copyWith(fontSize: 14)),

@@ -188,7 +188,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ),
           if (count == 0 && _rows.isNotEmpty) ...[
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Escribe al menos un nombre para continuar.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
@@ -221,7 +221,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                           children: [
                             for (var i = 0; i < _rows.length; i++) ...[
                               if (i > 0)
-                                const Divider(
+                                Divider(
                                   height: 1,
                                   indent: 4,
                                   endIndent: 8,
@@ -306,7 +306,7 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(width: 12),
         ],
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -398,7 +398,7 @@ class _RowTile extends StatelessWidget {
             tooltip: name.isEmpty ? 'Quitar fila' : 'Quitar $name',
             onPressed: enabled ? onRemove : null,
             style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
               color: AppColors.textSecondary,
             ),
@@ -448,14 +448,14 @@ class _EmptyState extends StatelessWidget {
               color: AppColors.primary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.search_off_rounded,
               size: 30,
               color: AppColors.primary,
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'No encontramos ingredientes',
             style: TextStyle(
               fontSize: 17,
@@ -464,7 +464,7 @@ class _EmptyState extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Puedes agregarlos a mano o tomar otra foto con más luz.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14, color: AppColors.textSecondary),

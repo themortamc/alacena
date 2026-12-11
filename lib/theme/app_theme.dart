@@ -4,39 +4,54 @@ import 'package:material_ui/material_ui.dart';
 /// Paleta y tema base de Alacena (inspirado en Cal AI + Today's Count),
 /// con superficies tipo "vidrio" (Gaussian blur) y navegación estilo iOS.
 abstract final class AppColors {
-  static const background = Color(0xFFF7F5F0);
-  static const surface = Color(0xFFFFFFFF);
-  static const surfaceMuted = Color(0xFFEFECE4);
-  static const border = Color(0xFFE6E1D6);
+  /// Tema oscuro activo. Lo cambia `ThemeController`; las pantallas leen estos
+  /// valores al construirse, así que al cambiarlo se reconstruye toda la app.
+  static bool dark = false;
 
-  static const textPrimary = Color(0xFF18181B);
-  static const textSecondary = Color(0xFF71717A);
-  static const textTertiary = Color(0xFFA1A1AA);
+  static Color _p(Color light, Color darkColor) => dark ? darkColor : light;
 
-  static const primary = Color(0xFF16A34A); // Verde fresco / cero desperdicio
-  static const cameraAccent = Color(0xFF2563EB); // Botón flotante de escaneo
+  static Color get background => _p(const Color(0xFFF7F5F0), const Color(0xFF111412));
+  static Color get surface => _p(const Color(0xFFFFFFFF), const Color(0xFF1C201D));
+  static Color get surfaceMuted => _p(const Color(0xFFEFECE4), const Color(0xFF272C28));
+  static Color get border => _p(const Color(0xFFE6E1D6), const Color(0xFF353B36));
+
+  static Color get textPrimary => _p(const Color(0xFF18181B), const Color(0xFFF4F4F5));
+  static Color get textSecondary => _p(const Color(0xFF71717A), const Color(0xFFA1A1AA));
+  static Color get textTertiary => _p(const Color(0xFFA1A1AA), const Color(0xFF71717A));
+
+  /// Verde fresco / cero desperdicio.
+  static Color get primary => _p(const Color(0xFF16A34A), const Color(0xFF22C55E));
+
+  /// Botón flotante de escaneo.
+  static Color get cameraAccent => _p(const Color(0xFF2563EB), const Color(0xFF3B82F6));
 
   // Macros y métricas
-  static const calories = Color(0xFFF97316);
-  static const protein = Color(0xFFE11D48);
-  static const carbs = Color(0xFFF59E0B);
-  static const fat = Color(0xFF3B82F6);
+  static Color get calories => _p(const Color(0xFFF97316), const Color(0xFFFB923C));
+  static Color get protein => _p(const Color(0xFFE11D48), const Color(0xFFFB7185));
+  static Color get carbs => _p(const Color(0xFFF59E0B), const Color(0xFFFBBF24));
+  static Color get fat => _p(const Color(0xFF3B82F6), const Color(0xFF60A5FA));
 
   // Disponibilidad de ingredientes
-  static const have = Color(0xFF16A34A);
-  static const low = Color(0xFFF59E0B);
-  static const missing = Color(0xFFE11D48);
+  static Color get have => primary;
+  static Color get low => carbs;
+  static Color get missing => protein;
 
   // Vidrio (glassmorphism)
-  static const glassFill = Color(0xB3FFFFFF); // blanco 70 %
-  static const glassFillStrong = Color(0xD9FFFFFF); // blanco 85 %
-  static const glassStroke = Color(0x99FFFFFF); // brillo del borde
-  static const glassShadow = Color(0x14000000);
+  static Color get glassFill => _p(const Color(0xB3FFFFFF), const Color(0xB31C201D)); // 70 %
+  static Color get glassFillStrong => _p(const Color(0xD9FFFFFF), const Color(0xD91C201D)); // 85 %
+  static Color get glassStroke => _p(const Color(0x99FFFFFF), const Color(0x22FFFFFF));
+  static Color get glassShadow => _p(const Color(0x14000000), const Color(0x66000000));
+
+  /// Línea fina (bordes de barras y separadores).
+  static Color get divider => _p(const Color(0x1F000000), const Color(0x33FFFFFF));
+
+  /// Pista de anillos y barras de progreso.
+  static Color get track => _p(const Color(0x14000000), const Color(0x26FFFFFF));
 
   // Manchas de color detrás del vidrio (para que el blur se note)
-  static const blobGreen = Color(0x5586EFAC);
-  static const blobOrange = Color(0x55FDBA74);
-  static const blobBlue = Color(0x4493C5FD);
+  static Color get blobGreen => _p(const Color(0x5586EFAC), const Color(0x3322C55E));
+  static Color get blobOrange => _p(const Color(0x55FDBA74), const Color(0x22FB923C));
+  static Color get blobBlue => _p(const Color(0x4493C5FD), const Color(0x2260A5FA));
 }
 
 /// Medidas compartidas.
@@ -48,35 +63,35 @@ abstract final class AppRadii {
 
 /// Tipografía con jerarquía tipo iOS (large title, headline, body, footnote).
 abstract final class AppText {
-  static const largeTitle = TextStyle(
+  static TextStyle get largeTitle => TextStyle(
     fontSize: 34,
     fontWeight: FontWeight.w700,
     letterSpacing: -0.6,
     color: AppColors.textPrimary,
   );
-  static const title = TextStyle(
+  static TextStyle get title => TextStyle(
     fontSize: 22,
     fontWeight: FontWeight.w700,
     letterSpacing: -0.4,
     color: AppColors.textPrimary,
   );
-  static const headline = TextStyle(
+  static TextStyle get headline => TextStyle(
     fontSize: 17,
     fontWeight: FontWeight.w600,
     letterSpacing: -0.2,
     color: AppColors.textPrimary,
   );
-  static const body = TextStyle(
+  static TextStyle get body => TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
   );
-  static const footnote = TextStyle(
+  static TextStyle get footnote => TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w400,
     color: AppColors.textSecondary,
   );
-  static const caption = TextStyle(
+  static TextStyle get caption => TextStyle(
     fontSize: 11,
     fontWeight: FontWeight.w600,
     letterSpacing: 0.2,
@@ -85,11 +100,15 @@ abstract final class AppText {
 }
 
 abstract final class AppTheme {
-  static ThemeData get light => ThemeData(
+  /// Tema según [AppColors.dark] (el nombre queda por compatibilidad).
+  static ThemeData get light => build();
+
+  static ThemeData build() => ThemeData(
     useMaterial3: true,
     scaffoldBackgroundColor: AppColors.background,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.primary,
+      brightness: AppColors.dark ? Brightness.dark : Brightness.light,
       surface: AppColors.surface,
     ),
     splashFactory: NoSplash.splashFactory,
@@ -99,10 +118,10 @@ abstract final class AppTheme {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.card),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
     ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: AppColors.cameraAccent,
       foregroundColor: Colors.white,
     ),
@@ -115,7 +134,7 @@ abstract final class AppTheme {
     ),
     cupertinoOverrideTheme: CupertinoThemeData(
       primaryColor: AppColors.primary,
-      barBackgroundColor: Color(0xCCF7F5F0),
+      barBackgroundColor: AppColors.dark ? const Color(0xCC15130F) : const Color(0xCCF7F5F0),
       scaffoldBackgroundColor: AppColors.background,
       textTheme: CupertinoTextThemeData(
         navLargeTitleTextStyle: AppText.largeTitle.copyWith(inherit: false),

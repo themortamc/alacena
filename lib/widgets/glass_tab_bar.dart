@@ -49,7 +49,7 @@ class GlassTabBar extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: AppColors.background.withValues(alpha: 0.78),
-            border: const Border(top: BorderSide(color: Color(0x1F000000), width: 0.5)),
+            border: Border(top: BorderSide(color: AppColors.divider, width: 0.5)),
           ),
           child: SafeArea(
             top: false,
@@ -139,7 +139,7 @@ class _CameraButton extends StatelessWidget {
             height: 54,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [Color(0xFF3B82F6), AppColors.cameraAccent],

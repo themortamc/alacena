@@ -50,8 +50,8 @@ class AppleScaffold extends StatelessWidget {
               trailing: trailing,
               stretch: true,
               backgroundColor: AppColors.background.withValues(alpha: 0.72),
-              border: const Border(
-                bottom: BorderSide(color: Color(0x1F000000), width: 0.5),
+              border: Border(
+                bottom: BorderSide(color: AppColors.divider, width: 0.5),
               ),
             ),
             if (onRefresh != null)

@@ -13,7 +13,7 @@ class TipsEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.all(Radius.circular(20)),
         border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
@@ -30,7 +30,7 @@ class TipsEmptyState extends StatelessWidget {
                   color: AppColors.primary.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const SizedBox(
+                child: SizedBox(
                   width: 64,
                   height: 64,
                   child: Icon(
@@ -42,7 +42,7 @@ class TipsEmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Aún no hay análisis',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -53,7 +53,7 @@ class TipsEmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Escanea tu alacena o un plato para recibir tips personalizados',
               textAlign: TextAlign.center,
               style: TextStyle(

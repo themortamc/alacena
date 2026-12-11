@@ -38,7 +38,7 @@ class _AppShellState extends State<AppShell> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
+                Text(
                   'Nuevo escaneo',
                   style: TextStyle(
                     fontSize: 18,
@@ -47,7 +47,7 @@ class _AppShellState extends State<AppShell> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Elegí una foto de tu alacena/heladera o de un plato servido.',
                   style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
                 ),
@@ -74,7 +74,7 @@ class _AppShellState extends State<AppShell> {
                   label: const Text('Escanear plato de comida'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textPrimary,
-                    side: const BorderSide(color: AppColors.border),
+                    side: BorderSide(color: AppColors.border),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
@@ -138,7 +138,7 @@ class _AppShellState extends State<AppShell> {
           backgroundColor: AppColors.background,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: const Row(
+          title: Row(
             children: [
               Icon(Icons.eco_rounded, color: AppColors.primary, size: 22),
               SizedBox(width: 8),
@@ -184,7 +184,7 @@ class _AppShellState extends State<AppShell> {
           backgroundColor: AppColors.surface,
           indicatorColor: AppColors.primary.withValues(alpha: 0.14),
           onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-          destinations: const [
+          destinations: [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
@@ -231,7 +231,7 @@ class _PipelineProgressView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
+        Text(
           'Analizando con agentes...',
           style: TextStyle(
             fontSize: 22,
@@ -240,7 +240,7 @@ class _PipelineProgressView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Procesando ingredientes, macros y plan sin desperdicio.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
@@ -249,14 +249,14 @@ class _PipelineProgressView extends StatelessWidget {
           Card(
             child: ListTile(
               leading: step.status == PipelineStepStatus.done
-                  ? const Icon(Icons.check_circle_rounded, color: AppColors.primary)
+                  ? Icon(Icons.check_circle_rounded, color: AppColors.primary)
                   : step.status == PipelineStepStatus.working
                       ? const SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(strokeWidth: 2.5),
                         )
-                      : const Icon(
+                      : Icon(
                           Icons.radio_button_unchecked_rounded,
                           color: AppColors.textSecondary,
                         ),
@@ -305,7 +305,7 @@ class _HomeSummaryTab extends StatelessWidget {
                     Expanded(
                       child: Text(
                         result.summaryTitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
@@ -323,7 +323,7 @@ class _HomeSummaryTab extends StatelessWidget {
                       ),
                       child: Text(
                         result.engineUsed,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary,
@@ -341,13 +341,13 @@ class _HomeSummaryTab extends StatelessWidget {
                         children: [
                           Text(
                             '${nutrition.kcal}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 36,
                               fontWeight: FontWeight.w800,
                               color: AppColors.textPrimary,
                             ),
                           ),
-                          const Text(
+                          Text(
                             'kcal diarias estimadas',
                             style: TextStyle(color: AppColors.textSecondary),
                           ),
@@ -407,7 +407,7 @@ class _HomeSummaryTab extends StatelessWidget {
         const SizedBox(height: 16),
         Row(
           children: [
-            const Text(
+            Text(
               'Comidas sugeridas',
               style: TextStyle(
                 fontSize: 17,
@@ -433,7 +433,7 @@ class _HomeSummaryTab extends StatelessWidget {
               ),
               leading: CircleAvatar(
                 backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                child: const Icon(
+                child: Icon(
                   Icons.restaurant_rounded,
                   color: AppColors.primary,
                 ),
@@ -534,7 +534,7 @@ class _MacroBox extends StatelessWidget {
             ),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: AppColors.textSecondary,
               ),
@@ -590,7 +590,7 @@ class _NutritionTab extends StatelessWidget {
                         ),
                         child: Text(
                           '${meal.nutrition.grade} · ${meal.nutrition.utilizationScore}%',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppColors.primary,
@@ -602,7 +602,7 @@ class _NutritionTab extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     '${meal.minutes} min · ${meal.nutrition.kcal} kcal',
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -667,7 +667,7 @@ class _TipsTab extends StatelessWidget {
                           backgroundColor: AppColors.surfaceMuted,
                         ),
                       ),
-                      const SizedBox(
+                      SizedBox(
                         width: 48,
                         height: 48,
                         child: CircularProgressIndicator(
@@ -693,7 +693,7 @@ class _TipsTab extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         'Comida rescatada priorizando ingredientes próximos a vencer.',
                         style: TextStyle(color: AppColors.textSecondary),
                       ),
@@ -737,7 +737,7 @@ class _TipsTab extends StatelessWidget {
         for (final tip in result.zeroWasteTips) ...[
           Card(
             child: ListTile(
-              leading: const Icon(Icons.tips_and_updates_rounded, color: AppColors.primary),
+              leading: Icon(Icons.tips_and_updates_rounded, color: AppColors.primary),
               title: Text(tip),
             ),
           ),
@@ -821,7 +821,7 @@ class _ProfileAndAiTabState extends State<_ProfileAndAiTab> {
                     children: [
                       CircleAvatar(
                         backgroundColor: AppColors.primary.withValues(alpha: 0.14),
-                        child: const Icon(Icons.person_rounded, color: AppColors.primary),
+                        child: Icon(Icons.person_rounded, color: AppColors.primary),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -837,7 +837,7 @@ class _ProfileAndAiTabState extends State<_ProfileAndAiTab> {
                             ),
                             Text(
                               user.isGuest ? 'Modo invitado activo' : user.email,
-                              style: const TextStyle(color: AppColors.textSecondary),
+                              style: TextStyle(color: AppColors.textSecondary),
                             ),
                           ],
                         ),
@@ -889,7 +889,7 @@ class _ProfileAndAiTabState extends State<_ProfileAndAiTab> {
                         const SizedBox(height: 8),
                         Text(
                           _authMessage!,
-                          style: const TextStyle(color: AppColors.protein),
+                          style: TextStyle(color: AppColors.protein),
                         ),
                       ],
                       const SizedBox(height: 12),
@@ -1003,7 +1003,7 @@ class _ProfileAndAiTabState extends State<_ProfileAndAiTab> {
                 ),
                 const SizedBox(height: 6),
                 if (!orchestrator.isLocalAiSupported)
-                  const Text(
+                  Text(
                     'Estás en Web: los modelos offline (LFM2-VL 450M / Gemma 3 270M) se descargan desde el APK Android.',
                     style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   )
@@ -1025,7 +1025,7 @@ class _ProfileAndAiTabState extends State<_ProfileAndAiTab> {
                   if (orchestrator.localDownloadStatus != null)
                     Text(
                       orchestrator.localDownloadStatus!,
-                      style: const TextStyle(fontSize: 12, color: AppColors.primary),
+                      style: TextStyle(fontSize: 12, color: AppColors.primary),
                     ),
                 ],
               ],

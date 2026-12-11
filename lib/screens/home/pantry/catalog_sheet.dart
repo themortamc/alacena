@@ -56,13 +56,13 @@ class _CatalogSheetState extends State<_CatalogSheet> {
           controller: widget.controller,
           physics: const BouncingScrollPhysics(),
           slivers: [
-            const SliverPadding(
+            SliverPadding(
               padding: EdgeInsets.fromLTRB(20, 28, 20, 4),
               sliver: SliverToBoxAdapter(
                 child: Text('Agregar a tu despensa', style: AppText.title),
               ),
             ),
-            const SliverPadding(
+            SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverToBoxAdapter(
                 child: Text('Toca lo que tienes en casa.', style: AppText.footnote),
@@ -78,7 +78,7 @@ class _CatalogSheetState extends State<_CatalogSheet> {
               ),
             ),
             if (byCategory.isEmpty)
-              const SliverPadding(
+              SliverPadding(
                 padding: EdgeInsets.all(24),
                 sliver: SliverToBoxAdapter(
                   child: Text('No está en el catálogo todavía.', style: AppText.footnote, textAlign: TextAlign.center),
@@ -162,7 +162,7 @@ class _IngredientChip extends StatelessWidget {
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : Colors.white,
+            color: selected ? AppColors.primary : AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadii.pill),
             border: Border.all(color: selected ? AppColors.primary : AppColors.border),
           ),
@@ -186,7 +186,7 @@ class _IngredientChip extends StatelessWidget {
                 Container(
                   width: 6,
                   height: 6,
-                  decoration: const BoxDecoration(color: AppColors.have, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.have, shape: BoxShape.circle),
                 ),
               ],
             ],

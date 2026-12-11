@@ -45,7 +45,7 @@ class PantryScreen extends StatelessWidget {
                   child: CupertinoSearchTextField(
                     placeholder: 'Buscar en tu despensa',
                     onChanged: cubit.search,
-                    backgroundColor: Colors.white.withValues(alpha: 0.75),
+                    backgroundColor: AppColors.surface.withValues(alpha: 0.75),
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
@@ -134,7 +134,7 @@ class _Separator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const Padding(padding: EdgeInsets.only(left: 64), child: Divider(height: 0.5, thickness: 0.5, color: AppColors.border));
+      Padding(padding: EdgeInsets.only(left: 64), child: Divider(height: 0.5, thickness: 0.5, color: AppColors.border));
 }
 
 class _PantryTile extends StatelessWidget {
@@ -253,7 +253,7 @@ class _FilterChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? AppColors.textPrimary : Colors.white.withValues(alpha: 0.75),
+            color: selected ? AppColors.textPrimary : AppColors.surface.withValues(alpha: 0.75),
             borderRadius: BorderRadius.circular(AppRadii.pill),
             border: Border.all(color: selected ? AppColors.textPrimary : AppColors.border),
           ),
@@ -279,11 +279,11 @@ class _ExpiredBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassCard(
-      tint: const Color(0xCCFFF1F2),
+      tint: AppColors.dark ? const Color(0x33E11D48) : const Color(0xCCFFF1F2),
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [
-          const Icon(CupertinoIcons.exclamationmark_triangle_fill, color: AppColors.missing, size: 20),
+          Icon(CupertinoIcons.exclamationmark_triangle_fill, color: AppColors.missing, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

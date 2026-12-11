@@ -307,7 +307,7 @@ class _Hero extends StatelessWidget {
           child: Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.5,
@@ -319,7 +319,7 @@ class _Hero extends StatelessWidget {
         Text(
           subtitle,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
         ),
       ],
     );
@@ -354,7 +354,7 @@ class _AgentStepTile extends StatelessWidget {
         color: agent.color,
         size: 26,
       ),
-      PipelineStepStatus.skipped => const Icon(
+      PipelineStepStatus.skipped => Icon(
         Icons.remove_circle_outline,
         key: ValueKey('skipped'),
         color: AppColors.textSecondary,
@@ -371,7 +371,7 @@ class _AgentStepTile extends StatelessWidget {
         opacity: status == PipelineStepStatus.pending ? 0.6 : 1,
         duration: kEnterDuration,
         child: AnneCard(
-          tint: active ? Color.lerp(Colors.white, agent.color, 0.08) : null,
+          tint: active ? Color.lerp(AppColors.surface, agent.color, 0.08) : null,
           child: Row(
             children: [
               SizedBox.square(
@@ -416,7 +416,7 @@ class _AgentStepTile extends StatelessWidget {
                   children: [
                     Text(
                       step.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 15,
                         color: AppColors.textPrimary,
@@ -425,7 +425,7 @@ class _AgentStepTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       step.subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 13,
                       ),
@@ -492,7 +492,7 @@ class _ResultCard extends StatelessWidget {
         children: [
           Text(
             result.mode == ScanMode.pantry ? 'TU PLAN' : 'TU PLATO',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.8,
@@ -502,7 +502,7 @@ class _ResultCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             result.summaryTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.4,
@@ -568,7 +568,7 @@ class _ResultCard extends StatelessWidget {
                 color: AppColors.surfaceMuted.withValues(alpha: 0.7),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.info_outline,
@@ -658,7 +658,7 @@ class _StatTile extends StatelessWidget {
                   decimals: decimals,
                   prefix: prefix,
                   suffix: suffix,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
@@ -669,7 +669,7 @@ class _StatTile extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   color: AppColors.textSecondary,
                 ),

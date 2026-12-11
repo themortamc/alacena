@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../models/models.dart';
 import '../../../services/services.dart';
 import '../../../theme/app_theme.dart';
+import '../../../theme/theme_controller.dart';
 import '../../../widgets/widgets.dart';
 import '../cubit/profile_cubit.dart';
 import '../hydration/hydration_reminders.dart';
@@ -60,7 +61,7 @@ class ProfileScreen extends StatelessWidget {
                         _Row(
                           title: 'Dieta',
                           subtitle: s.diet.label,
-                          trailing: const Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
+                          trailing: Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
                           onTap: () => _showDietSheet(context),
                         ),
                         _Row(
@@ -68,7 +69,7 @@ class ProfileScreen extends StatelessWidget {
                           subtitle: s.excludedIngredients.isEmpty
                               ? 'Ninguno'
                               : s.excludedIngredients.join(', '),
-                          trailing: const Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
+                          trailing: Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
                           onTap: () => _showExcludedSheet(context),
                         ),
                       ],
@@ -124,6 +125,31 @@ class ProfileScreen extends StatelessWidget {
                               onIncrement: () => cubit.setHydrationInterval(s.hydrationIntervalHours + 1),
                             ),
                           ),
+                      ],
+                    ),
+                  ),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 240),
+                    child: _Section(
+                      title: 'Apariencia',
+                      children: [
+                        ListenableBuilder(
+                          listenable: ThemeController.instance,
+                          builder: (context, _) => _Row(
+                            title: 'Tema',
+                            trailing: CupertinoSlidingSegmentedControl<String>(
+                              groupValue: ThemeController.instance.mode,
+                              children: const {
+                                'system': Text('Auto'),
+                                'light': Text('Claro'),
+                                'dark': Text('Oscuro'),
+                              },
+                              onValueChanged: (v) {
+                                if (v != null) ThemeController.instance.set(v);
+                              },
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -187,7 +213,7 @@ Future<void> _showDietSheet(BuildContext context) {
         controller: controller,
         padding: const EdgeInsets.fromLTRB(16, 28, 16, 40),
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
             child: Text('Tu dieta', style: AppText.title),
           ),
@@ -222,11 +248,11 @@ Future<void> _showExcludedSheet(BuildContext context) {
           controller: controller,
           padding: const EdgeInsets.fromLTRB(16, 28, 16, 40),
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 4),
               child: Text('Ingredientes que evito', style: AppText.title),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(4, 4, 4, 16),
               child: Text(
                 'No te sugeriremos platos que los lleven y te avisaremos si un plato los contiene.',
@@ -244,7 +270,7 @@ Future<void> _showExcludedSheet(BuildContext context) {
                       duration: const Duration(milliseconds: 200),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                       decoration: BoxDecoration(
-                        color: isOn(c.name) ? AppColors.missing : Colors.white,
+                        color: isOn(c.name) ? AppColors.missing : AppColors.surface,
                         borderRadius: BorderRadius.circular(AppRadii.pill),
                         border: Border.all(color: isOn(c.name) ? AppColors.missing : AppColors.border),
                       ),
@@ -293,7 +319,7 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Tu cocina', style: AppText.headline),
+                Text('Tu cocina', style: AppText.headline),
                 const SizedBox(height: 4),
                 Text(
                   '${settings.householdSize == 1 ? '1 persona' : '${settings.householdSize} personas'} · '
@@ -330,7 +356,7 @@ class _Section extends StatelessWidget {
             children: [
               for (var i = 0; i < children.length; i++) ...[
                 if (i > 0)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(left: 14),
                     child: Divider(height: 0.5, thickness: 0.5, color: AppColors.border),
                   ),

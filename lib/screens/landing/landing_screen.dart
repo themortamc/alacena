@@ -122,7 +122,7 @@ class _TopNavBar extends StatelessWidget {
           child: const Icon(Icons.eco_rounded, color: Colors.white, size: 22),
         ),
         const SizedBox(width: 10),
-        const Text(
+        Text(
           'Alacena',
           style: TextStyle(
             fontSize: 20,
@@ -134,7 +134,7 @@ class _TopNavBar extends StatelessWidget {
         const Spacer(),
         TextButton(
           onPressed: onDownloadApk,
-          child: const Text(
+          child: Text(
             'APK Android',
             style: TextStyle(
               color: AppColors.textPrimary,
@@ -180,7 +180,7 @@ class _HeroCopy extends StatelessWidget {
             color: AppColors.primary.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(999),
           ),
-          child: const Text(
+          child: Text(
             'IA Local (Gemma / LFM2) + Nube · Deskathon 2026',
             style: TextStyle(
               color: AppColors.primary,
@@ -190,7 +190,7 @@ class _HeroCopy extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'De una foto de tu alacena a tu semana resuelta y sin desperdicio.',
           style: TextStyle(
             fontSize: 38,
@@ -201,7 +201,7 @@ class _HeroCopy extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'Escaneá tu heladera o tu plato en segundos. Alacena detecta lo que está por vencer, calcula calorías y macros, arma recetas reales y te entrega la lista exacta de compras por WhatsApp.',
           style: TextStyle(
             fontSize: 16,
@@ -240,7 +240,7 @@ class _HeroCopy extends StatelessWidget {
               label: const Text('Descargar APK'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textPrimary,
-                side: const BorderSide(color: AppColors.border),
+                side: BorderSide(color: AppColors.border),
                 backgroundColor: AppColors.surface,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -287,7 +287,7 @@ class _MiniStat extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: AppColors.textSecondary,
@@ -322,7 +322,7 @@ class _HeroPhonePreview extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text(
+              Text(
                 'Hoy · Alacena',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
@@ -337,7 +337,7 @@ class _HeroPhonePreview extends StatelessWidget {
                   color: AppColors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Text(
+                child: Text(
                   '88% aprovechamiento',
                   style: TextStyle(
                     fontSize: 11,
@@ -357,7 +357,7 @@ class _HeroPhonePreview extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -391,7 +391,7 @@ class _HeroPhonePreview extends StatelessWidget {
                         backgroundColor: AppColors.border,
                         color: AppColors.calories,
                       ),
-                      const Icon(
+                      Icon(
                         Icons.local_fire_department_rounded,
                         color: AppColors.calories,
                         size: 22,
@@ -403,7 +403,7 @@ class _HeroPhonePreview extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: _MacroChip(
@@ -438,7 +438,7 @@ class _HeroPhonePreview extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.border),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 CircleAvatar(
                   radius: 20,
@@ -510,7 +510,7 @@ class _MacroChip extends StatelessWidget {
           ),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               color: AppColors.textSecondary,
             ),
@@ -534,7 +534,7 @@ class _SectionHeader extends StatelessWidget {
       children: [
         Text(
           eyebrow,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: AppColors.primary,
@@ -544,7 +544,7 @@ class _SectionHeader extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w800,
             color: AppColors.textPrimary,
@@ -650,7 +650,7 @@ class _StepCard extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary,
@@ -659,7 +659,7 @@ class _StepCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             description,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               height: 1.45,
               color: AppColors.textSecondary,
@@ -683,7 +683,7 @@ class _HybridAiBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.border),
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -719,12 +719,12 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 18),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
               'Alacena · Código abierto en Flutter (Web + Android)',
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),

@@ -120,7 +120,7 @@ class _AppShellState extends State<AppShell> {
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
                         child: DecoratedBox(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             border: Border.symmetric(
                               vertical: BorderSide(color: AppColors.border),
                             ),
@@ -170,14 +170,14 @@ class _SideNav extends StatelessWidget {
     return Container(
       width: 232,
       padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(right: BorderSide(color: AppColors.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(8, 0, 8, 24),
             child: Text('Alacena', style: AppText.title),
           ),

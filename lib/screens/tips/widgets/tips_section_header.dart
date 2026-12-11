@@ -17,13 +17,13 @@ class TipsSectionHeader extends StatelessWidget {
     final trailingText = trailing?.trim();
     final hasTrailing = trailingText != null && trailingText.isNotEmpty;
 
-    const titleStyle = TextStyle(
+    final titleStyle = TextStyle(
       fontSize: 17,
       height: 1.3,
       fontWeight: FontWeight.w700,
       color: AppColors.textPrimary,
     );
-    const trailingStyle = TextStyle(
+    final trailingStyle = TextStyle(
       fontSize: 13,
       height: 1.3,
       fontWeight: FontWeight.w500,

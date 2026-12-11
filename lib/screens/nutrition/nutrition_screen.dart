@@ -199,7 +199,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Row(
         children: [
-          const Icon(CupertinoIcons.search, size: 20, color: AppColors.textSecondary),
+          Icon(CupertinoIcons.search, size: 20, color: AppColors.textSecondary),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -219,7 +219,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
           if (_query.isNotEmpty)
             Pressable(
               onTap: () => _applyQuery(''),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(6),
                 child: Icon(CupertinoIcons.clear_circled_solid,
                     size: 18, color: AppColors.textTertiary),

@@ -345,7 +345,7 @@ class GlassPage extends StatelessWidget {
               : AppBar(
                   title: Text(
                     title!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
@@ -524,7 +524,7 @@ class GlassBottomBar extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.glassFillStrong,
             border: Border(top: BorderSide(color: AppColors.glassStroke)),
           ),
