@@ -34,4 +34,4 @@ https://github.com/themortamc/alacena/releases/download/ultima/alacena.apk
 
 
 
-subiendo una modificación
+subiendo una modificación presente
