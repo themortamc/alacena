@@ -226,8 +226,31 @@ class _Brand extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Column(
       children: [
-        const AlacenaLogo(key: Key('login-logo'), height: 196),
-        const SizedBox(height: 14),
+        const AlacenaLogo(key: Key('login-logo'), height: 156),
+        const SizedBox(height: 12),
+        Semantics(
+          header: true,
+          child: Text(
+            'Alacena',
+            style: textTheme.headlineMedium?.copyWith(
+              fontSize: 32,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.6,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Planifica · Aprovecha · Cuida',
+          textAlign: TextAlign.center,
+          style: textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.3,
+            color: AppColors.primary,
+          ),
+        ),
+        const SizedBox(height: 10),
         Text(
           'Organiza tu despensa, cocina sin desperdicio y controla tu nutrición diaria.',
           textAlign: TextAlign.center,
