@@ -86,41 +86,41 @@ abstract final class AppText {
 
 abstract final class AppTheme {
   static ThemeData get light => ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: AppColors.background,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          surface: AppColors.surface,
-        ),
-        splashFactory: NoSplash.splashFactory,
-        highlightColor: Colors.transparent,
-        cardTheme: CardThemeData(
-          color: AppColors.surface,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.card),
-            side: const BorderSide(color: AppColors.border),
-          ),
-        ),
-        floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: AppColors.cameraAccent,
-          foregroundColor: Colors.white,
-        ),
-        // Transiciones iOS (deslizar para volver) también en Android.
-        pageTransitionsTheme: const PageTransitionsTheme(
-          builders: {
-            TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          },
-        ),
-        cupertinoOverrideTheme: const CupertinoThemeData(
-          primaryColor: AppColors.primary,
-          barBackgroundColor: Color(0xCCF7F5F0),
-          scaffoldBackgroundColor: AppColors.background,
-          textTheme: CupertinoTextThemeData(
-            navLargeTitleTextStyle: AppText.largeTitle,
-            navTitleTextStyle: AppText.headline,
-          ),
-        ),
-      );
+    useMaterial3: true,
+    scaffoldBackgroundColor: AppColors.background,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: AppColors.primary,
+      surface: AppColors.surface,
+    ),
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: Colors.transparent,
+    cardTheme: CardThemeData(
+      color: AppColors.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        side: const BorderSide(color: AppColors.border),
+      ),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: AppColors.cameraAccent,
+      foregroundColor: Colors.white,
+    ),
+    // Transiciones iOS (deslizar para volver) también en Android.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      },
+    ),
+    cupertinoOverrideTheme: CupertinoThemeData(
+      primaryColor: AppColors.primary,
+      barBackgroundColor: Color(0xCCF7F5F0),
+      scaffoldBackgroundColor: AppColors.background,
+      textTheme: CupertinoTextThemeData(
+        navLargeTitleTextStyle: AppText.largeTitle.copyWith(inherit: false),
+        navTitleTextStyle: AppText.headline.copyWith(inherit: false),
+      ),
+    ),
+  );
 }
