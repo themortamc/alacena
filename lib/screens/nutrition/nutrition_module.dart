@@ -1,0 +1,23 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'macro_calculator_screen.dart';
+import 'nutrition_screen.dart';
+
+export 'data/food_repository.dart';
+export 'domain/benefit_engine.dart';
+export 'domain/calorie_calculator.dart';
+export 'domain/food_item.dart';
+export 'food_detail_screen.dart';
+export 'macro_calculator_screen.dart';
+export 'nutrition_screen.dart' show NutritionScreen;
+
+/// Builder para conectar el módulo al `AppShell` sin tocar `main.dart`:
+///
+/// ```dart
+/// AppShell(nutritionBuilder: nutritionScreenBuilder)
+/// ```
+Widget nutritionScreenBuilder(BuildContext context) => const NutritionScreen();
+
+/// Acceso directo a la calculadora (por si otra pantalla la abre).
+Widget macroCalculatorScreenBuilder(BuildContext context) =>
+    const MacroCalculatorScreen();
