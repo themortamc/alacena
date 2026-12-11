@@ -1,0 +1,672 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../services/services.dart';
+import '../../theme/app_theme.dart';
+import 'capture_request.dart';
+import 'progress_screen.dart';
+import 'widgets/ui_kit.dart';
+
+/// Devuelve los bytes de la imagen elegida, o `null` si el usuario canceló.
+typedef ImageBytesPicker = Future<Uint8List?> Function(ImageSource source);
+
+Future<Uint8List?> _defaultPicker(ImageSource source) async {
+  final file = await ImagePicker().pickImage(
+    source: source,
+    maxWidth: 1600,
+    imageQuality: 85,
+  );
+  return file?.readAsBytes();
+}
+
+/// Pantalla de captura: modo Alacena/Plato, foto, formulario y "Analizar".
+///
+/// No navega a pantallas de otros módulos: al terminar el análisis llama a
+/// [onResult] y quien coordina la navegación decide a dónde ir.
+class CaptureScreen extends StatefulWidget {
+  const CaptureScreen({
+    super.key,
+    this.initialMode = ScanMode.pantry,
+    required this.onResult,
+    this.pickImage,
+  });
+
+  final ScanMode initialMode;
+  final ValueChanged<AlacenaAnalysisResult> onResult;
+
+  /// Solo para pruebas; por defecto usa `image_picker`.
+  final ImageBytesPicker? pickImage;
+
+  @override
+  State<CaptureScreen> createState() => _CaptureScreenState();
+}
+
+class _CaptureScreenState extends State<CaptureScreen> {
+  late ScanMode _mode = widget.initialMode;
+  Uint8List? _imageBytes;
+  bool _picking = false;
+
+  final _notesController = TextEditingController();
+  final _budgetController = TextEditingController(
+    text: _formatBudget(
+      CaptureDefaults.weeklyBudget[CaptureDefaults.currency]!,
+    ),
+  );
+
+  int _people = CaptureDefaults.people;
+  String _currency = CaptureDefaults.currency;
+  String _goal = CaptureDefaults.goals.first;
+  final Set<String> _restrictions = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _notesController.addListener(_refresh);
+    _budgetController.addListener(_refresh);
+  }
+
+  @override
+  void dispose() {
+    _notesController.dispose();
+    _budgetController.dispose();
+    super.dispose();
+  }
+
+  void _refresh() => setState(() {});
+
+  static String _formatBudget(double value) =>
+      value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
+
+  double? get _budget =>
+      double.tryParse(_budgetController.text.trim().replaceAll(',', '.'));
+
+  bool get _budgetValid => (_budget ?? 0) > 0;
+
+  CaptureRequest get _request => CaptureRequest(
+    mode: _mode,
+    imageBytes: _imageBytes,
+    notes: _notesController.text,
+    people: _people,
+    weeklyBudget: _budget ?? 0,
+    currency: _currency,
+    goal: _goal,
+    restrictions: CaptureDefaults.restrictions
+        .where(_restrictions.contains)
+        .toList(),
+  );
+
+  bool get _canAnalyze =>
+      !_picking &&
+      _request.hasInput &&
+      (_mode == ScanMode.meal || _budgetValid);
+
+  void _changeCurrency(String currency) {
+    final previousDefault = CaptureDefaults.weeklyBudget[_currency];
+    // Si el usuario no tocó el presupuesto, lo adaptamos a la nueva moneda.
+    if (previousDefault != null && _budget == previousDefault) {
+      _budgetController.text = _formatBudget(
+        CaptureDefaults.weeklyBudget[currency]!,
+      );
+    }
+    setState(() => _currency = currency);
+  }
+
+  Future<void> _pick(ImageSource source) async {
+    setState(() => _picking = true);
+    try {
+      final bytes = await (widget.pickImage ?? _defaultPicker)(source);
+      if (!mounted) return;
+      if (bytes != null) setState(() => _imageBytes = bytes);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            source == ImageSource.camera
+                ? 'No pudimos abrir la cámara. Revisa los permisos o usa Galería.'
+                : 'No pudimos abrir la galería. Intenta de nuevo.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  void _analyze() {
+    if (!_canAnalyze) return;
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ProgressScreen(request: _request, onResult: widget.onResult),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isPantry = _mode == ScanMode.pantry;
+    final textTheme = Theme.of(context).textTheme;
+
+    return GlassPage(
+      title: 'Escanear',
+      bottomBar: _bottomBar(textTheme),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            _ModeSwitch(
+              key: const Key('capture-mode'),
+              mode: _mode,
+              onChanged: (mode) => setState(() => _mode = mode),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              isPantry
+                  ? 'Foto de tu alacena o heladera: armamos tu plan semanal sin desperdicio.'
+                  : 'Foto de tu plato: calculamos calorías y macros al instante.',
+              style: textTheme.bodyMedium?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _PhotoCard(
+              imageBytes: _imageBytes,
+              busy: _picking,
+              onCamera: () => _pick(ImageSource.camera),
+              onGallery: () => _pick(ImageSource.gallery),
+              onRemove: () => setState(() => _imageBytes = null),
+              accent: _ModeSwitch.colorOf(_mode),
+            ),
+            const SizedBox(height: 16),
+            if (isPantry) ...[
+              _PantryFormCard(
+                people: _people,
+                onPeopleChanged: (v) => setState(() => _people = v),
+                budgetController: _budgetController,
+                budgetError: _budgetValid ? null : 'Ingresa un monto mayor a 0',
+                currency: _currency,
+                onCurrencyChanged: _changeCurrency,
+                goal: _goal,
+                onGoalChanged: (v) => setState(() => _goal = v),
+                restrictions: _restrictions,
+                onRestrictionToggled: (r, selected) => setState(() {
+                  selected ? _restrictions.add(r) : _restrictions.remove(r);
+                }),
+              ),
+              const SizedBox(height: 16),
+            ],
+            TextField(
+              key: const Key('capture-notes'),
+              controller: _notesController,
+              minLines: 2,
+              maxLines: 4,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: alacenaInputDecoration(
+                label: isPantry
+                    ? '¿Qué tienes o qué necesitas?'
+                    : 'Describe el plato',
+                hint: isPantry
+                    ? 'Ej.: arroz, huevos y espinaca que vence pronto'
+                    : 'Ej.: pollo con arroz, porción mediana',
+                helper: _imageBytes == null
+                    ? 'Sin foto, escribe al menos una nota para analizar.'
+                    : 'Opcional: ayuda a la IA a ser más precisa.',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Barra inferior de vidrio con "Analizar con IA".
+  Widget _bottomBar(TextTheme textTheme) {
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.glassFillStrong,
+            border: Border(top: BorderSide(color: AppColors.glassStroke)),
+          ),
+          child: SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PrimaryActionButton(
+                  key: const Key('capture-analyze'),
+                  label: 'Analizar con IA',
+                  icon: Icons.auto_awesome_outlined,
+                  color: AppColors.cameraAccent,
+                  onPressed: _canAnalyze ? _analyze : null,
+                ),
+                if (!_request.hasInput) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Agrega una foto o escribe qué tienes para continuar.',
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Selector Alacena/Plato con una pastilla que se desliza.
+/// Verde para Alacena y naranja para Plato (colores del equipo).
+/// El cambio es frecuente: la pastilla se mueve en 150 ms.
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({super.key, required this.mode, required this.onChanged});
+
+  final ScanMode mode;
+  final ValueChanged<ScanMode> onChanged;
+
+  static Color colorOf(ScanMode m) =>
+      m == ScanMode.pantry ? AppColors.primary : AppColors.calories;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = reduceMotionOf(context);
+    final duration = reduce ? Duration.zero : kPressDuration;
+    final isPantry = mode == ScanMode.pantry;
+
+    Widget segment(ScanMode m, IconData icon, String label) {
+      final selected = mode == m;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(m),
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 20,
+                    color: selected ? Colors.white : AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  AnimatedDefaultTextStyle(
+                    duration: duration,
+                    style:
+                        (Theme.of(context).textTheme.labelLarge ??
+                                const TextStyle())
+                            .copyWith(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: selected
+                                  ? Colors.white
+                                  : AppColors.textSecondary,
+                            ),
+                    child: Text(label),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.glassFillStrong,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.glassStroke),
+      ),
+      child: Stack(
+        children: [
+          // Radio interno 12 = 16 externo − 4 de padding.
+          AnimatedAlign(
+            duration: duration,
+            curve: Curves.easeOut,
+            alignment: isPantry ? Alignment.centerLeft : Alignment.centerRight,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              child: AnimatedContainer(
+                duration: duration,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colorOf(mode),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colorOf(mode).withValues(alpha: 0.30),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              segment(ScanMode.pantry, Icons.kitchen_outlined, 'Alacena'),
+              segment(ScanMode.meal, Icons.restaurant_outlined, 'Plato'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhotoCard extends StatelessWidget {
+  const _PhotoCard({
+    required this.imageBytes,
+    required this.busy,
+    required this.onCamera,
+    required this.onGallery,
+    required this.onRemove,
+    required this.accent,
+  });
+
+  /// Color del modo: verde (Alacena) o naranja (Plato).
+  final Color accent;
+  final Uint8List? imageBytes;
+  final bool busy;
+  final VoidCallback onCamera;
+  final VoidCallback onGallery;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final innerShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(kCardInnerRadius),
+    );
+    final hasImage = imageBytes != null;
+
+    return AnneCard(
+      padding: const EdgeInsets.all(kCardInnerPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(kCardInnerRadius),
+            child: SizedBox(
+              height: 200,
+              child: hasImage
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Semantics(
+                          image: true,
+                          label: 'Foto seleccionada',
+                          child: Image.memory(imageBytes!, fit: BoxFit.cover),
+                        ),
+                        // Contorno de 1 px negro al 10 % para separar la foto.
+                        IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                kCardInnerRadius,
+                              ),
+                              border: Border.all(
+                                color: Colors.black.withValues(alpha: 0.1),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 4,
+                          right: 4,
+                          child: IconButton.filledTonal(
+                            tooltip: 'Quitar foto',
+                            onPressed: onRemove,
+                            icon: const Icon(Icons.close),
+                          ),
+                        ),
+                      ],
+                    )
+                  : AnimatedContainer(
+                      duration: kPressDuration,
+                      color: accent.withValues(alpha: 0.08),
+                      child: Center(
+                        child: busy
+                            ? CircularProgressIndicator(color: accent)
+                            : Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  AnimatedContainer(
+                                    duration: kPressDuration,
+                                    width: 64,
+                                    height: 64,
+                                    decoration: BoxDecoration(
+                                      color: accent.withValues(alpha: 0.14),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.add_a_photo_outlined,
+                                      size: 30,
+                                      color: accent,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  const Text(
+                                    'Sin foto todavía',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  const Text(
+                                    'Toma una o elige de tu galería',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(height: kCardInnerPadding),
+          Row(
+            children: [
+              Expanded(
+                child: PressScale(
+                  enabled: !busy,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      shape: innerShape,
+                      minimumSize: const Size.fromHeight(48),
+                      backgroundColor: accent,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: busy ? null : onCamera,
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: Text(hasImage ? 'Otra foto' : 'Cámara'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: PressScale(
+                  enabled: !busy,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      shape: innerShape,
+                      minimumSize: const Size.fromHeight(48),
+                      foregroundColor: accent,
+                      side: BorderSide(color: accent.withValues(alpha: 0.5)),
+                    ),
+                    onPressed: busy ? null : onGallery,
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: const Text('Galería'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PantryFormCard extends StatelessWidget {
+  const _PantryFormCard({
+    required this.people,
+    required this.onPeopleChanged,
+    required this.budgetController,
+    required this.budgetError,
+    required this.currency,
+    required this.onCurrencyChanged,
+    required this.goal,
+    required this.onGoalChanged,
+    required this.restrictions,
+    required this.onRestrictionToggled,
+  });
+
+  final int people;
+  final ValueChanged<int> onPeopleChanged;
+  final TextEditingController budgetController;
+  final String? budgetError;
+  final String currency;
+  final ValueChanged<String> onCurrencyChanged;
+  final String goal;
+  final ValueChanged<String> onGoalChanged;
+  final Set<String> restrictions;
+  final void Function(String restriction, bool selected) onRestrictionToggled;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnneCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(child: SectionLabel('Personas')),
+              IconButton.outlined(
+                tooltip: 'Una persona menos',
+                onPressed: people > CaptureDefaults.minPeople
+                    ? () => onPeopleChanged(people - 1)
+                    : null,
+                icon: const Icon(Icons.remove),
+              ),
+              SizedBox(
+                width: 40,
+                child: Semantics(
+                  liveRegion: true,
+                  label: people == 1 ? '1 persona' : '$people personas',
+                  child: ExcludeSemantics(
+                    child: Text(
+                      '$people',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              IconButton.outlined(
+                tooltip: 'Una persona más',
+                onPressed: people < CaptureDefaults.maxPeople
+                    ? () => onPeopleChanged(people + 1)
+                    : null,
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const SectionLabel('Presupuesto semanal'),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('capture-budget'),
+                  controller: budgetController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  ],
+                  decoration: alacenaInputDecoration(
+                    label: 'Monto',
+                    prefixText: r'$ ',
+                    error: budgetError,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final c in CaptureDefaults.currencies)
+                      ButtonSegment(value: c, label: Text(c)),
+                  ],
+                  selected: {currency},
+                  onSelectionChanged: (v) => onCurrencyChanged(v.first),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const SectionLabel('Objetivo'),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final g in CaptureDefaults.goals)
+                ChoiceChip(
+                  label: Text(g),
+                  selected: goal == g,
+                  onSelected: (_) => onGoalChanged(g),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const SectionLabel('Restricciones (opcional)'),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final r in CaptureDefaults.restrictions)
+                FilterChip(
+                  label: Text(r),
+                  selected: restrictions.contains(r),
+                  onSelected: (selected) => onRestrictionToggled(r, selected),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

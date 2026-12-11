@@ -1,0 +1,186 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:alacena/screens/capture/capture.dart';
+import 'package:alacena/services/services.dart';
+import 'package:alacena/theme/app_theme.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// IA local falsa: no soportada, así el orquestador usa el resultado demo.
+class _NoLocalAi implements LocalAiClient {
+  @override
+  bool get isSupported => false;
+  @override
+  bool get isModelLoaded => false;
+  @override
+  String? get loadedModelSlug => null;
+  @override
+  Future<List<LocalModelInfo>> listAvailableModels() async => const [];
+  @override
+  Future<void> downloadAndInit({
+    required String modelSlug,
+    LocalModelProgress? onProgress,
+  }) async {}
+  @override
+  Future<String> analyze({
+    required String prompt,
+    Uint8List? imageBytes,
+    int maxTokens = 512,
+  }) async =>
+      throw UnsupportedError('sin IA local');
+  @override
+  void dispose() {}
+}
+
+/// PNG válido de 1×1 px.
+final Uint8List _pngPixel = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+);
+
+AiOrchestratorService _demoAi() =>
+    AiOrchestratorService(config: AiConfigService(), localAi: _NoLocalAi());
+
+Widget _wrap(AiOrchestratorService ai, Widget child) {
+  return ChangeNotifierProvider<AiOrchestratorService>.value(
+    value: ai,
+    child: MaterialApp(theme: AppTheme.light, home: child),
+  );
+}
+
+void _phoneSize(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1200, 2700);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+bool _analyzeEnabled(WidgetTester tester) {
+  final button = find.descendant(
+    of: find.byKey(const Key('capture-analyze')),
+    matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+  );
+  return tester.widget<ButtonStyleButton>(button).enabled;
+}
+
+/// Escribe en un campo de la lista, desplazándola si quedó fuera de pantalla.
+Future<void> _enter(WidgetTester tester, String key, String text) async {
+  final field = find.byKey(Key(key));
+  await tester.scrollUntilVisible(
+    field,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.enterText(field, text);
+}
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('Analizar se activa solo con foto o nota', (tester) async {
+    _phoneSize(tester);
+    await tester.pumpWidget(
+      _wrap(_demoAi(), CaptureScreen(onResult: (_) {})),
+    );
+
+    expect(_analyzeEnabled(tester), isFalse);
+
+    await _enter(tester, 'capture-notes', 'arroz, huevos y espinaca');
+    await tester.pump();
+    expect(_analyzeEnabled(tester), isTrue);
+  });
+
+  testWidgets('cancelar la galería no activa Analizar', (tester) async {
+    _phoneSize(tester);
+    await tester.pumpWidget(
+      _wrap(
+        _demoAi(),
+        CaptureScreen(onResult: (_) {}, pickImage: (_) async => null),
+      ),
+    );
+
+    await tester.tap(find.text('Galería'));
+    await tester.pumpAndSettle();
+    expect(_analyzeEnabled(tester), isFalse);
+  });
+
+  testWidgets('una foto elegida activa Analizar y se puede quitar',
+      (tester) async {
+    _phoneSize(tester);
+    await tester.pumpWidget(
+      _wrap(
+        _demoAi(),
+        CaptureScreen(onResult: (_) {}, pickImage: (_) async => _pngPixel),
+      ),
+    );
+
+    await tester.tap(find.text('Galería'));
+    await tester.pumpAndSettle();
+    expect(_analyzeEnabled(tester), isTrue);
+
+    await tester.tap(find.byTooltip('Quitar foto'));
+    await tester.pumpAndSettle();
+    expect(_analyzeEnabled(tester), isFalse);
+  });
+
+  testWidgets('modo Plato oculta el formulario de la semana', (tester) async {
+    _phoneSize(tester);
+    await tester.pumpWidget(
+      _wrap(_demoAi(), CaptureScreen(onResult: (_) {})),
+    );
+    expect(find.text('Personas'), findsOneWidget);
+
+    await tester.tap(find.text('Plato'));
+    await tester.pumpAndSettle();
+    expect(find.text('Personas'), findsNothing);
+    expect(find.text('Presupuesto semanal'), findsNothing);
+  });
+
+  testWidgets('presupuesto vacío bloquea Analizar en modo Alacena', (tester) async {
+    _phoneSize(tester);
+    await tester.pumpWidget(
+      _wrap(_demoAi(), CaptureScreen(onResult: (_) {})),
+    );
+    await _enter(tester, 'capture-budget', '');
+    await _enter(tester, 'capture-notes', 'arroz');
+    await tester.pump();
+
+    expect(find.text('Ingresa un monto mayor a 0'), findsOneWidget);
+    expect(_analyzeEnabled(tester), isFalse);
+  });
+
+  testWidgets('progreso muestra agentes, resultado demo y entrega el resultado',
+      (tester) async {
+    _phoneSize(tester);
+    AlacenaAnalysisResult? delivered;
+    await tester.pumpWidget(
+      _wrap(
+        _demoAi(),
+        ProgressScreen(
+          request: const CaptureRequest(mode: ScanMode.pantry, notes: 'arroz'),
+          onResult: (r) => delivered = r,
+        ),
+      ),
+    );
+
+    expect(find.text('Agente Nutricionista'), findsOneWidget);
+
+    // Arranca el análisis (post-frame) y espera el mínimo visible.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(find.text('¡Listo!'), findsOneWidget);
+    expect(find.byKey(const Key('progress-demo-badge')), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Ver resultado'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ver resultado'));
+    await tester.pump();
+
+    expect(delivered, isNotNull);
+    expect(delivered!.mode, ScanMode.pantry);
+  });
+}
