@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
@@ -16,23 +18,22 @@ class RestaurantException implements Exception {
 /// Busca restaurantes cerca de un punto con la API pública Overpass (OpenStreetMap).
 /// No necesita clave.
 class RestaurantService {
-  RestaurantService({http.Client? client, this.retryDelay = const Duration(seconds: 2)})
-      : _client = client ?? http.Client();
+  RestaurantService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
-  final Duration retryDelay;
 
-  // Servidores públicos de Overpass: se prueban en orden porque a veces
-  // uno está caído o limita las consultas.
+  // Servidores públicos de Overpass: se consultan a la vez y gana el primero
+  // que responde bien (a menudo hay uno caído, bloqueado o saturado).
   static final _endpoints = [
     Uri.parse('https://overpass-api.de/api/interpreter'),
-    Uri.parse('https://maps.mail.ru/osm/tools/overpass/api/interpreter'),
+    Uri.parse('https://z.overpass-api.de/api/interpreter'),
     Uri.parse('https://overpass.private.coffee/api/interpreter'),
     Uri.parse('https://overpass.kumi.systems/api/interpreter'),
+    Uri.parse('https://maps.mail.ru/osm/tools/overpass/api/interpreter'),
   ];
 
   static String buildQuery(LatLng c, int radiusM) =>
-      '[out:json][timeout:20];'
+      '[out:json][timeout:15];'
       'nwr["amenity"~"^(restaurant|cafe|fast_food)\$"]["name"](around:$radiusM,${c.latitude},${c.longitude});'
       'out center 120;';
 
@@ -51,26 +52,69 @@ class RestaurantService {
     }
   }
 
-  Future<List<Restaurant>> nearby(LatLng center, {int radiusM = 1500}) async {
-    final query = buildQuery(center, radiusM);
-    List<dynamic>? elements;
-    // Dos vueltas: los servidores públicos se saturan y suelen responder al reintento.
-    for (var pass = 0; pass < 2 && elements == null; pass++) {
-      if (pass > 0) await Future<void>.delayed(retryDelay);
-      for (final endpoint in _endpoints) {
-        elements = await _fetch(endpoint, query);
-        if (elements != null) break;
+  /// Primer servidor de Overpass que responde bien; null si todos fallan.
+  Future<List<dynamic>?> _overpass(String query) {
+    final done = Completer<List<dynamic>?>();
+    var pending = _endpoints.length;
+    for (final endpoint in _endpoints) {
+      _fetch(endpoint, query).then((elements) {
+        if (elements != null && !done.isCompleted) done.complete(elements);
+        if (--pending == 0 && !done.isCompleted) done.complete(null);
+      });
+    }
+    return done.future;
+  }
+
+  /// Respaldo: Nominatim (OpenStreetMap) es más estable que Overpass pero
+  /// busca por tipo de lugar y por zona. Cada tipo es una consulta.
+  Future<List<Restaurant>> _nominatim(LatLng c, int radiusM) async {
+    final dLat = radiusM / 111000;
+    final dLon = radiusM / (111000 * math.cos(c.latitudeInRad).abs().clamp(0.2, 1.0));
+    final viewbox = '${c.longitude - dLon},${c.latitude + dLat},${c.longitude + dLon},${c.latitude - dLat}';
+    final found = <String, Restaurant>{};
+    for (final kind in const ['restaurant', 'cafe', 'fast_food']) {
+      try {
+        final res = await _client
+            .get(Uri.https('nominatim.openstreetmap.org', '/search', {
+              'amenity': kind,
+              'format': 'jsonv2',
+              'limit': '40',
+              'bounded': '1',
+              'viewbox': viewbox,
+              'extratags': '1',
+              'addressdetails': '1',
+              'accept-language': 'es',
+            }))
+            .timeout(const Duration(seconds: 15));
+        if (res.statusCode != 200) continue;
+        for (final e in jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>) {
+          final r = e is Map<String, dynamic> ? Restaurant.fromNominatim(e, kind) : null;
+          if (r != null) found[r.id] = r;
+        }
+      } catch (_) {
+        continue; // un tipo que falla no tira los demás
       }
     }
-    if (elements == null) {
-      throw const RestaurantException(
-        'No pudimos cargar los restaurantes. Revisa tu internet o intenta de nuevo en unos segundos.',
-      );
+    return found.values.toList();
+  }
+
+  Future<List<Restaurant>> nearby(LatLng center, {int radiusM = 1500}) async {
+    var list = <Restaurant>[];
+    final elements = await _overpass(buildQuery(center, radiusM));
+    if (elements != null) {
+      list = [
+        for (final e in elements)
+          if (e is Map<String, dynamic>) ?Restaurant.fromOverpass(e),
+      ];
+    } else {
+      list = await _nominatim(center, radiusM);
+      if (list.isEmpty) {
+        throw const RestaurantException(
+          'No pudimos cargar los restaurantes. Revisa tu internet o intenta de nuevo en unos segundos.',
+        );
+      }
     }
     final distance = const Distance();
-    return [
-      for (final e in elements)
-        if (e is Map<String, dynamic>) ?Restaurant.fromOverpass(e),
-    ]..sort((a, b) => distance(center, a.position).compareTo(distance(center, b.position)));
+    return list..sort((a, b) => distance(center, a.position).compareTo(distance(center, b.position)));
   }
 }

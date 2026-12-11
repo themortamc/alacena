@@ -34,6 +34,10 @@ class _RestaurantsScreenState extends State<RestaurantsScreen> {
   final _map = MapController();
 
   LatLng _center = _fallbackCenter;
+
+  /// Punto donde está mirando el mapa ahora (para "Buscar en esta zona").
+  LatLng _viewCenter = _fallbackCenter;
+  bool _moved = false;
   bool _usingFallback = false;
   bool _loading = true;
   String? _error;
@@ -81,17 +85,22 @@ class _RestaurantsScreenState extends State<RestaurantsScreen> {
     }
   }
 
-  Future<void> _load() async {
+  Future<void> _load({LatLng? at}) async {
     setState(() {
       _loading = true;
       _error = null;
+      _moved = false;
     });
-    // El permiso puede quedar sin responder (ventana cerrada): no bloquear el mapa.
-    final pos = await (widget.locate ?? _locate)()
-        .timeout(const Duration(seconds: 8), onTimeout: () => null);
-    if (!mounted) return;
-    _usingFallback = pos == null;
+    var pos = at;
+    if (at == null) {
+      // El permiso puede quedar sin responder (ventana cerrada): no bloquear el mapa.
+      pos = await (widget.locate ?? _locate)()
+          .timeout(const Duration(seconds: 8), onTimeout: () => null);
+      if (!mounted) return;
+      _usingFallback = pos == null;
+    }
     _center = pos ?? _fallbackCenter;
+    _viewCenter = _center;
     try {
       final found = await _service.nearby(_center);
       if (!mounted) return;
@@ -129,7 +138,7 @@ class _RestaurantsScreenState extends State<RestaurantsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Restaurantes cerca', style: AppText.headline),
+        title: Text('Restaurantes cerca', style: AppText.headline),
         backgroundColor: AppColors.background,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -166,7 +175,7 @@ class _RestaurantsScreenState extends State<RestaurantsScreen> {
             ),
           ),
           if (_usingFallback && !_loading)
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 6),
               child: Text(
                 'No pudimos usar tu ubicación: mostramos el centro de Guadalajara.',
@@ -181,7 +190,15 @@ class _RestaurantsScreenState extends State<RestaurantsScreen> {
                 children: [
                   FlutterMap(
                     mapController: _map,
-                    options: MapOptions(initialCenter: _center, initialZoom: 15),
+                    options: MapOptions(
+                      initialCenter: _center,
+                      initialZoom: 15,
+                      onPositionChanged: (camera, _) {
+                        _viewCenter = camera.center;
+                        final far = const Distance()(_center, camera.center) > 400;
+                        if (far != _moved && !_loading) setState(() => _moved = far);
+                      },
+                    ),
                     children: [
                       TileLayer(
                         urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -208,7 +225,7 @@ class _RestaurantsScreenState extends State<RestaurantsScreen> {
                             point: _center,
                             width: 20,
                             height: 20,
-                            child: const DecoratedBox(
+                            child: DecoratedBox(
                               decoration: BoxDecoration(
                                 color: AppColors.cameraAccent,
                                 shape: BoxShape.circle,
@@ -220,6 +237,19 @@ class _RestaurantsScreenState extends State<RestaurantsScreen> {
                       SimpleAttributionLayer(builder: (_) => const Text('© OpenStreetMap')),
                     ],
                   ),
+                  if (_moved && !_loading)
+                    Positioned(
+                      top: 10,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: PillButton(
+                          label: 'Buscar en esta zona',
+                          icon: CupertinoIcons.search,
+                          onPressed: () => _load(at: _viewCenter),
+                        ),
+                      ),
+                    ),
                   if (_loading) const Positioned.fill(child: Center(child: CupertinoActivityIndicator())),
                 ],
               ),

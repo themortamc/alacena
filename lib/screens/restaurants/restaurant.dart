@@ -52,6 +52,33 @@ class Restaurant {
     return v == 'yes' || v == 'only';
   }
 
+  /// Convierte un resultado de Nominatim (con `extratags` y `address`); null si no sirve.
+  static Restaurant? fromNominatim(Map<String, dynamic> e, String kind) {
+    final lat = double.tryParse('${e['lat']}');
+    final lon = double.tryParse('${e['lon']}');
+    final name = (e['name'] as String?)?.trim();
+    if (name == null || name.isEmpty || lat == null || lon == null) return null;
+    final extra = <String, String>{
+      for (final entry in ((e['extratags'] as Map<String, dynamic>?) ?? {}).entries)
+        entry.key: '${entry.value}',
+    };
+    final addr = (e['address'] as Map<String, dynamic>?) ?? {};
+    final road = addr['road'] as String?;
+    final number = addr['house_number'] as String?;
+    return Restaurant(
+      id: '${e['osm_type']}/${e['osm_id']}',
+      name: name,
+      position: LatLng(lat, lon),
+      kind: kind,
+      cuisine: extra['cuisine']?.split(';').first.replaceAll('_', ' '),
+      address: road == null ? null : (number == null ? road : '$road $number'),
+      phone: extra['phone'] ?? extra['contact:phone'],
+      website: extra['website'] ?? extra['contact:website'],
+      openingHours: extra['opening_hours'],
+      tags: extra,
+    );
+  }
+
   /// Convierte un elemento de la respuesta de Overpass; null si no sirve.
   static Restaurant? fromOverpass(Map<String, dynamic> e) {
     final tags = <String, String>{

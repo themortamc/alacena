@@ -50,25 +50,42 @@ void main() {
   });
 
   test('errores de red y de servidor dan un mensaje claro', () async {
-    final down = RestaurantService(retryDelay: Duration.zero, client: MockClient((_) async => throw Exception('sin red')));
+    final down = RestaurantService(client: MockClient((_) async => throw Exception('sin red')));
     expect(down.nearby(center), throwsA(isA<RestaurantException>()));
-    final busy = RestaurantService(retryDelay: Duration.zero, client: MockClient((_) async => http.Response('', 429)));
+    final busy = RestaurantService(client: MockClient((_) async => http.Response('', 429)));
     expect(busy.nearby(center), throwsA(isA<RestaurantException>()));
-    final junk = RestaurantService(retryDelay: Duration.zero, client: MockClient((_) async => http.Response('<html>', 200)));
+    final junk = RestaurantService(client: MockClient((_) async => http.Response('<html>', 200)));
     expect(junk.nearby(center), throwsA(isA<RestaurantException>()));
   });
 
-  test('si un servidor está bloqueado prueba el siguiente', () async {
-    var calls = 0;
+  test('gana el primer servidor que responde bien aunque otros estén bloqueados', () async {
     final service = RestaurantService(client: MockClient((req) async {
-      calls++;
-      if (calls == 1) return http.Response('{"error": "banned"}', 200);
-      if (calls == 2) return http.Response('<html>Error</html>', 200);
-      return http.Response.bytes(utf8.encode(_json), 200);
+      if (req.url.host == 'overpass-api.de') return http.Response('{"error": "banned"}', 200);
+      if (req.url.host == 'z.overpass-api.de') return http.Response('<html>Error</html>', 200);
+      if (req.url.host == 'overpass.private.coffee') return http.Response.bytes(utf8.encode(_json), 200);
+      return http.Response('', 502);
     }));
     final list = await service.nearby(center);
     expect(list.length, 2);
-    expect(calls, 3);
+  });
+
+  test('si todo Overpass falla usa Nominatim (con tags de dieta)', () async {
+    final nominatim = jsonEncode([
+      {
+        'osm_type': 'node', 'osm_id': 9, 'lat': '20.6740', 'lon': '-103.3440', 'name': 'Raíz Vegana',
+        'address': {'road': 'Hidalgo', 'house_number': '5'},
+        'extratags': {'diet:vegan': 'yes', 'cuisine': 'vegan'},
+      },
+      {'osm_type': 'node', 'osm_id': 10, 'lat': '20.67', 'lon': '-103.34'}, // sin nombre
+    ]);
+    final service = RestaurantService(client: MockClient((req) async {
+      if (req.url.host == 'nominatim.openstreetmap.org') return http.Response.bytes(utf8.encode(nominatim), 200);
+      return http.Response('', 504);
+    }));
+    final list = await service.nearby(center);
+    expect(list.map((r) => r.name), ['Raíz Vegana']); // mismo id en los 3 tipos: sin duplicados
+    expect(list.single.matches(RestaurantFilter.vegan), isTrue);
+    expect(list.single.address, 'Hidalgo 5');
   });
 
   testWidgets('la pantalla lista los lugares y avisa si no hay ubicación', (tester) async {
