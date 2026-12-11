@@ -39,6 +39,7 @@ class CaptureScreen extends StatefulWidget {
     this.initialRestrictions = const {},
     this.hiddenNotes = '',
     this.resultActionLabel = 'Ver resultado',
+    this.packaged = false,
   });
 
   final ScanMode initialMode;
@@ -51,6 +52,9 @@ class CaptureScreen extends StatefulWidget {
 
   /// Solo para pruebas; por defecto usa `image_picker`.
   final ImageBytesPicker? pickImage;
+
+  /// El modo plato es de un envoltorio o paquete (cambia los textos y lo que se pide a la IA).
+  final bool packaged;
 
   final String title;
 
@@ -129,6 +133,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     imageBytes: _imageBytes,
     notes: _notesController.text,
     hiddenNotes: widget.hiddenNotes,
+    packaged: widget.packaged,
     people: _people,
     weeklyBudget: _budget ?? 0,
     currency: _currency,
@@ -304,15 +309,23 @@ class _CaptureScreenState extends State<CaptureScreen> {
       maxLines: 4,
       textCapitalization: TextCapitalization.sentences,
       decoration: alacenaInputDecoration(
-        label: isPantry ? '¿Qué tienes o qué necesitas?' : 'Describe el plato',
+        label: isPantry
+            ? '¿Qué tienes o qué necesitas?'
+            : widget.packaged
+                ? 'Describe el producto'
+                : 'Describe el plato',
         hint: isPantry
             ? 'Ej.: arroz, huevos y espinaca que vence pronto'
-            : 'Ej.: pollo a la plancha (150 g) con arroz y 1 cda de aceite',
+            : widget.packaged
+                ? 'Ej.: galletitas de avena, voy a comer 4'
+                : 'Ej.: pollo a la plancha (150 g) con arroz y 1 cda de aceite',
         helper: _imageBytes == null
             ? 'Sin foto, escribe al menos una nota para analizar.'
             : isPantry
                 ? 'Opcional: ayuda a la IA a ser más precisa.'
-                : 'Opcional, pero mejora la estimación: ingredientes, porción, aceite o salsas.',
+                : widget.packaged
+                    ? 'Opcional: si la etiqueta no se ve bien, di qué producto es y cuánto vas a comer.'
+                    : 'Opcional, pero mejora la estimación: ingredientes, porción, aceite o salsas.',
       ),
     );
   }
@@ -400,7 +413,7 @@ class _PlanToggle extends StatelessWidget {
                       color: AppColors.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.tune_rounded,
                       color: AppColors.primary,
                     ),
@@ -410,7 +423,7 @@ class _PlanToggle extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Ajustar mi plan (opcional)',
                           style: TextStyle(
                             fontSize: 15,
@@ -438,7 +451,7 @@ class _PlanToggle extends StatelessWidget {
                     turns: open ? 0.5 : 0,
                     duration: reduce ? Duration.zero : kEnterDuration,
                     curve: kEaseEmphasized,
-                    child: const Icon(
+                    child: Icon(
                       Icons.expand_more_rounded,
                       color: AppColors.textSecondary,
                     ),
@@ -649,7 +662,7 @@ class _PhotoCard extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 10),
-                                  const Text(
+                                  Text(
                                     'Sin foto todavía',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w600,
@@ -657,7 +670,7 @@ class _PhotoCard extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 2),
-                                  const Text(
+                                  Text(
                                     'Toma una o elige de tu galería',
                                     style: TextStyle(
                                       fontSize: 13,

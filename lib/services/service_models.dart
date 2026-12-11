@@ -97,7 +97,7 @@ class LocalModelInfo {
 class DetectedIngredient {
   const DetectedIngredient({
     required this.name,
-    required this.quantity,
+    this.quantity = '',
     this.expiresInDays,
     this.kcal,
   });
@@ -109,10 +109,10 @@ class DetectedIngredient {
   /// Calorías estimadas de esta porción (solo en el análisis de platos).
   final int? kcal;
 
-  factory DetectedIngredient.fromJson(Map<String, dynamic> json) {
+  factory DetectedIngredient.fromJson(Map<String, dynamic> json, {String defaultQuantity = '1 unidad'}) {
     return DetectedIngredient(
       name: json['name'] as String? ?? 'Ingrediente',
-      quantity: json['quantity'] as String? ?? '1 unidad',
+      quantity: json['quantity'] as String? ?? defaultQuantity,
       expiresInDays: (json['expiresInDays'] as num?)?.toInt(),
       kcal: (json['kcal'] as num?)?.toInt(),
     );
@@ -147,6 +147,24 @@ class NutritionSummary {
   final int fatGrams;
   final int utilizationScore;
   final String grade;
+
+  /// Multiplica todas las cantidades (por ejemplo 2 porciones de un paquete).
+  NutritionSummary scaled(double f) {
+    int? k(int? v) => v == null ? null : (v * f).round();
+    return NutritionSummary(
+      kcal: (kcal * f).round(),
+      proteinGrams: (proteinGrams * f).round(),
+      carbsGrams: (carbsGrams * f).round(),
+      fatGrams: (fatGrams * f).round(),
+      utilizationScore: utilizationScore,
+      grade: grade,
+      fiberGrams: k(fiberGrams),
+      sugarGrams: k(sugarGrams),
+      saturatedFatGrams: k(saturatedFatGrams),
+      sodiumMg: k(sodiumMg),
+      cholesterolMg: k(cholesterolMg),
+    );
+  }
 
   /// Detalle extra (solo análisis de platos); null si la IA no lo estimó.
   final int? fiberGrams;
@@ -284,6 +302,10 @@ class AlacenaAnalysisResult {
     required this.estimatedShoppingCost,
     this.confidence,
     this.assumptions = const [],
+    this.isPackage = false,
+    this.servingSize,
+    this.servingsPerPackage,
+    this.warnings = const [],
   });
 
   final ScanMode mode;
@@ -304,6 +326,15 @@ class AlacenaAnalysisResult {
 
   /// Supuestos que hizo (porciones, aceite, salsas...). Se muestran al usuario.
   final List<String> assumptions;
+
+  /// Foto de un envoltorio o paquete: los valores de [dailyNutrition] son por
+  /// [servingSize] (la porción de la etiqueta), no por todo el contenido.
+  final bool isPackage;
+  final String? servingSize;
+  final int? servingsPerPackage;
+
+  /// Avisos de la etiqueta ("Exceso en azúcares", "Alto en sodio"...).
+  final List<String> warnings;
 
   String toWhatsAppShoppingText() {
     if (shoppingList.isEmpty) {
@@ -332,7 +363,8 @@ class AlacenaAnalysisResult {
       summaryTitle: json['summaryTitle'] as String? ?? 'Análisis completado',
       ingredients: (json['ingredients'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
-          .map(DetectedIngredient.fromJson)
+          // En un paquete la lista de ingredientes no trae cantidades.
+          .map((e) => DetectedIngredient.fromJson(e, defaultQuantity: json['isPackage'] == true ? '' : '1 unidad'))
           .toList(),
       meals: (json['meals'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
@@ -354,6 +386,12 @@ class AlacenaAnalysisResult {
           (json['estimatedShoppingCost'] as num?)?.toDouble() ?? 0,
       confidence: json['confidence'] as String?,
       assumptions: (json['assumptions'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      isPackage: json['isPackage'] as bool? ?? false,
+      servingSize: json['servingSize'] as String?,
+      servingsPerPackage: (json['servingsPerPackage'] as num?)?.toInt(),
+      warnings: (json['warnings'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
           .toList(),
     );
@@ -380,7 +418,50 @@ class AlacenaAnalysisResult {
     required ScanMode mode,
     String currency = 'MXN',
     String engineUsed = 'Demo local (fallback)',
+    bool packaged = false,
   }) {
+    if (mode == ScanMode.meal && packaged) {
+      return AlacenaAnalysisResult(
+        mode: ScanMode.meal,
+        engineUsed: engineUsed,
+        usedFallback: true,
+        summaryTitle: 'Galletitas de avena y miel',
+        ingredients: const [
+          DetectedIngredient(name: 'Harina de trigo'),
+          DetectedIngredient(name: 'Avena'),
+          DetectedIngredient(name: 'Azúcar'),
+          DetectedIngredient(name: 'Aceite vegetal'),
+          DetectedIngredient(name: 'Miel'),
+        ],
+        meals: const [],
+        shoppingList: const [],
+        zeroWasteTips: const [
+          'Cerrá bien el paquete para que no se ablanden.',
+        ],
+        dailyNutrition: const NutritionSummary(
+          kcal: 130,
+          proteinGrams: 2,
+          carbsGrams: 20,
+          fatGrams: 5,
+          utilizationScore: 60,
+          grade: 'C',
+          fiberGrams: 1,
+          sugarGrams: 7,
+          saturatedFatGrams: 2,
+          sodiumMg: 95,
+          cholesterolMg: 0,
+        ),
+        wasteAvoidedKg: 0,
+        currency: currency,
+        estimatedShoppingCost: 0,
+        confidence: 'media',
+        assumptions: const ['Valores de ejemplo: no se leyó ninguna etiqueta real.'],
+        isPackage: true,
+        servingSize: '3 galletitas (28 g)',
+        servingsPerPackage: 8,
+        warnings: const ['Exceso en azúcares'],
+      );
+    }
     if (mode == ScanMode.meal) {
       return AlacenaAnalysisResult(
         mode: ScanMode.meal,

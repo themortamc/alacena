@@ -5,7 +5,7 @@ import '../../widgets/widgets.dart';
 import 'pantry/catalog_sheet.dart';
 
 /// Formas de cargar insumos a la despensa.
-enum ScanKind { pantryPhoto, receiptPhoto, mealPhoto, catalog }
+enum ScanKind { pantryPhoto, receiptPhoto, mealPhoto, packagePhoto, catalog }
 
 /// Contrato para abrir la captura con cámara.
 ///
@@ -28,8 +28,8 @@ class PendingScanLauncher extends ScanLauncher {
 
   @override
   Future<void> launch(BuildContext context, ScanKind kind) async {
-    if (kind == ScanKind.mealPhoto) {
-      showToast(context, 'El análisis de platos llega pronto', icon: CupertinoIcons.camera);
+    if (kind == ScanKind.mealPhoto || kind == ScanKind.packagePhoto) {
+      showToast(context, 'El análisis de comidas llega pronto', icon: CupertinoIcons.camera);
       return;
     }
     if (kind == ScanKind.catalog) {
@@ -58,6 +58,10 @@ Future<void> showScanActions(BuildContext context) async {
         CupertinoActionSheetAction(
           onPressed: () => Navigator.pop(ctx, ScanKind.mealPhoto),
           child: const Text('🍽️  Foto de lo que vas a comer'),
+        ),
+        CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(ctx, ScanKind.packagePhoto),
+          child: const Text('🏷️  Foto de un envoltorio o paquete'),
         ),
         CupertinoActionSheetAction(
           onPressed: () => Navigator.pop(ctx, ScanKind.pantryPhoto),

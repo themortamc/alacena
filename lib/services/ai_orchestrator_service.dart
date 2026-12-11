@@ -109,17 +109,21 @@ class AiOrchestratorService extends ChangeNotifier {
     );
   }
 
+  /// Foto de un plato o, con [packaged], de un envoltorio o paquete (lee la
+  /// etiqueta nutricional). [notes] es la descripción del usuario y afina la estimación.
   Future<AlacenaAnalysisResult> analyzeMealPlate({
     Uint8List? imageBytes,
     String notes = '',
     String currency = 'MXN',
+    bool packaged = false,
   }) {
-    final prompt = _buildMealPrompt(notes: notes);
+    final prompt = packaged ? _buildPackagePrompt(notes: notes) : _buildMealPrompt(notes: notes);
     return _runPipeline(
       mode: ScanMode.meal,
       prompt: prompt,
       imageBytes: imageBytes,
       currency: currency,
+      packaged: packaged,
     );
   }
 
@@ -128,6 +132,7 @@ class AiOrchestratorService extends ChangeNotifier {
     required String prompt,
     required Uint8List? imageBytes,
     required String currency,
+    bool packaged = false,
   }) async {
     _isProcessing = true;
     _lastError = null;
@@ -139,7 +144,9 @@ class AiOrchestratorService extends ChangeNotifier {
             : 'Agente Visión Nutricional',
         subtitle: mode == ScanMode.pantry
             ? 'Detectando ingredientes de tu alacena...'
-            : 'Identificando alimentos y porciones del plato...',
+            : packaged
+                ? 'Leyendo la etiqueta y los ingredientes del paquete...'
+                : 'Identificando alimentos y porciones del plato...',
         status: PipelineStepStatus.working,
       ),
       const PipelineStep(
@@ -169,7 +176,7 @@ class AiOrchestratorService extends ChangeNotifier {
         final parsed = AlacenaAnalysisResult.tryExtractJsonObject(rawOutput.$1);
         if (parsed != null) {
           result = AlacenaAnalysisResult.fromJson(
-            parsed,
+            parsed..['isPackage'] = packaged,
             mode: mode,
             engineUsed: rawOutput.$2,
           );
@@ -179,12 +186,14 @@ class AiOrchestratorService extends ChangeNotifier {
             mode: mode,
             currency: currency,
             engineUsed: '${rawOutput.$2} (fallback demo)',
+            packaged: packaged,
           );
         }
       } else {
         result = AlacenaAnalysisResult.mock(
           mode: mode,
           currency: currency,
+          packaged: packaged,
         );
       }
 
@@ -364,6 +373,38 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
   "currency": "$currency",
   "estimatedShoppingCost": 120
 }
+''';
+  }
+
+  String _buildPackagePrompt({required String notes}) {
+    final description = notes.trim().isEmpty
+        ? 'El usuario no agregó descripción.'
+        : 'Descripción del usuario (úsala como dato confiable, por ejemplo cuánto va a comer o qué producto es): "$notes".';
+    return '''
+Eres un nutricionista experto en leer envoltorios y paquetes de alimentos.
+$description
+
+Pasos: 1) identifica el producto y la marca; 2) si se ve la tabla nutricional, LEE sus valores tal cual (no los inventes) y respeta la porción que indica; 3) si no se ve la tabla, estima por tipo de producto y baja la confianza; 4) lee la lista de ingredientes si se ve; 5) anota avisos de la etiqueta (octógonos o leyendas como "Exceso en azúcares", "Exceso en sodio", "Exceso en grasas saturadas", "Contiene edulcorantes", "Contiene cafeína") y alérgenos.
+Los números de "dailyNutrition" son POR PORCIÓN de la etiqueta (no por 100 g ni por todo el paquete). Usa enteros.
+
+Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
+{
+  "summaryTitle": "Producto y marca",
+  "confidence": "alta | media | baja",
+  "servingSize": "3 galletitas (28 g)",
+  "servingsPerPackage": 8,
+  "warnings": ["Exceso en azúcares"],
+  "assumptions": ["La tabla nutricional se leyó de la foto", "Porción según la etiqueta"],
+  "ingredients": [{"name": "Harina de trigo"}, {"name": "Azúcar"}],
+  "meals": [],
+  "shoppingList": [],
+  "zeroWasteTips": ["Consejo breve sobre conservar el producto o una alternativa más saludable"],
+  "dailyNutrition": {"kcal": 130, "proteinGrams": 2, "carbsGrams": 20, "fatGrams": 5, "fiberGrams": 1, "sugarGrams": 7, "saturatedFatGrams": 2, "sodiumMg": 95, "cholesterolMg": 0, "utilizationScore": 60, "grade": "C"},
+  "wasteAvoidedKg": 0,
+  "currency": "MXN",
+  "estimatedShoppingCost": 0
+}
+"servingsPerPackage" es null si no se sabe. "grade" es la calidad nutricional: A+, A, B o C (C o menos si tiene muchos azúcares, sodio o grasas saturadas).
 ''';
   }
 

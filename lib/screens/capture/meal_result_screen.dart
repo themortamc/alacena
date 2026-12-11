@@ -39,6 +39,9 @@ class _MealResultScreenState extends State<MealResultScreen> {
   String? _error;
   MealType _type = _guessType(DateTime.now());
 
+  /// Cuántas porciones de la etiqueta se comen (solo paquetes).
+  int _portions = 1;
+
   @override
   void dispose() {
     _extra.dispose();
@@ -73,9 +76,13 @@ class _MealResultScreenState extends State<MealResultScreen> {
             imageBytes: r.imageBytes,
             notes: notes,
             currency: r.currency,
+            packaged: r.packaged,
           );
       if (!mounted) return;
-      setState(() => _result = next);
+      setState(() {
+        _result = next;
+        _portions = 1;
+      });
     } catch (_) {
       if (mounted) setState(() => _error = 'No pudimos recalcular. Intenta de nuevo.');
     } finally {
@@ -84,14 +91,14 @@ class _MealResultScreenState extends State<MealResultScreen> {
   }
 
   Future<void> _save() async {
-    final n = _result.dailyNutrition;
+    final n = _shown;
     final log = _readLog();
     final now = DateTime.now();
     if (log != null) {
       await log.addMeal(
         MealEntry(
           id: 'scan_${now.microsecondsSinceEpoch}',
-          name: _result.summaryTitle,
+          name: _result.isPackage && _portions > 1 ? '${_result.summaryTitle} (x$_portions)' : _result.summaryTitle,
           type: _type,
           emoji: _type.emoji,
           eatenAt: now,
@@ -108,6 +115,11 @@ class _MealResultScreenState extends State<MealResultScreen> {
     widget.onDone();
   }
 
+  /// Valores a mostrar y guardar: en paquetes, por las porciones elegidas.
+  NutritionSummary get _shown => _result.isPackage
+      ? _result.dailyNutrition.scaled(_portions.toDouble())
+      : _result.dailyNutrition;
+
   DayLogCubit? _readLog() {
     try {
       return context.read<DayLogCubit>();
@@ -118,10 +130,11 @@ class _MealResultScreenState extends State<MealResultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final n = _result.dailyNutrition;
+    final n = _shown;
     final hasLog = _readLog() != null;
+    final pkg = _result.isPackage;
     return GlassPage(
-      title: 'Tu plato',
+      title: pkg ? 'Tu producto' : 'Tu plato',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
@@ -131,15 +144,15 @@ class _MealResultScreenState extends State<MealResultScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(_result.summaryTitle,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                 const SizedBox(height: 4),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text('${n.kcal}',
                         key: const Key('meal-kcal'),
-                        style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: AppColors.calories)),
-                    const Padding(
+                        style: TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: AppColors.calories)),
+                    Padding(
                       padding: EdgeInsets.only(left: 6, bottom: 8),
                       child: Text('kcal aprox.', style: TextStyle(color: AppColors.textSecondary)),
                     ),
@@ -153,11 +166,60 @@ class _MealResultScreenState extends State<MealResultScreen> {
                     _Macro('Grasas', '${n.fatGrams} g', AppColors.fat),
                   ],
                 ),
+                if (pkg) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _result.servingSize == null
+                              ? 'Porciones'
+                              : 'Porciones (1 = ${_result.servingSize})',
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                        ),
+                      ),
+                      IconButton(
+                        key: const Key('portions-minus'),
+                        tooltip: 'Menos porciones',
+                        onPressed: _portions > 1 ? () => setState(() => _portions--) : null,
+                        icon: const Icon(Icons.remove_circle_outline),
+                      ),
+                      Text('$_portions', key: const Key('portions'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      IconButton(
+                        key: const Key('portions-plus'),
+                        tooltip: 'Más porciones',
+                        onPressed: _portions < (_result.servingsPerPackage ?? 20)
+                            ? () => setState(() => _portions++)
+                            : null,
+                        icon: const Icon(Icons.add_circle_outline),
+                      ),
+                    ],
+                  ),
+                  if (_result.servingsPerPackage != null)
+                    Text('El paquete trae ${_result.servingsPerPackage} porciones.',
+                        style: TextStyle(fontSize: 12, color: AppColors.textTertiary)),
+                  if (_result.warnings.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final w in _result.warnings)
+                          Chip(
+                            label: Text(w, style: TextStyle(fontSize: 12, color: AppColors.missing)),
+                            backgroundColor: AppColors.missing.withValues(alpha: 0.1),
+                            side: BorderSide.none,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
                 if (_result.confidence != null) ...[
                   const SizedBox(height: 12),
                   Text('Confianza de la estimación: ${_result.confidence}',
                       key: const Key('meal-confidence'),
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                      style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                 ],
               ],
             ),
@@ -181,10 +243,10 @@ class _MealResultScreenState extends State<MealResultScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SectionLabel('Qué detectamos'),
+                  SectionLabel(pkg ? 'Ingredientes' : 'Qué detectamos'),
                   for (final i in _result.ingredients)
                     _Row(
-                      label: '${i.name} · ${i.quantity}',
+                      label: i.quantity.isEmpty ? i.name : '${i.name} · ${i.quantity}',
                       value: i.kcal == null ? '' : '${i.kcal} kcal',
                     ),
                 ],
@@ -202,7 +264,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
                   for (final a in _result.assumptions)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('• $a', style: const TextStyle(color: AppColors.textSecondary)),
+                      child: Text('• $a', style: TextStyle(color: AppColors.textSecondary)),
                     ),
                 ],
               ),
@@ -216,8 +278,10 @@ class _MealResultScreenState extends State<MealResultScreen> {
               children: [
                 const SectionLabel('¿Algo no cuadra?'),
                 const SizedBox(height: 4),
-                const Text(
-                  'Cuéntanos qué más tenía (cantidades, aceite, salsas) y recalculamos.',
+                Text(
+                  pkg
+                      ? 'Si la etiqueta no se leyó bien, dinos qué producto es o qué ves y recalculamos.'
+                      : 'Cuéntanos qué más tenía (cantidades, aceite, salsas) y recalculamos.',
                   style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
                 ),
                 const SizedBox(height: 10),
@@ -234,7 +298,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 8),
-                  Text(_error!, style: const TextStyle(color: AppColors.missing)),
+                  Text(_error!, style: TextStyle(color: AppColors.missing)),
                 ],
                 const SizedBox(height: 10),
                 PrimaryActionButton(
@@ -249,7 +313,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
           ),
           if (_result.usedFallback) ...[
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Resultado de ejemplo · carga tu clave de IA en Perfil para un análisis real.',
               key: Key('meal-demo-badge'),
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
@@ -278,7 +342,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
           if (hasLog)
             TextButton(onPressed: widget.onDone, child: const Text('Descartar')),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Es una estimación a partir de la foto: puede variar según la porción y la preparación.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textTertiary, fontSize: 12),
@@ -314,10 +378,10 @@ class _Macro extends StatelessWidget {
           Row(children: [
             Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
             const SizedBox(width: 6),
-            Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            Text(label, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           ]),
           const SizedBox(height: 2),
-          Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         ],
       ),
     );
@@ -336,8 +400,8 @@ class _Row extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: const TextStyle(color: AppColors.textPrimary))),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+          Expanded(child: Text(label, style: TextStyle(color: AppColors.textPrimary))),
+          Text(value, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
         ],
       ),
     );

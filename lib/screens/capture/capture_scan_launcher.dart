@@ -35,6 +35,8 @@ class CaptureScanLauncher extends ScanLauncher {
         return const PendingScanLauncher().launch(context, kind);
       case ScanKind.mealPhoto:
         return openMealCapture(context, pickImage: pickImage);
+      case ScanKind.packagePhoto:
+        return openMealCapture(context, pickImage: pickImage, packaged: true);
       case ScanKind.pantryPhoto:
         return _openPantry(context, receipt: false, pickImage: pickImage);
       case ScanKind.receiptPhoto:
@@ -48,6 +50,7 @@ class CaptureScanLauncher extends ScanLauncher {
 Future<void> openMealCapture(
   BuildContext context, {
   ImageBytesPicker? pickImage,
+  bool packaged = false,
 }) {
   final navigator = Navigator.of(context, rootNavigator: true);
   final ai = _aiFrom(context);
@@ -58,7 +61,11 @@ Future<void> openMealCapture(
       builder: (_) => ChangeNotifierProvider<AiOrchestratorService>.value(
         value: ai,
         child: CaptureScreen(
-          title: 'Foto de tu plato',
+          title: packaged ? 'Foto del paquete' : 'Foto de tu plato',
+          packaged: packaged,
+          intro: packaged
+              ? 'Apunta a la tabla nutricional del envoltorio. Leemos la etiqueta y calculamos por porción.'
+              : null,
           initialMode: ScanMode.meal,
           lockMode: true,
           pickImage: pickImage,

@@ -158,4 +158,82 @@ void main() {
     // Persistió: otra instancia la ve.
     expect((await LocalMealLogRepository().mealsFor(now, includeDemo: false)).length, 1);
   });
+
+  test('paquete: el prompt pide leer la etiqueta y se parsean porciones y avisos', () async {
+    final prompts = <String>[];
+    final config = AiConfigService();
+    await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k');
+    final client = MockClient((req) async {
+      prompts.add(req.body);
+      return http.Response(
+        jsonEncode({
+          'candidates': [
+            {
+              'content': {
+                'parts': [
+                  {
+                    'text': jsonEncode({
+                      'summaryTitle': 'Galletitas Don Mario',
+                      'servingSize': '3 galletitas (28 g)',
+                      'servingsPerPackage': 8,
+                      'warnings': ['Exceso en azúcares'],
+                      'ingredients': [{'name': 'Harina'}],
+                      'dailyNutrition': {'kcal': 130, 'proteinGrams': 2, 'carbsGrams': 20, 'fatGrams': 5, 'sodiumMg': 95, 'grade': 'C'},
+                    }),
+                  }
+                ]
+              }
+            }
+          ],
+        }),
+        200,
+      );
+    });
+    final ai = AiOrchestratorService(config: config, cloudAi: CloudAiClient(httpClient: client));
+    final r = await ai.analyzeMealPlate(imageBytes: Uint8List.fromList([1]), notes: 'comí 4', packaged: true);
+    expect(prompts.single, contains('tabla nutricional'));
+    expect(prompts.single, contains('comí 4'));
+    expect(r.isPackage, isTrue);
+    expect(r.servingsPerPackage, 8);
+    expect(r.warnings, ['Exceso en azúcares']);
+    expect(r.ingredients.single.quantity, '');
+    expect(r.dailyNutrition.scaled(2).kcal, 260);
+    expect(r.dailyNutrition.scaled(2).sodiumMg, 190);
+  });
+
+  testWidgets('paquete: las porciones multiplican lo mostrado y lo guardado', (tester) async {
+    final first = AlacenaAnalysisResult.mock(mode: ScanMode.meal, packaged: true);
+    final repo = MockMealLogRepository();
+    final log = DayLogCubit(repository: repo);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AiOrchestratorService>.value(value: AiOrchestratorService(config: AiConfigService())),
+            BlocProvider<DayLogCubit>.value(value: log),
+          ],
+          child: MealResultScreen(
+            result: first,
+            request: const CaptureRequest(mode: ScanMode.meal, packaged: true, notes: 'x'),
+            onDone: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Tu producto'), findsOneWidget);
+    expect(find.text('130'), findsOneWidget);
+    expect(find.text('Exceso en azúcares'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('portions-plus')));
+    await tester.pump();
+    expect(find.text('260'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Guardar en mis comidas'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Guardar en mis comidas'));
+    await tester.pumpAndSettle();
+    final saved = await repo.mealsFor(DateTime.now(), includeDemo: false);
+    expect(saved.single.macros.kcal, 260);
+    expect(saved.single.name, contains('(x2)'));
+  });
 }
