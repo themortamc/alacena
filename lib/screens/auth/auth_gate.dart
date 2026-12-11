@@ -3,18 +3,25 @@ import 'package:provider/provider.dart';
 
 import '../../services/services.dart';
 import '../../theme/app_theme.dart';
+import 'google_sign_in_sheet.dart';
 import 'login_screen.dart';
 
 /// Decide qué mostrar al abrir la app:
 /// - mientras lee la sesión guardada → indicador de carga;
-/// - con sesión (correo o invitado) → [signedInBuilder] (la app de Natanael);
+/// - con sesión (Google o invitado) → [signedInBuilder] (la app de Natanael);
 /// - sin sesión → [LoginScreen].
 ///
 /// Al cerrar sesión (`AuthService.logout()`) vuelve solo al login.
+/// Pasa [onGoogleSignIn] para conectar Google OAuth real desde `AuthService`.
 class AuthGate extends StatefulWidget {
-  const AuthGate({super.key, required this.signedInBuilder});
+  const AuthGate({
+    super.key,
+    required this.signedInBuilder,
+    this.onGoogleSignIn,
+  });
 
   final WidgetBuilder signedInBuilder;
+  final GoogleSignInHandler? onGoogleSignIn;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -56,6 +63,6 @@ class _AuthGateState extends State<AuthGate> {
       );
     }
     if (auth.isAuthenticated) return widget.signedInBuilder(context);
-    return const LoginScreen();
+    return LoginScreen(onGoogleSignIn: widget.onGoogleSignIn);
   }
 }
