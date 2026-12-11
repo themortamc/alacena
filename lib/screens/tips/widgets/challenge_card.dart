@@ -85,9 +85,9 @@ class ChallengeCard extends StatelessWidget {
                 valueColor: const AlwaysStoppedAnimation<Color>(
                   AppColors.primary,
                 ),
-                semanticsLabel: 'Progreso de ${challenge.title}',
-                semanticsValue:
-                    '${challenge.progress} de ${challenge.target} días',
+                // semanticsValue debe ser numérico: el texto va en el label.
+                semanticsLabel:
+                    'Progreso de ${challenge.title}: ${challenge.progress} de ${challenge.target} días',
               ),
             ),
             const SizedBox(height: 14),
@@ -246,10 +246,7 @@ class _CompletedActions extends StatelessWidget {
               child: const Text(
                 'Reiniciar',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
         ],
