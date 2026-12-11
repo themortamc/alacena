@@ -31,3 +31,7 @@ flutter test
 ## APK de prueba
 Cada push a `main` compila automáticamente el APK en GitHub Actions y lo publica en:
 https://github.com/themortamc/alacena/releases/download/ultima/alacena.apk
+
+
+
+subiendo una modificación
