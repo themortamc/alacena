@@ -1,8 +1,7 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../services/services.dart';
 import '../../theme/app_theme.dart';
@@ -32,6 +31,13 @@ class CaptureScreen extends StatefulWidget {
     this.initialMode = ScanMode.pantry,
     required this.onResult,
     this.pickImage,
+    this.title = 'Escanear',
+    this.lockMode = false,
+    this.intro,
+    this.initialPeople,
+    this.initialRestrictions = const {},
+    this.hiddenNotes = '',
+    this.resultActionLabel = 'Ver resultado',
   });
 
   final ScanMode initialMode;
@@ -39,6 +45,25 @@ class CaptureScreen extends StatefulWidget {
 
   /// Solo para pruebas; por defecto usa `image_picker`.
   final ImageBytesPicker? pickImage;
+
+  final String title;
+
+  /// Oculta el selector Alacena/Plato (cuando el modo ya se eligió antes,
+  /// por ejemplo en la hoja de cámara de Inicio).
+  final bool lockMode;
+
+  /// Texto bajo el selector; si es `null` se usa el del modo.
+  final String? intro;
+
+  /// Valores iniciales tomados del Perfil (si existe).
+  final int? initialPeople;
+  final Set<String> initialRestrictions;
+
+  /// Contexto para la IA que el usuario no ve (ver [CaptureRequest]).
+  final String hiddenNotes;
+
+  /// Texto del botón de la tarjeta de resultado.
+  final String resultActionLabel;
 
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
@@ -56,10 +81,18 @@ class _CaptureScreenState extends State<CaptureScreen> {
     ),
   );
 
-  int _people = CaptureDefaults.people;
+  late int _people = (widget.initialPeople ?? CaptureDefaults.people).clamp(
+    CaptureDefaults.minPeople,
+    CaptureDefaults.maxPeople,
+  );
   String _currency = CaptureDefaults.currency;
   String _goal = CaptureDefaults.goals.first;
-  final Set<String> _restrictions = {};
+  late final Set<String> _restrictions = {
+    ...widget.initialRestrictions.where(CaptureDefaults.restrictions.contains),
+  };
+
+  /// "Ajustar mi plan" empieza cerrado: se puede analizar con un toque.
+  bool _planOpen = false;
 
   @override
   void initState() {
@@ -89,6 +122,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     mode: _mode,
     imageBytes: _imageBytes,
     notes: _notesController.text,
+    hiddenNotes: widget.hiddenNotes,
     people: _people,
     weeklyBudget: _budget ?? 0,
     currency: _currency,
@@ -139,10 +173,19 @@ class _CaptureScreenState extends State<CaptureScreen> {
   void _analyze() {
     if (!_canAnalyze) return;
     FocusScope.of(context).unfocus();
+    // Se vuelve a proveer el servicio: la ruta nueva puede quedar fuera del
+    // provider que envuelve a esta pantalla (p. ej. en el Navigator raíz).
+    final ai = context.read<AiOrchestratorService>();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            ProgressScreen(request: _request, onResult: widget.onResult),
+        builder: (_) => ChangeNotifierProvider<AiOrchestratorService>.value(
+          value: ai,
+          child: ProgressScreen(
+            request: _request,
+            onResult: widget.onResult,
+            resultActionLabel: widget.resultActionLabel,
+          ),
+        ),
       ),
     );
   }
@@ -153,7 +196,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return GlassPage(
-      title: 'Escanear',
+      title: widget.title,
       bottomBar: _bottomBar(textTheme),
       body: SafeArea(
         top: false,
@@ -161,16 +204,19 @@ class _CaptureScreenState extends State<CaptureScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            _ModeSwitch(
-              key: const Key('capture-mode'),
-              mode: _mode,
-              onChanged: (mode) => setState(() => _mode = mode),
-            ),
-            const SizedBox(height: 12),
+            if (!widget.lockMode) ...[
+              _ModeSwitch(
+                key: const Key('capture-mode'),
+                mode: _mode,
+                onChanged: (mode) => setState(() => _mode = mode),
+              ),
+              const SizedBox(height: 12),
+            ],
             Text(
-              isPantry
-                  ? 'Foto de tu alacena o heladera: armamos tu plan semanal sin desperdicio.'
-                  : 'Foto de tu plato: calculamos calorías y macros al instante.',
+              widget.intro ??
+                  (isPantry
+                      ? 'Foto de tu alacena o heladera: armamos tu plan semanal sin desperdicio.'
+                      : 'Foto de tu plato: calculamos calorías y macros al instante.'),
               style: textTheme.bodyMedium?.copyWith(
                 color: AppColors.textSecondary,
               ),
@@ -185,81 +231,208 @@ class _CaptureScreenState extends State<CaptureScreen> {
               accent: _ModeSwitch.colorOf(_mode),
             ),
             const SizedBox(height: 16),
+            _notesField(isPantry),
             if (isPantry) ...[
-              _PantryFormCard(
-                people: _people,
-                onPeopleChanged: (v) => setState(() => _people = v),
-                budgetController: _budgetController,
-                budgetError: _budgetValid ? null : 'Ingresa un monto mayor a 0',
-                currency: _currency,
-                onCurrencyChanged: _changeCurrency,
-                goal: _goal,
-                onGoalChanged: (v) => setState(() => _goal = v),
-                restrictions: _restrictions,
-                onRestrictionToggled: (r, selected) => setState(() {
-                  selected ? _restrictions.add(r) : _restrictions.remove(r);
-                }),
-              ),
               const SizedBox(height: 16),
-            ],
-            TextField(
-              key: const Key('capture-notes'),
-              controller: _notesController,
-              minLines: 2,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: alacenaInputDecoration(
-                label: isPantry
-                    ? '¿Qué tienes o qué necesitas?'
-                    : 'Describe el plato',
-                hint: isPantry
-                    ? 'Ej.: arroz, huevos y espinaca que vence pronto'
-                    : 'Ej.: pollo con arroz, porción mediana',
-                helper: _imageBytes == null
-                    ? 'Sin foto, escribe al menos una nota para analizar.'
-                    : 'Opcional: ayuda a la IA a ser más precisa.',
+              _PlanToggle(
+                open: _planOpen,
+                summary: _planSummary,
+                hasError: !_budgetValid,
+                onTap: () => setState(() => _planOpen = !_planOpen),
               ),
-            ),
+              AnimatedSize(
+                duration: reduceMotionOf(context)
+                    ? Duration.zero
+                    : kEnterDuration,
+                curve: kEaseEmphasized,
+                alignment: Alignment.topCenter,
+                child: !_planOpen
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: _PantryFormCard(
+                          people: _people,
+                          onPeopleChanged: (v) => setState(() => _people = v),
+                          budgetController: _budgetController,
+                          budgetError: _budgetValid
+                              ? null
+                              : 'Ingresa un monto mayor a 0',
+                          currency: _currency,
+                          onCurrencyChanged: _changeCurrency,
+                          goal: _goal,
+                          onGoalChanged: (v) => setState(() => _goal = v),
+                          restrictions: _restrictions,
+                          onRestrictionToggled: (r, selected) => setState(() {
+                            selected
+                                ? _restrictions.add(r)
+                                : _restrictions.remove(r);
+                          }),
+                        ),
+                      ),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
+  /// Resumen de "Ajustar mi plan" para verlo sin abrir la sección.
+  String get _planSummary {
+    final people = _people == 1 ? '1 persona' : '$_people personas';
+    final budget = _budgetValid
+        ? '\$${_formatBudget(_budget!)} $_currency'
+        : 'sin presupuesto';
+    return [people, budget, ..._restrictions].join(' · ');
+  }
+
+  Widget _notesField(bool isPantry) {
+    return TextField(
+      key: const Key('capture-notes'),
+      controller: _notesController,
+      minLines: 2,
+      maxLines: 4,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: alacenaInputDecoration(
+        label: isPantry ? '¿Qué tienes o qué necesitas?' : 'Describe el plato',
+        hint: isPantry
+            ? 'Ej.: arroz, huevos y espinaca que vence pronto'
+            : 'Ej.: pollo con arroz, porción mediana',
+        helper: _imageBytes == null
+            ? 'Sin foto, escribe al menos una nota para analizar.'
+            : 'Opcional: ayuda a la IA a ser más precisa.',
+      ),
+    );
+  }
+
+  /// Por qué "Analizar" está desactivado (nunca solo el botón gris).
+  String? get _blockedReason {
+    if (!_request.hasInput) {
+      return 'Agrega una foto o escribe qué tienes para continuar.';
+    }
+    if (_mode == ScanMode.pantry && !_budgetValid) {
+      return 'Revisa el presupuesto en "Ajustar mi plan".';
+    }
+    return null;
+  }
+
   /// Barra inferior de vidrio con "Analizar con IA".
   Widget _bottomBar(TextTheme textTheme) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.glassFillStrong,
-            border: Border(top: BorderSide(color: AppColors.glassStroke)),
+    return GlassBottomBar(
+      children: [
+        PrimaryActionButton(
+          key: const Key('capture-analyze'),
+          label: 'Analizar con IA',
+          icon: Icons.auto_awesome_outlined,
+          color: AppColors.cameraAccent,
+          onPressed: _canAnalyze ? _analyze : null,
+        ),
+        if (_blockedReason case final reason?) ...[
+          const SizedBox(height: 8),
+          Text(
+            reason,
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall?.copyWith(
+              color: AppColors.textSecondary,
+            ),
           ),
-          child: SafeArea(
-            top: false,
-            minimum: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                PrimaryActionButton(
-                  key: const Key('capture-analyze'),
-                  label: 'Analizar con IA',
-                  icon: Icons.auto_awesome_outlined,
-                  color: AppColors.cameraAccent,
-                  onPressed: _canAnalyze ? _analyze : null,
-                ),
-                if (!_request.hasInput) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Agrega una foto o escribe qué tienes para continuar.',
-                    textAlign: TextAlign.center,
-                    style: textTheme.bodySmall?.copyWith(
+        ],
+      ],
+    );
+  }
+}
+
+/// Encabezado plegable de "Ajustar mi plan (opcional)" con un resumen de lo
+/// elegido, para no tener que abrirlo.
+class _PlanToggle extends StatelessWidget {
+  const _PlanToggle({
+    required this.open,
+    required this.summary,
+    required this.hasError,
+    required this.onTap,
+  });
+
+  final bool open;
+  final String summary;
+  final bool hasError;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = reduceMotionOf(context);
+    final errorColor = Theme.of(context).colorScheme.error;
+    return Semantics(
+      button: true,
+      expanded: open,
+      child: PressScale(
+        child: Material(
+          color: AppColors.glassFillStrong,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(kCardRadius),
+            side: BorderSide(
+              color: hasError ? errorColor : AppColors.glassStroke,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const Key('capture-plan-toggle'),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.tune_rounded,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Ajustar mi plan (opcional)',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          summary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: hasError
+                                ? errorColor
+                                : AppColors.textSecondary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: reduce ? Duration.zero : kEnterDuration,
+                    curve: kEaseEmphasized,
+                    child: const Icon(
+                      Icons.expand_more_rounded,
                       color: AppColors.textSecondary,
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
           ),
         ),

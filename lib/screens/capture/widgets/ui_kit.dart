@@ -511,3 +511,30 @@ class _RingPainter extends CustomPainter {
         ),
       _ => (color: AppColors.primary, icon: Icons.auto_awesome_outlined),
     };
+
+/// Barra inferior de vidrio esmerilado para la acción principal.
+class GlassBottomBar extends StatelessWidget {
+  const GlassBottomBar({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.glassFillStrong,
+            border: Border(top: BorderSide(color: AppColors.glassStroke)),
+          ),
+          child: SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, children: children),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -18,6 +18,7 @@ class ProgressScreen extends StatefulWidget {
     required this.request,
     required this.onResult,
     this.stepBeat = const Duration(milliseconds: 700),
+    this.resultActionLabel = 'Ver resultado',
   });
 
   final CaptureRequest request;
@@ -27,6 +28,9 @@ class ProgressScreen extends StatefulWidget {
   /// pasar a "Listo". En modo demo el servicio responde al instante y, sin
   /// este ritmo, todos los agentes aparecerían listos de golpe.
   final Duration stepBeat;
+
+  /// Texto del botón de la tarjeta de resultado.
+  final String resultActionLabel;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -194,6 +198,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   result: result,
                   onViewResult: () => widget.onResult(result),
                   onScanAgain: () => Navigator.of(context).maybePop(),
+                  actionLabel: widget.resultActionLabel,
                 ),
               ),
             if (_error case final error?)
@@ -466,11 +471,13 @@ class _ResultCard extends StatelessWidget {
     required this.result,
     required this.onViewResult,
     required this.onScanAgain,
+    required this.actionLabel,
   });
 
   final AlacenaAnalysisResult result;
   final VoidCallback onViewResult;
   final VoidCallback onScanAgain;
+  final String actionLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -584,7 +591,7 @@ class _ResultCard extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           PrimaryActionButton(
-            label: 'Ver resultado',
+            label: actionLabel,
             icon: Icons.arrow_forward,
             onPressed: onViewResult,
           ),

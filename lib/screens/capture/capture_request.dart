@@ -12,10 +12,7 @@ abstract final class CaptureDefaults {
   static const List<String> currencies = ['MXN', 'ARS'];
 
   /// Presupuesto semanal sugerido según la moneda.
-  static const Map<String, double> weeklyBudget = {
-    'MXN': 500,
-    'ARS': 60000,
-  };
+  static const Map<String, double> weeklyBudget = {'MXN': 500, 'ARS': 60000};
 
   static const List<String> goals = [
     'Comer sano y evitar desperdicio',
@@ -38,6 +35,7 @@ class CaptureRequest {
     required this.mode,
     this.imageBytes,
     this.notes = '',
+    this.hiddenNotes = '',
     this.people = CaptureDefaults.people,
     this.weeklyBudget = 500,
     this.currency = CaptureDefaults.currency,
@@ -47,7 +45,15 @@ class CaptureRequest {
 
   final ScanMode mode;
   final Uint8List? imageBytes;
+
+  /// Lo que escribió el usuario.
   final String notes;
+
+  /// Contexto para la IA que el usuario no escribió (por ejemplo "es un
+  /// ticket" o los ingredientes que evita según su Perfil). No cuenta como
+  /// entrada: sin foto ni nota igual no se puede analizar.
+  final String hiddenNotes;
+
   final int people;
   final double weeklyBudget;
   final String currency;
@@ -57,23 +63,27 @@ class CaptureRequest {
   /// Hace falta una foto **o** una nota para analizar.
   bool get hasInput => imageBytes != null || notes.trim().isNotEmpty;
 
+  /// Nota final que recibe la IA: la del usuario más el contexto oculto.
+  String get promptNotes =>
+      [notes.trim(), hiddenNotes.trim()].where((n) => n.isNotEmpty).join('\n');
+
   /// Llama al servicio de mort4mc según el modo elegido.
   Future<AlacenaAnalysisResult> run(AiOrchestratorService ai) {
     return switch (mode) {
       ScanMode.pantry => ai.analyzePantry(
-          imageBytes: imageBytes,
-          notes: notes.trim(),
-          people: people,
-          weeklyBudget: weeklyBudget,
-          currency: currency,
-          goal: goal,
-          restrictions: restrictions,
-        ),
+        imageBytes: imageBytes,
+        notes: promptNotes,
+        people: people,
+        weeklyBudget: weeklyBudget,
+        currency: currency,
+        goal: goal,
+        restrictions: restrictions,
+      ),
       ScanMode.meal => ai.analyzeMealPlate(
-          imageBytes: imageBytes,
-          notes: notes.trim(),
-          currency: currency,
-        ),
+        imageBytes: imageBytes,
+        notes: promptNotes,
+        currency: currency,
+      ),
     };
   }
 }

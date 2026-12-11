@@ -75,6 +75,12 @@ Future<void> _enter(WidgetTester tester, String key, String text) async {
   await tester.enterText(field, text);
 }
 
+/// Abre "Ajustar mi plan" (empieza cerrado).
+Future<void> _openPlan(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('capture-plan-toggle')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -129,6 +135,8 @@ void main() {
     await tester.pumpWidget(
       _wrap(_demoAi(), CaptureScreen(onResult: (_) {})),
     );
+    expect(find.text('Personas'), findsNothing);
+    await _openPlan(tester);
     expect(find.text('Personas'), findsOneWidget);
 
     await tester.tap(find.text('Plato'));
@@ -142,8 +150,9 @@ void main() {
     await tester.pumpWidget(
       _wrap(_demoAi(), CaptureScreen(onResult: (_) {})),
     );
-    await _enter(tester, 'capture-budget', '');
     await _enter(tester, 'capture-notes', 'arroz');
+    await _openPlan(tester);
+    await _enter(tester, 'capture-budget', '');
     await tester.pump();
 
     expect(find.text('Ingresa un monto mayor a 0'), findsOneWidget);
