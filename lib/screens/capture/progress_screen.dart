@@ -81,6 +81,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
   void _tick() {
     if (!mounted) return;
     setState(() => _revealed++);
+    // Con todos los pasos revelados el ritmo ya no frena nada.
+    if (_revealed >= _stepCount) _beat?.cancel();
     _maybeFinish();
   }
 
@@ -125,14 +127,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
           : step.status;
     }
     if (!_started) return PipelineStepStatus.pending;
+    // Se muestra el estado real, pero un "Listo" solo aparece cuando le toca
+    // en el ritmo visual. Nunca se inventa trabajo: un paso que el servicio
+    // aún no empezó sigue "En espera".
     final real = step.status;
-    if (index < _revealed) {
-      return real == PipelineStepStatus.pending
-          ? PipelineStepStatus.working
-          : real;
-    }
-    if (index == _revealed) return PipelineStepStatus.working;
-    return PipelineStepStatus.pending;
+    final finished =
+        real == PipelineStepStatus.done || real == PipelineStepStatus.skipped;
+    if (finished && index >= _revealed) return PipelineStepStatus.working;
+    return real;
   }
 
   @override
@@ -516,7 +518,9 @@ class _ResultCard extends StatelessWidget {
                 color: AppColors.calories,
                 value: nutrition.kcal.toDouble(),
                 suffix: ' kcal',
-                label: 'por día',
+                label: result.mode == ScanMode.pantry
+                    ? 'por día'
+                    : 'en tu plato',
               ),
               _StatTile(
                 icon: Icons.eco_outlined,
