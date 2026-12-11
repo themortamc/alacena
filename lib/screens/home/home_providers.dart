@@ -63,7 +63,7 @@ class HomeProviders extends StatelessWidget {
           create: (_) => shoppingListRepository ?? LocalShoppingListRepository(),
         ),
         RepositoryProvider<MealLogRepository>(
-          create: (_) => mealLogRepository ?? const MockMealLogRepository(),
+          create: (_) => mealLogRepository ?? LocalMealLogRepository(),
         ),
         RepositoryProvider<ProfileRepository>(
           create: (_) => profileRepository ?? LocalProfileRepository(),

@@ -323,6 +323,8 @@ class AiOrchestratorService extends ChangeNotifier {
       'wasteAvoidedKg': result.wasteAvoidedKg,
       'currency': result.currency,
       'estimatedShoppingCost': result.estimatedShoppingCost,
+      if (result.confidence != null) 'confidence': result.confidence,
+      'assumptions': result.assumptions,
     };
     await prefs.setString(_lastResultKey, jsonEncode(payload));
   }
@@ -366,33 +368,43 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
   }
 
   String _buildMealPrompt({required String notes}) {
+    final description = notes.trim().isEmpty
+        ? 'El usuario no agregó descripción: estima solo con la foto y baja la confianza si hay dudas.'
+        : 'Descripción del usuario (tómala como dato confiable y úsala para corregir lo que no se ve bien en la foto: '
+            'cantidades, aceite, salsas, ingredientes ocultos, tamaño de porción): "$notes".';
     return '''
-Eres un nutricionista experto. Analiza la foto del plato de comida (notas adicionales: "$notes").
-Estima ingredientes visibles, calorías, macronutrientes (proteínas, carbohidratos, grasas), calidad nutricional (A+, A, B, C) y da consejos prácticos de aprovechamiento/mejora.
+Eres un nutricionista experto en estimar comidas a partir de fotos.
+$description
+
+Pasos: 1) identifica cada alimento del plato; 2) estima su porción en gramos (usa el plato, los cubiertos o la mano como referencia de tamaño); 3) calcula calorías y nutrientes de CADA alimento y suma el total; 4) considera aceites, salsas y aderezos aunque no se vean; 5) anota tus supuestos.
+Todos los números son para el plato completo tal como se ve, no por 100 g. Usa enteros.
 
 Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
 {
   "summaryTitle": "Nombre del plato detectado",
-  "ingredients": [{"name": "Pollo", "quantity": "150 g", "expiresInDays": null}],
+  "confidence": "alta | media | baja",
+  "assumptions": ["Porción de arroz: 1 taza (180 g)", "Se usó 1 cucharada de aceite para cocinar"],
+  "ingredients": [{"name": "Pollo", "quantity": "150 g", "kcal": 248, "expiresInDays": null}],
   "meals": [
     {
       "day": "Hoy",
-      "mealType": "Comida",
+      "mealType": "Almuerzo",
       "name": "Nombre del plato",
       "minutes": 15,
       "usesHomeIngredients": true,
-      "nutrition": {"kcal": 540, "proteinGrams": 38, "carbsGrams": 52, "fatGrams": 16, "utilizationScore": 90, "grade": "A"},
+      "nutrition": {"kcal": 540, "proteinGrams": 38, "carbsGrams": 52, "fatGrams": 16, "fiberGrams": 6, "sugarGrams": 5, "saturatedFatGrams": 3, "sodiumMg": 420, "cholesterolMg": 90, "utilizationScore": 90, "grade": "A"},
       "ingredients": ["150 g pollo"],
       "steps": ["Observación nutricional 1"]
     }
   ],
   "shoppingList": [],
-  "zeroWasteTips": ["Consejo de conservación o aprovechamiento"],
-  "dailyNutrition": {"kcal": 540, "proteinGrams": 38, "carbsGrams": 52, "fatGrams": 16, "utilizationScore": 90, "grade": "A"},
-  "wasteAvoidedKg": 0.3,
+  "zeroWasteTips": ["Consejo para mejorar o aprovechar este plato"],
+  "dailyNutrition": {"kcal": 540, "proteinGrams": 38, "carbsGrams": 52, "fatGrams": 16, "fiberGrams": 6, "sugarGrams": 5, "saturatedFatGrams": 3, "sodiumMg": 420, "cholesterolMg": 90, "utilizationScore": 90, "grade": "A"},
+  "wasteAvoidedKg": 0,
   "currency": "MXN",
   "estimatedShoppingCost": 0
 }
+"mealType" debe ser Desayuno, Almuerzo, Snack o Cena según el tipo de plato. "grade" es la calidad nutricional: A+, A, B o C.
 ''';
   }
 

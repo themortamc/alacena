@@ -537,7 +537,7 @@ class _ResultCard extends StatelessWidget {
                     ? 'ingrediente'
                     : 'ingredientes',
               ),
-              if (result.wasteAvoidedKg > 0)
+              if (result.mode == ScanMode.pantry && result.wasteAvoidedKg > 0)
                 _StatTile(
                   icon: Icons.recycling_outlined,
                   color: AppColors.primary,

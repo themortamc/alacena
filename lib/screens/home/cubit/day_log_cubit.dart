@@ -78,4 +78,10 @@ class DayLogCubit extends Cubit<DayLogState> {
     if (isClosed || state.selectedDay != day) return;
     emit(state.copyWith(meals: meals, loading: false));
   }
+
+  /// Registra una comida y, si cae en el día que se está viendo, la muestra.
+  Future<void> addMeal(MealEntry entry) async {
+    await _repository.add(entry);
+    await selectDay(state.selectedDay);
+  }
 }

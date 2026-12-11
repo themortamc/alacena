@@ -5,7 +5,7 @@ import '../../widgets/widgets.dart';
 import 'pantry/catalog_sheet.dart';
 
 /// Formas de cargar insumos a la despensa.
-enum ScanKind { pantryPhoto, receiptPhoto, catalog }
+enum ScanKind { pantryPhoto, receiptPhoto, mealPhoto, catalog }
 
 /// Contrato para abrir la captura con cámara.
 ///
@@ -28,6 +28,10 @@ class PendingScanLauncher extends ScanLauncher {
 
   @override
   Future<void> launch(BuildContext context, ScanKind kind) async {
+    if (kind == ScanKind.mealPhoto) {
+      showToast(context, 'El análisis de platos llega pronto', icon: CupertinoIcons.camera);
+      return;
+    }
     if (kind == ScanKind.catalog) {
       await showCatalogSheet(context);
       return;
@@ -48,9 +52,13 @@ Future<void> showScanActions(BuildContext context) async {
   final kind = await showCupertinoModalPopup<ScanKind>(
     context: context,
     builder: (ctx) => CupertinoActionSheet(
-      title: const Text('Agregar a tu despensa'),
-      message: const Text('Elige cómo quieres cargar tus insumos'),
+      title: const Text('¿Qué quieres escanear?'),
+      message: const Text('Tu comida o los insumos de tu despensa'),
       actions: [
+        CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(ctx, ScanKind.mealPhoto),
+          child: const Text('🍽️  Foto de lo que vas a comer'),
+        ),
         CupertinoActionSheetAction(
           onPressed: () => Navigator.pop(ctx, ScanKind.pantryPhoto),
           child: const Text('📷  Foto de la alacena'),

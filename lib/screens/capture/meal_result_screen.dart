@@ -1,0 +1,345 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/models.dart';
+import '../../services/services.dart';
+import '../../theme/app_theme.dart';
+import '../home/cubit/day_log_cubit.dart';
+import 'capture_request.dart';
+import 'widgets/ui_kit.dart';
+
+/// Resultado de la foto de un plato: calorías, macros y detalle estimados,
+/// con la opción de afinar la estimación con una descripción y de guardarlo
+/// en las comidas de hoy.
+class MealResultScreen extends StatefulWidget {
+  const MealResultScreen({
+    super.key,
+    required this.result,
+    required this.request,
+    required this.onDone,
+  });
+
+  final AlacenaAnalysisResult result;
+
+  /// Lo que se envió a la IA (foto y notas), para poder volver a estimar.
+  final CaptureRequest request;
+
+  /// Se llama al terminar (guardado o no) para cerrar el flujo de captura.
+  final VoidCallback onDone;
+
+  @override
+  State<MealResultScreen> createState() => _MealResultScreenState();
+}
+
+class _MealResultScreenState extends State<MealResultScreen> {
+  late AlacenaAnalysisResult _result = widget.result;
+  final _extra = TextEditingController();
+  bool _busy = false;
+  String? _error;
+  MealType _type = _guessType(DateTime.now());
+
+  @override
+  void dispose() {
+    _extra.dispose();
+    super.dispose();
+  }
+
+  static MealType _guessType(DateTime now) {
+    final h = now.hour;
+    if (h < 11) return MealType.breakfast;
+    if (h < 16) return MealType.lunch;
+    if (h < 19) return MealType.snack;
+    return MealType.dinner;
+  }
+
+  Future<void> _refine() async {
+    final extra = _extra.text.trim();
+    if (extra.isEmpty || _busy) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = widget.request;
+      // Se manda la descripción original, lo que el modelo detectó y lo nuevo.
+      final notes = [
+        if (r.promptNotes.isNotEmpty) r.promptNotes,
+        'Antes se estimó "${_result.summaryTitle}" con ${_result.dailyNutrition.kcal} kcal.',
+        'Detalles nuevos del usuario (prioridad alta): $extra',
+      ].join('\n');
+      final next = await context.read<AiOrchestratorService>().analyzeMealPlate(
+            imageBytes: r.imageBytes,
+            notes: notes,
+            currency: r.currency,
+          );
+      if (!mounted) return;
+      setState(() => _result = next);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'No pudimos recalcular. Intenta de nuevo.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _save() async {
+    final n = _result.dailyNutrition;
+    final log = _readLog();
+    final now = DateTime.now();
+    if (log != null) {
+      await log.addMeal(
+        MealEntry(
+          id: 'scan_${now.microsecondsSinceEpoch}',
+          name: _result.summaryTitle,
+          type: _type,
+          emoji: _type.emoji,
+          eatenAt: now,
+          macros: Macros(
+            kcal: n.kcal,
+            protein: n.proteinGrams,
+            carbs: n.carbsGrams,
+            fat: n.fatGrams,
+          ),
+        ),
+      );
+    }
+    if (!mounted) return;
+    widget.onDone();
+  }
+
+  DayLogCubit? _readLog() {
+    try {
+      return context.read<DayLogCubit>();
+    } catch (_) {
+      return null; // sin registro de comidas (uso aislado / pruebas)
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = _result.dailyNutrition;
+    final hasLog = _readLog() != null;
+    return GlassPage(
+      title: 'Tu plato',
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          AnneCard(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_result.summaryTitle,
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                const SizedBox(height: 4),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text('${n.kcal}',
+                        key: const Key('meal-kcal'),
+                        style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: AppColors.calories)),
+                    const Padding(
+                      padding: EdgeInsets.only(left: 6, bottom: 8),
+                      child: Text('kcal aprox.', style: TextStyle(color: AppColors.textSecondary)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _Macro('Proteína', '${n.proteinGrams} g', AppColors.protein),
+                    _Macro('Carbos', '${n.carbsGrams} g', AppColors.carbs),
+                    _Macro('Grasas', '${n.fatGrams} g', AppColors.fat),
+                  ],
+                ),
+                if (_result.confidence != null) ...[
+                  const SizedBox(height: 12),
+                  Text('Confianza de la estimación: ${_result.confidence}',
+                      key: const Key('meal-confidence'),
+                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (_detailRows(n).isNotEmpty)
+            AnneCard(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionLabel('Detalle nutricional'),
+                  for (final row in _detailRows(n)) _Row(label: row.$1, value: row.$2),
+                ],
+              ),
+            ),
+          if (_result.ingredients.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            AnneCard(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionLabel('Qué detectamos'),
+                  for (final i in _result.ingredients)
+                    _Row(
+                      label: '${i.name} · ${i.quantity}',
+                      value: i.kcal == null ? '' : '${i.kcal} kcal',
+                    ),
+                ],
+              ),
+            ),
+          ],
+          if (_result.assumptions.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            AnneCard(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionLabel('Supuestos'),
+                  for (final a in _result.assumptions)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text('• $a', style: const TextStyle(color: AppColors.textSecondary)),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          AnneCard(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SectionLabel('¿Algo no cuadra?'),
+                const SizedBox(height: 4),
+                const Text(
+                  'Cuéntanos qué más tenía (cantidades, aceite, salsas) y recalculamos.',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  key: const Key('meal-extra'),
+                  controller: _extra,
+                  minLines: 2,
+                  maxLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: alacenaInputDecoration(
+                    label: 'Más detalles',
+                    hint: 'Ej.: eran 200 g de arroz y lo freí con 2 cucharadas de aceite',
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(_error!, style: const TextStyle(color: AppColors.missing)),
+                ],
+                const SizedBox(height: 10),
+                PrimaryActionButton(
+                  label: 'Recalcular',
+                  icon: Icons.refresh,
+                  tonal: true,
+                  busy: _busy,
+                  onPressed: _busy ? null : _refine,
+                ),
+              ],
+            ),
+          ),
+          if (_result.usedFallback) ...[
+            const SizedBox(height: 12),
+            const Text(
+              'Resultado de ejemplo · carga tu clave de IA en Perfil para un análisis real.',
+              key: Key('meal-demo-badge'),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
+          ],
+          const SizedBox(height: 16),
+          if (hasLog) ...[
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final t in MealType.values)
+                  ChoiceChip(
+                    label: Text('${t.emoji} ${t.label}'),
+                    selected: t == _type,
+                    onSelected: (_) => setState(() => _type = t),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+          PrimaryActionButton(
+            label: hasLog ? 'Guardar en mis comidas' : 'Listo',
+            icon: Icons.check,
+            onPressed: hasLog ? _save : widget.onDone,
+          ),
+          if (hasLog)
+            TextButton(onPressed: widget.onDone, child: const Text('Descartar')),
+          const SizedBox(height: 8),
+          const Text(
+            'Es una estimación a partir de la foto: puede variar según la porción y la preparación.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.textTertiary, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<(String, String)> _detailRows(NutritionSummary n) => [
+        if (n.fiberGrams != null) ('Fibra', '${n.fiberGrams} g'),
+        if (n.sugarGrams != null) ('Azúcares', '${n.sugarGrams} g'),
+        if (n.saturatedFatGrams != null) ('Grasa saturada', '${n.saturatedFatGrams} g'),
+        if (n.sodiumMg != null) ('Sodio', '${n.sodiumMg} mg'),
+        if (n.cholesterolMg != null) ('Colesterol', '${n.cholesterolMg} mg'),
+        ('Calidad nutricional', n.grade),
+      ];
+}
+
+class _Macro extends StatelessWidget {
+  const _Macro(this.label, this.value, this.color);
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+            const SizedBox(width: 6),
+            Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          ]),
+          const SizedBox(height: 2),
+          Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: const TextStyle(color: AppColors.textPrimary))),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+        ],
+      ),
+    );
+  }
+}

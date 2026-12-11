@@ -30,6 +30,7 @@ class CaptureScreen extends StatefulWidget {
     super.key,
     this.initialMode = ScanMode.pantry,
     required this.onResult,
+    this.onResultWithRequest,
     this.pickImage,
     this.title = 'Escanear',
     this.lockMode = false,
@@ -42,6 +43,11 @@ class CaptureScreen extends StatefulWidget {
 
   final ScanMode initialMode;
   final ValueChanged<AlacenaAnalysisResult> onResult;
+
+  /// Si se pasa, se usa en vez de [onResult] y recibe también lo que se envió
+  /// (foto y notas), por ejemplo para volver a estimar con más detalles.
+  final void Function(AlacenaAnalysisResult result, CaptureRequest request)?
+      onResultWithRequest;
 
   /// Solo para pruebas; por defecto usa `image_picker`.
   final ImageBytesPicker? pickImage;
@@ -176,13 +182,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
     // Se vuelve a proveer el servicio: la ruta nueva puede quedar fuera del
     // provider que envuelve a esta pantalla (p. ej. en el Navigator raíz).
     final ai = context.read<AiOrchestratorService>();
+    final request = _request;
+    final withRequest = widget.onResultWithRequest;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ChangeNotifierProvider<AiOrchestratorService>.value(
           value: ai,
           child: ProgressScreen(
-            request: _request,
-            onResult: widget.onResult,
+            request: request,
+            onResult: withRequest == null
+                ? widget.onResult
+                : (result) => withRequest(result, request),
             resultActionLabel: widget.resultActionLabel,
           ),
         ),
@@ -297,10 +307,12 @@ class _CaptureScreenState extends State<CaptureScreen> {
         label: isPantry ? '¿Qué tienes o qué necesitas?' : 'Describe el plato',
         hint: isPantry
             ? 'Ej.: arroz, huevos y espinaca que vence pronto'
-            : 'Ej.: pollo con arroz, porción mediana',
+            : 'Ej.: pollo a la plancha (150 g) con arroz y 1 cda de aceite',
         helper: _imageBytes == null
             ? 'Sin foto, escribe al menos una nota para analizar.'
-            : 'Opcional: ayuda a la IA a ser más precisa.',
+            : isPantry
+                ? 'Opcional: ayuda a la IA a ser más precisa.'
+                : 'Opcional, pero mejora la estimación: ingredientes, porción, aceite o salsas.',
       ),
     );
   }

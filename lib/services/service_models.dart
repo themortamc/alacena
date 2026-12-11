@@ -99,17 +99,22 @@ class DetectedIngredient {
     required this.name,
     required this.quantity,
     this.expiresInDays,
+    this.kcal,
   });
 
   final String name;
   final String quantity;
   final int? expiresInDays;
 
+  /// Calorías estimadas de esta porción (solo en el análisis de platos).
+  final int? kcal;
+
   factory DetectedIngredient.fromJson(Map<String, dynamic> json) {
     return DetectedIngredient(
       name: json['name'] as String? ?? 'Ingrediente',
       quantity: json['quantity'] as String? ?? '1 unidad',
       expiresInDays: (json['expiresInDays'] as num?)?.toInt(),
+      kcal: (json['kcal'] as num?)?.toInt(),
     );
   }
 
@@ -117,6 +122,7 @@ class DetectedIngredient {
         'name': name,
         'quantity': quantity,
         'expiresInDays': expiresInDays,
+        if (kcal != null) 'kcal': kcal,
       };
 }
 
@@ -128,6 +134,11 @@ class NutritionSummary {
     required this.fatGrams,
     this.utilizationScore = 90,
     this.grade = 'A',
+    this.fiberGrams,
+    this.sugarGrams,
+    this.saturatedFatGrams,
+    this.sodiumMg,
+    this.cholesterolMg,
   });
 
   final int kcal;
@@ -137,6 +148,13 @@ class NutritionSummary {
   final int utilizationScore;
   final String grade;
 
+  /// Detalle extra (solo análisis de platos); null si la IA no lo estimó.
+  final int? fiberGrams;
+  final int? sugarGrams;
+  final int? saturatedFatGrams;
+  final int? sodiumMg;
+  final int? cholesterolMg;
+
   factory NutritionSummary.fromJson(Map<String, dynamic> json) {
     return NutritionSummary(
       kcal: (json['kcal'] as num?)?.toInt() ?? 0,
@@ -145,6 +163,11 @@ class NutritionSummary {
       fatGrams: (json['fatGrams'] as num?)?.toInt() ?? 0,
       utilizationScore: (json['utilizationScore'] as num?)?.toInt() ?? 90,
       grade: json['grade'] as String? ?? 'A',
+      fiberGrams: (json['fiberGrams'] as num?)?.toInt(),
+      sugarGrams: (json['sugarGrams'] as num?)?.toInt(),
+      saturatedFatGrams: (json['saturatedFatGrams'] as num?)?.toInt(),
+      sodiumMg: (json['sodiumMg'] as num?)?.toInt(),
+      cholesterolMg: (json['cholesterolMg'] as num?)?.toInt(),
     );
   }
 
@@ -155,6 +178,11 @@ class NutritionSummary {
         'fatGrams': fatGrams,
         'utilizationScore': utilizationScore,
         'grade': grade,
+        if (fiberGrams != null) 'fiberGrams': fiberGrams,
+        if (sugarGrams != null) 'sugarGrams': sugarGrams,
+        if (saturatedFatGrams != null) 'saturatedFatGrams': saturatedFatGrams,
+        if (sodiumMg != null) 'sodiumMg': sodiumMg,
+        if (cholesterolMg != null) 'cholesterolMg': cholesterolMg,
       };
 }
 
@@ -254,6 +282,8 @@ class AlacenaAnalysisResult {
     required this.wasteAvoidedKg,
     required this.currency,
     required this.estimatedShoppingCost,
+    this.confidence,
+    this.assumptions = const [],
   });
 
   final ScanMode mode;
@@ -268,6 +298,12 @@ class AlacenaAnalysisResult {
   final double wasteAvoidedKg;
   final String currency;
   final double estimatedShoppingCost;
+
+  /// Qué tan segura está la IA de la estimación del plato: 'alta', 'media' o 'baja'.
+  final String? confidence;
+
+  /// Supuestos que hizo (porciones, aceite, salsas...). Se muestran al usuario.
+  final List<String> assumptions;
 
   String toWhatsAppShoppingText() {
     if (shoppingList.isEmpty) {
@@ -316,6 +352,10 @@ class AlacenaAnalysisResult {
       currency: json['currency'] as String? ?? 'MXN',
       estimatedShoppingCost:
           (json['estimatedShoppingCost'] as num?)?.toDouble() ?? 0,
+      confidence: json['confidence'] as String?,
+      assumptions: (json['assumptions'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
     );
   }
 
@@ -348,10 +388,10 @@ class AlacenaAnalysisResult {
         usedFallback: true,
         summaryTitle: 'Bowl de pollo con arroz y vegetales',
         ingredients: const [
-          DetectedIngredient(name: 'Pechuga de pollo', quantity: '150 g'),
-          DetectedIngredient(name: 'Arroz cocido', quantity: '1 taza'),
-          DetectedIngredient(name: 'Brócoli y zanahoria', quantity: '120 g'),
-          DetectedIngredient(name: 'Aceite de oliva', quantity: '1 cdita'),
+          DetectedIngredient(name: 'Pechuga de pollo', quantity: '150 g', kcal: 248),
+          DetectedIngredient(name: 'Arroz cocido', quantity: '1 taza (180 g)', kcal: 205),
+          DetectedIngredient(name: 'Brócoli y zanahoria', quantity: '120 g', kcal: 45),
+          DetectedIngredient(name: 'Aceite de oliva', quantity: '1 cdita', kcal: 42),
         ],
         meals: const [
           MealSuggestion(
@@ -366,6 +406,11 @@ class AlacenaAnalysisResult {
               fatGrams: 14,
               utilizationScore: 94,
               grade: 'A',
+              fiberGrams: 6,
+              sugarGrams: 5,
+              saturatedFatGrams: 3,
+              sodiumMg: 420,
+              cholesterolMg: 110,
             ),
             ingredients: [
               '150 g pechuga de pollo',
@@ -390,10 +435,20 @@ class AlacenaAnalysisResult {
           fatGrams: 14,
           utilizationScore: 94,
           grade: 'A',
+          fiberGrams: 6,
+          sugarGrams: 5,
+          saturatedFatGrams: 3,
+          sodiumMg: 420,
+          cholesterolMg: 110,
         ),
         wasteAvoidedKg: 0.4,
         currency: currency,
         estimatedShoppingCost: 0,
+        confidence: 'media',
+        assumptions: const [
+          'Porción de pollo de unos 150 g y una taza de arroz cocido.',
+          'Aceite de oliva: una cucharadita.',
+        ],
       );
     }
 

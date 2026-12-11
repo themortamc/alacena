@@ -1,3 +1,4 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,7 +8,9 @@ import '../../widgets/glass_sheet.dart';
 import '../home/cubit/pantry_cubit.dart';
 import '../home/cubit/profile_cubit.dart';
 import '../home/scan_launcher.dart';
+import '../home/cubit/day_log_cubit.dart';
 import 'capture_screen.dart';
+import 'meal_result_screen.dart';
 import 'review_screen.dart';
 
 /// Implementación de Anne del contrato `ScanLauncher` (de Natanael).
@@ -30,6 +33,8 @@ class CaptureScanLauncher extends ScanLauncher {
       case ScanKind.catalog:
         // El catálogo es de Natanael: se usa su hoja tal cual.
         return const PendingScanLauncher().launch(context, kind);
+      case ScanKind.mealPhoto:
+        return openMealCapture(context, pickImage: pickImage);
       case ScanKind.pantryPhoto:
         return _openPantry(context, receipt: false, pickImage: pickImage);
       case ScanKind.receiptPhoto:
@@ -46,6 +51,7 @@ Future<void> openMealCapture(
 }) {
   final navigator = Navigator.of(context, rootNavigator: true);
   final ai = _aiFrom(context);
+  final log = _read<DayLogCubit>(context);
   return navigator.push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: _captureRoute),
@@ -56,8 +62,23 @@ Future<void> openMealCapture(
           initialMode: ScanMode.meal,
           lockMode: true,
           pickImage: pickImage,
-          resultActionLabel: 'Listo',
-          onResult: (_) => _closeCapture(navigator),
+          resultActionLabel: 'Ver detalle',
+          onResult: (_) {},
+          onResultWithRequest: (result, request) => navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => MultiProvider(
+                providers: [
+                  ChangeNotifierProvider<AiOrchestratorService>.value(value: ai),
+                  if (log != null) BlocProvider<DayLogCubit>.value(value: log),
+                ],
+                child: MealResultScreen(
+                  result: result,
+                  request: request,
+                  onDone: () => _closeCapture(navigator),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     ),
