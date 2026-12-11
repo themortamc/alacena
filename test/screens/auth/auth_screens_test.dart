@@ -34,6 +34,7 @@ void main() {
     expect(find.byKey(const Key('login-logo')), findsOneWidget);
     expect(find.byKey(const Key('login-google')), findsOneWidget);
     expect(find.byKey(const Key('login-guest')), findsOneWidget);
+    expect(find.byKey(const Key('login-email-toggle')), findsNothing);
     expect(find.byKey(const Key('login-email')), findsNothing);
     expect(find.byKey(const Key('login-password')), findsNothing);
 
@@ -261,40 +262,6 @@ void main() {
     expect(find.byType(LoginScreen), findsNothing);
   });
 
-  testWidgets('acceso discreto con correo permite registrarse y entrar',
-      (tester) async {
-    _phoneSize(tester);
-    final auth = AuthService();
-    var loggedIn = false;
-    await tester.pumpWidget(
-      _wrap(auth, LoginScreen(onLoggedIn: () => loggedIn = true)),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('login-email-toggle')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('login-email')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('login-open-register')));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byKey(const Key('register-name')), 'Anne');
-    await tester.enterText(
-      find.byKey(const Key('register-email')),
-      'anne@gmail.com',
-    );
-    await tester.enterText(
-      find.byKey(const Key('register-password')),
-      'secreta123',
-    );
-    await tester.tap(find.byKey(const Key('register-submit')));
-    await tester.pumpAndSettle();
-
-    expect(auth.isAuthenticated, isTrue);
-    expect(auth.currentUser?.email, 'anne@gmail.com');
-    expect(loggedIn, isTrue);
-  });
-
   testWidgets('LoginScreen se renderiza limpio en modo oscuro', (tester) async {
     _phoneSize(tester);
     AppColors.dark = true;
@@ -312,6 +279,6 @@ void main() {
     expect(find.byKey(const Key('login-logo')), findsOneWidget);
     expect(find.byKey(const Key('login-google')), findsOneWidget);
     expect(find.byKey(const Key('login-guest')), findsOneWidget);
-    expect(find.byKey(const Key('login-email-toggle')), findsOneWidget);
+    expect(find.byKey(const Key('login-email-toggle')), findsNothing);
   });
 }
