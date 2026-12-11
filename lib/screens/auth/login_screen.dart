@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../services/services.dart';
 import '../../theme/app_theme.dart';
 import '../capture/widgets/ui_kit.dart';
+import 'alacena_logo.dart';
 import 'register_screen.dart';
 
 enum _Busy { none, guest, email }
@@ -86,13 +87,13 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
             child: AutofillGroup(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const StaggeredEntrance(index: 0, child: _Brand()),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                   StaggeredEntrance(
                     index: 1,
                     child: PrimaryActionButton(
@@ -221,40 +222,8 @@ class _Brand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: const Icon(
-            Icons.kitchen_outlined,
-            color: Colors.white,
-            size: 32,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Semantics(
-          header: true,
-          child: Text(
-            'Alacena',
-            style: textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Planifica tus comidas con lo que ya tienes, sin desperdiciar.',
-          textAlign: TextAlign.center,
-          style: textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
-        ),
-      ],
+    return const Center(
+      child: AlacenaLogo(key: Key('login-logo'), height: 196),
     );
   }
 }

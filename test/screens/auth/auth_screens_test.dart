@@ -32,6 +32,8 @@ void main() {
       _wrap(auth, LoginScreen(onLoggedIn: () => loggedIn = true)),
     );
 
+    expect(find.byKey(const Key('login-logo')), findsOneWidget);
+
     await tester.tap(find.text('Entrar como invitado'));
     await tester.pumpAndSettle();
 
