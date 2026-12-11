@@ -8,10 +8,12 @@ import '../../widgets/glass_card.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/responsive_shell.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/status_pill.dart';
 import 'data/food_repository.dart';
 import 'domain/food_item.dart';
 import 'food_detail_screen.dart';
 import 'macro_calculator_screen.dart';
+import 'pantry_coach_screen.dart';
 import 'utils/nutrition_format.dart';
 
 /// Portada del módulo Nutrición: buscador de alimentos individuales y acceso
@@ -66,6 +68,12 @@ class _NutritionScreenState extends State<NutritionScreen> {
     );
   }
 
+  void _openPantryCoach() {
+    Navigator.of(context).push(
+      CupertinoPageRoute<void>(builder: (_) => const PantryCoachScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = _query.trim();
@@ -101,6 +109,10 @@ class _NutritionScreenState extends State<NutritionScreen> {
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            sliver: SliverToBoxAdapter(child: _buildPantryCoachCard()),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             sliver: SliverToBoxAdapter(child: _buildCalculatorCard()),
           ),
           SliverPadding(
@@ -226,6 +238,73 @@ class _NutritionScreenState extends State<NutritionScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPantryCoachCard() {
+    return Pressable(
+      onTap: _openPantryCoach,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.primary.withValues(alpha: 0.16),
+              AppColors.primary.withValues(alpha: 0.05),
+            ],
+          ),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.28)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Text('🧺', style: TextStyle(fontSize: 24)),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Aprovecha tu despensa',
+                          style: AppText.headline.copyWith(fontSize: 16),
+                        ),
+                      ),
+                      if (_repository.count > 0)
+                        StatusPill(
+                          label: '${formatThousands(_repository.count)} alimentos',
+                          color: AppColors.primary,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Qué comer primero según tus macros, tu dieta y lo que está '
+                    'por vencer. También puedes escanear tu alacena.',
+                    style: AppText.footnote.copyWith(height: 1.35),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            Icon(CupertinoIcons.chevron_right,
+                size: 20, color: AppColors.primary),
+          ],
+        ),
       ),
     );
   }

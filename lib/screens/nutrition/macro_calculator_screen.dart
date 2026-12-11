@@ -8,6 +8,7 @@ import '../../widgets/pill_button.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/responsive_shell.dart';
 import '../../widgets/section_header.dart';
+import 'data/nutrition_profile_store.dart';
 import 'domain/calorie_calculator.dart';
 import 'utils/nutrition_format.dart';
 
@@ -24,11 +25,14 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
   final _heightController = TextEditingController(text: '170');
   final _weightController = TextEditingController(text: '70');
 
+  final _store = const LocalNutritionProfileStore();
+
   Sex _sex = Sex.male;
   ActivityLevel _activity = ActivityLevel.moderate;
   FitnessGoal _goal = FitnessGoal.maintain;
   MacroPlan? _plan;
   String? _error;
+  bool _saved = false;
 
   @override
   void dispose() {
@@ -38,7 +42,7 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
     super.dispose();
   }
 
-  void _calculate() {
+  Future<void> _calculate() async {
     FocusScope.of(context).unfocus();
     final age = int.tryParse(_ageController.text.trim());
     final height = double.tryParse(_heightController.text.trim().replaceAll(',', '.'));
@@ -61,17 +65,28 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
       return;
     }
 
+    final plan = CalorieCalculator.calculate(CalculatorInput(
+      sex: _sex,
+      age: age!,
+      heightCm: height!,
+      weightKg: weight!,
+      activity: _activity,
+      goal: _goal,
+    ));
+
     setState(() {
       _error = null;
-      _plan = CalorieCalculator.calculate(CalculatorInput(
-        sex: _sex,
-        age: age!,
-        heightCm: height!,
-        weightKg: weight!,
-        activity: _activity,
-        goal: _goal,
-      ));
+      _plan = plan;
+      _saved = false;
     });
+
+    // El plan alimenta las recomendaciones de "Aprovecha tu despensa".
+    try {
+      await _store.savePlan(plan);
+      if (mounted) setState(() => _saved = true);
+    } catch (_) {
+      // Sin almacenamiento disponible: el plan sigue visible en esta visita.
+    }
   }
 
   @override
@@ -291,6 +306,22 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
           _MetricRow(label: 'Gasto diario total', value: '${formatThousands(plan.tdee)} kcal'),
           _MetricRow(label: 'Ajuste por objetivo', value: adjustmentLabel),
           _MetricRow(label: 'Objetivo antes de redondear', value: '${formatThousands(plan.targetKcal)} kcal'),
+          if (_saved) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(CupertinoIcons.check_mark_circled_solid,
+                    size: 16, color: AppColors.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Plan guardado: tus recomendaciones de despensa ya lo usan.',
+                    style: AppText.caption.copyWith(color: AppColors.primary),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

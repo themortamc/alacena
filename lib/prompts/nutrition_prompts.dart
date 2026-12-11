@@ -87,6 +87,64 @@ Debe ser concreto, positivo y sin mencionar enfermedades ni medicamentos.
 Devuelve solo el texto del tip, sin comillas ni JSON.
 ''';
 
+/// Reglas para el chef cero desperdicio de la despensa.
+const String pantryCoachRules = '''
+Eres el chef cero desperdicio de Alacena. Reglas obligatorias:
+1. Usa primero los alimentos que vencen antes y di por qué.
+2. Propón platos con los ingredientes disponibles; no inventes que el usuario
+   tiene algo que no está en la lista.
+3. Respeta la dieta, las exclusiones y el tamaño del hogar. Nunca recomiendes
+   un ingrediente excluido.
+4. Los macros que ya calculó la app son la fuente de verdad; no los cambies ni
+   inventes micronutrientes.
+5. Explica cada recomendación con una razón concreta (proteína, fibra, calorías,
+   grasa, vencimiento), sin prometer curas ni resultados médicos.
+6. Responde en español neutro y breve. Nada de conversación: solo el JSON.
+''';
+
+/// Prompt para enriquecer las ideas de platos y los tips de la despensa.
+/// La selección y el puntaje ya los hizo `PantryCoachEngine`.
+const String pantryCoachPrompt = '''
+$pantryCoachRules
+
+Alimentos disponibles (ya filtrados por dieta, exclusiones y vencimiento):
+{ PANTRY_JSON }
+
+Perfil del usuario:
+{ PROFILE_JSON }
+
+Metas diarias:
+{ TARGET_JSON }
+
+Personalización escrita por el usuario:
+{ PERSONALIZATION }
+
+Devuelve exactamente este JSON:
+{
+  "meals": [
+    {
+      "name": "Nombre corto del plato",
+      "why": "Por qué conviene hoy, en una frase",
+      "ingredients": ["Alimento de la lista", "Otro alimento de la lista"],
+      "minutes": 20,
+      "kcal": 0,
+      "protein": 0,
+      "carbs": 0,
+      "fat": 0
+    }
+  ],
+  "wasteTips": ["Acción concreta para no perder comida"]
+}
+
+Reglas:
+- Máximo 3 platos y 3 tips.
+- Usa solo alimentos de PANTRY_JSON.
+- Si un alimento no tiene macros, no estimes sus valores: omítelo del plato.
+- Ajusta las porciones a las metas y al número de personas del perfil.
+- Si la personalización menciona cabello, piel o digestión, prioriza los
+  nutrientes relacionados sin diagnosticar.
+''';
+
 /// Reglas de seguridad que acompañan a cualquier estimación mostrada al usuario.
 const String nutritionSafetyNote =
     'Estimación para adultos sanos. No sustituye la valoración de un '
