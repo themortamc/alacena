@@ -64,6 +64,15 @@ class ProfileCubit extends Cubit<ProfileState> {
         return s.copyWith(excludedIngredients: list);
       });
 
+  Future<void> stepHydrationGoal(int steps) =>
+      _update((s) => s.copyWith(hydrationGoalMl: (s.hydrationGoalMl + steps * 250).clamp(1000, 5000)));
+
+  Future<void> setHydrationReminders(bool enabled) =>
+      _update((s) => s.copyWith(hydrationReminders: enabled));
+
+  Future<void> setHydrationInterval(int hours) =>
+      _update((s) => s.copyWith(hydrationIntervalHours: hours.clamp(1, 4)));
+
   Future<void> setDemoData(bool enabled) => _update((s) => s.copyWith(demoData: enabled));
 }
 

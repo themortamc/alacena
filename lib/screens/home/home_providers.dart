@@ -6,6 +6,8 @@ import '../../services/services.dart';
 import 'cubit/day_log_cubit.dart';
 import 'cubit/pantry_cubit.dart';
 import 'cubit/profile_cubit.dart';
+import 'hydration/hydration_cubit.dart';
+import 'hydration/hydration_reminders.dart';
 import 'cubit/shopping_list_cubit.dart';
 import 'data/ai_dish_recipe_source.dart';
 import 'data/dish_recipe_source.dart';
@@ -89,8 +91,9 @@ class HomeProviders extends StatelessWidget {
           BlocProvider(
             create: (c) => DayLogCubit(repository: c.read<MealLogRepository>())..load(),
           ),
+          BlocProvider(create: (_) => HydrationCubit()..load()),
         ],
-        child: _DemoDataSync(child: child),
+        child: _HydrationRemindersSync(child: _DemoDataSync(child: child)),
       ),
     );
 
@@ -137,6 +140,39 @@ class _DemoDataSyncState extends State<_DemoDataSync> {
         }
       },
       child: widget.child,
+    );
+  }
+}
+
+/// Programa o cancela los recordatorios de agua cuando cambian en Perfil.
+class _HydrationRemindersSync extends StatelessWidget {
+  const _HydrationRemindersSync({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<ProfileCubit, ProfileState>(
+      listenWhen: (a, b) =>
+          b.loaded &&
+          (!a.loaded ||
+              a.settings.hydrationReminders != b.settings.hydrationReminders ||
+              a.settings.hydrationIntervalHours != b.settings.hydrationIntervalHours),
+      listener: (context, state) async {
+        final s = state.settings;
+        final profile = context.read<ProfileCubit>();
+        try {
+          final ok = await HydrationReminders.instance.apply(
+            enabled: s.hydrationReminders,
+            intervalHours: s.hydrationIntervalHours,
+          );
+          // Sin permiso de notificaciones: se apaga el interruptor para no mentir.
+          if (!ok && s.hydrationReminders) await profile.setHydrationReminders(false);
+        } catch (_) {
+          // Plataforma sin soporte (web, tests): no hay recordatorios.
+        }
+      },
+      child: child,
     );
   }
 }

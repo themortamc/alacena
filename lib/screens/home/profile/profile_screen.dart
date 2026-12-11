@@ -8,6 +8,7 @@ import '../../../services/services.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../cubit/profile_cubit.dart';
+import '../hydration/hydration_reminders.dart';
 
 /// Perfil: metas diarias y preferencias que usa el resto de la app.
 class ProfileScreen extends StatelessWidget {
@@ -56,31 +57,11 @@ class ProfileScreen extends StatelessWidget {
                             onIncrement: () => cubit.setHouseholdSize(s.householdSize + 1),
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('Dieta', style: AppText.body),
-                              const SizedBox(height: 8),
-                              SizedBox(
-                                width: double.infinity,
-                                child: CupertinoSlidingSegmentedControl<DietType>(
-                                  groupValue: s.diet,
-                                  onValueChanged: (d) {
-                                    if (d != null) cubit.setDiet(d);
-                                  },
-                                  children: {
-                                    for (final d in DietType.values)
-                                      d: Padding(
-                                        padding: const EdgeInsets.symmetric(vertical: 8),
-                                        child: Text(d.label, style: AppText.footnote.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
-                                      ),
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
+                        _Row(
+                          title: 'Dieta',
+                          subtitle: s.diet.label,
+                          trailing: const Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
+                          onTap: () => _showDietSheet(context),
                         ),
                         _Row(
                           title: 'Ingredientes que evito',
@@ -107,6 +88,42 @@ class ProfileScreen extends StatelessWidget {
                             onIncrement: () => cubit.setExpiryWarningDays(s.expiryWarningDays + 1),
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 240),
+                    child: _Section(
+                      title: 'Hidratación',
+                      children: [
+                        _Row(
+                          title: 'Meta diaria de agua',
+                          trailing: QuantityStepper(
+                            label: '${s.hydrationGoalMl} ml',
+                            onDecrement: () => cubit.stepHydrationGoal(-1),
+                            onIncrement: () => cubit.stepHydrationGoal(1),
+                          ),
+                        ),
+                        _Row(
+                          title: 'Recordatorios',
+                          subtitle: HydrationReminders.supported
+                              ? 'Un aviso para tomar agua entre las 8:00 y las 22:00'
+                              : 'Disponibles en la app de celular',
+                          trailing: CupertinoSwitch(
+                            value: s.hydrationReminders,
+                            activeTrackColor: AppColors.primary,
+                            onChanged: HydrationReminders.supported ? cubit.setHydrationReminders : null,
+                          ),
+                        ),
+                        if (s.hydrationReminders)
+                          _Row(
+                            title: 'Cada cuánto',
+                            trailing: QuantityStepper(
+                              label: s.hydrationIntervalHours == 1 ? '1 hora' : '${s.hydrationIntervalHours} horas',
+                              onDecrement: () => cubit.setHydrationInterval(s.hydrationIntervalHours - 1),
+                              onIncrement: () => cubit.setHydrationInterval(s.hydrationIntervalHours + 1),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -160,6 +177,38 @@ class ProfileScreen extends StatelessWidget {
       },
     );
   }
+}
+
+Future<void> _showDietSheet(BuildContext context) {
+  return showAppleSheet<void>(
+    context: context,
+    builder: (context, controller) => BlocBuilder<ProfileCubit, ProfileState>(
+      builder: (context, state) => ListView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(16, 28, 16, 40),
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
+            child: Text('Tu dieta', style: AppText.title),
+          ),
+          for (final d in DietType.values)
+            _Row(
+              title: d.label,
+              subtitle: d.aiNote.isEmpty ? 'Sin restricciones' : d.aiNote.replaceFirst(RegExp(r'^Dieta [^:]+: '), ''),
+              trailing: Icon(
+                d == state.settings.diet ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
+                size: 22,
+                color: d == state.settings.diet ? AppColors.primary : AppColors.textTertiary,
+              ),
+              onTap: () {
+                context.read<ProfileCubit>().setDiet(d);
+                Navigator.of(context).pop();
+              },
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 Future<void> _showExcludedSheet(BuildContext context) {

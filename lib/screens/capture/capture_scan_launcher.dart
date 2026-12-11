@@ -101,7 +101,8 @@ Future<void> _openPantry(
               : null,
           initialPeople: settings?.householdSize,
           initialRestrictions: {
-            if (settings != null && settings.diet != DietType.omnivore)
+            if (settings != null &&
+                (settings.diet == DietType.vegetarian || settings.diet == DietType.vegan))
               'Vegetariano',
           },
           hiddenNotes: _hiddenNotes(settings, receipt: receipt),
@@ -145,8 +146,7 @@ String _hiddenNotes(ProfileSettings? settings, {required bool receipt}) {
     if (receipt)
       'Es la foto de un ticket de compra: lista solo los productos '
           'comprados como ingredientes, con su cantidad.',
-    if (settings != null && settings.diet == DietType.vegan)
-      'Dieta vegana: sin productos de origen animal.',
+    if (settings != null && settings.diet.aiNote.isNotEmpty) settings.diet.aiNote,
     if (settings != null && settings.excludedIngredients.isNotEmpty)
       'Evitar: ${settings.excludedIngredients.join(', ')}.',
   ].join('\n');
