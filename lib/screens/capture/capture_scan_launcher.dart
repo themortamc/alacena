@@ -64,7 +64,7 @@ Future<void> openMealCapture(
           title: packaged ? 'Foto del paquete' : 'Foto de tu plato',
           packaged: packaged,
           intro: packaged
-              ? 'Apunta a la tabla nutricional del envoltorio. Leemos la etiqueta y calculamos por porción.'
+              ? 'Apunta a la tabla nutricional del envoltorio'
               : null,
           initialMode: ScanMode.meal,
           lockMode: true,
@@ -123,10 +123,7 @@ Future<void> _openPantry(
           initialMode: ScanMode.pantry,
           lockMode: true,
           pickImage: pickImage,
-          intro: receipt
-              ? 'Toma una foto clara del ticket. Los agentes leen lo que '
-                    'compraste y lo suman a tu despensa.'
-              : null,
+          intro: receipt ? 'Toma una foto clara y completa del ticket' : null,
           initialPeople: settings?.householdSize,
           initialRestrictions: {
             if (settings != null &&

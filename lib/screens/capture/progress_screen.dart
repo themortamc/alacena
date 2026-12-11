@@ -167,6 +167,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
               ) /
               steps.length;
 
+    final completedCount = shown
+        .where(
+          (s) =>
+              s == PipelineStepStatus.done || s == PipelineStepStatus.skipped,
+        )
+        .length;
+
     return GlassPage(
       title: 'Análisis',
       body: SafeArea(
@@ -179,6 +186,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               progress: progress,
               done: done,
               failed: _error != null,
+              completedCount: completedCount,
               agentCount: steps.length,
               image: widget.request.imageBytes,
             ),
@@ -217,6 +225,7 @@ class _Hero extends StatelessWidget {
     required this.progress,
     required this.done,
     required this.failed,
+    required this.completedCount,
     required this.agentCount,
     required this.image,
   });
@@ -225,6 +234,7 @@ class _Hero extends StatelessWidget {
   final double progress;
   final bool done;
   final bool failed;
+  final int completedCount;
   final int agentCount;
   final Uint8List? image;
 
@@ -244,58 +254,77 @@ class _Hero extends StatelessWidget {
         ? 'Analizando tu alacena'
         : 'Analizando tu plato';
     final subtitle = done
-        ? 'Tus agentes terminaron el análisis.'
+        ? 'Tus agentes terminaron el análisis ($agentCount/$agentCount).'
         : failed
         ? 'No perdiste nada: puedes reintentar.'
-        : '$agentCount agentes trabajan en equipo para ti.';
+        : 'Paso ${(completedCount + 1).clamp(1, agentCount)} de $agentCount · $agentCount agentes trabajando.';
 
     return Column(
       children: [
-        TweenAnimationBuilder<double>(
-          tween: Tween(end: progress),
-          duration: reduce ? Duration.zero : const Duration(milliseconds: 500),
-          curve: kEaseEmphasized,
-          builder: (context, value, _) => Semantics(
-            label: 'Progreso del análisis',
-            value: '${(progress * 100).round()} %',
-            child: ProgressRing(
-              value: value,
-              color: color,
-              size: 132,
-              stroke: 12,
-              child: AnimatedSwitcher(
-                duration: kEnterDuration,
-                transitionBuilder: statusIconTransition(reduce: reduce),
-                child: done
-                    ? Icon(
-                        Icons.check_rounded,
-                        key: const ValueKey('hero-done'),
-                        size: 56,
-                        color: color,
-                      )
-                    : image != null
-                    ? ClipOval(
-                        key: const ValueKey('hero-image'),
-                        child: SizedBox.square(
-                          dimension: 92,
-                          child: Image.memory(
-                            image!,
-                            fit: BoxFit.cover,
-                            excludeFromSemantics: true,
+        DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: 0.14),
+                blurRadius: 28,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: progress),
+            duration: reduce ? Duration.zero : const Duration(milliseconds: 500),
+            curve: kEaseEmphasized,
+            builder: (context, value, _) => Semantics(
+              label: 'Progreso del análisis',
+              value: '${(progress * 100).round()} %',
+              child: ProgressRing(
+                value: value,
+                color: color,
+                size: 136,
+                stroke: 12,
+                child: AnimatedSwitcher(
+                  duration: reduce ? Duration.zero : kEnterDuration,
+                  transitionBuilder: statusIconTransition(reduce: reduce),
+                  child: done
+                      ? Icon(
+                          Icons.check_rounded,
+                          key: const ValueKey('hero-done'),
+                          size: 56,
+                          color: color,
+                        )
+                      : image != null
+                      ? Container(
+                          key: const ValueKey('hero-image'),
+                          width: 94,
+                          height: 94,
+                          foregroundDecoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: imageOutlineColor(context),
+                            ),
+                          ),
+                          child: ClipOval(
+                            child: Image.memory(
+                              image!,
+                              fit: BoxFit.cover,
+                              excludeFromSemantics: true,
+                            ),
+                          ),
+                        )
+                      : Text(
+                          '${(value * 100).round()}%',
+                          key: const ValueKey('hero-percent'),
+                          style: TextStyle(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.6,
+                            color: color,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
-                      )
-                    : Text(
-                        '${(value * 100).round()}%',
-                        key: const ValueKey('hero-percent'),
-                        style: TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.6,
-                          color: color,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
+                ),
               ),
             ),
           ),
@@ -319,7 +348,11 @@ class _Hero extends StatelessWidget {
         Text(
           subtitle,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+          style: TextStyle(
+            fontSize: 15,
+            color: AppColors.textSecondary,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ],
     );
@@ -369,7 +402,7 @@ class _AgentStepTile extends StatelessWidget {
     return MergeSemantics(
       child: AnimatedOpacity(
         opacity: status == PipelineStepStatus.pending ? 0.6 : 1,
-        duration: kEnterDuration,
+        duration: reduce ? Duration.zero : kEnterDuration,
         child: AnneCard(
           tint: active ? Color.lerp(AppColors.surface, agent.color, 0.08) : null,
           child: Row(
@@ -380,7 +413,7 @@ class _AgentStepTile extends StatelessWidget {
                   alignment: Alignment.center,
                   children: [
                     AnimatedContainer(
-                      duration: kEnterDuration,
+                      duration: reduce ? Duration.zero : kEnterDuration,
                       curve: kEaseEmphasized,
                       width: 48,
                       height: 48,
@@ -402,7 +435,7 @@ class _AgentStepTile extends StatelessWidget {
                         ),
                       ),
                     AnimatedSwitcher(
-                      duration: kEnterDuration,
+                      duration: reduce ? Duration.zero : kEnterDuration,
                       transitionBuilder: statusIconTransition(reduce: reduce),
                       child: badge,
                     ),
@@ -437,7 +470,7 @@ class _AgentStepTile extends StatelessWidget {
               Semantics(
                 liveRegion: true,
                 child: AnimatedContainer(
-                  duration: kPressDuration,
+                  duration: reduce ? Duration.zero : kPressDuration,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 5,
@@ -446,7 +479,10 @@ class _AgentStepTile extends StatelessWidget {
                     color: status == PipelineStepStatus.pending
                         ? Colors.transparent
                         : labelColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(999),
+                    border: status == PipelineStepStatus.pending
+                        ? null
+                        : Border.all(color: labelColor.withValues(alpha: 0.22)),
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
                   ),
                   child: Text(
                     label,
@@ -639,8 +675,9 @@ class _StatTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14),
+        color: color.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.18)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

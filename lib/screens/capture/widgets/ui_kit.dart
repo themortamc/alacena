@@ -35,6 +35,48 @@ const double kCardInnerRadius = 8;
 bool reduceMotionOf(BuildContext context) =>
     MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
+/// Contorno de 1 px para imágenes de contenido (negro al 10 % en modo claro,
+/// blanco al 10 % en modo oscuro; nunca tintado con el color de marca).
+Color imageOutlineColor(BuildContext context) {
+  final isDark =
+      AppColors.dark || Theme.of(context).brightness == Brightness.dark;
+  return (isDark ? Colors.white : Colors.black).withValues(alpha: 0.1);
+}
+
+/// Sombras en capas de Better UI para elevación (anillo + elevación + ambiente
+/// en modo claro; anillo blanco sutil en modo oscuro).
+List<BoxShadow> betterSurfaceShadows(BuildContext context) {
+  final isDark =
+      AppColors.dark || Theme.of(context).brightness == Brightness.dark;
+  if (isDark) {
+    return [
+      BoxShadow(
+        color: Colors.white.withValues(alpha: 0.08),
+        blurRadius: 0,
+        spreadRadius: 1,
+      ),
+    ];
+  }
+  return [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.06),
+      blurRadius: 0,
+      spreadRadius: 1,
+    ),
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.06),
+      blurRadius: 2,
+      spreadRadius: -1,
+      offset: const Offset(0, 1),
+    ),
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.04),
+      blurRadius: 4,
+      offset: const Offset(0, 2),
+    ),
+  ];
+}
+
 /// Escala el hijo a 0.96 mientras se presiona.
 class PressScale extends StatefulWidget {
   const PressScale({super.key, required this.child, this.enabled = true});
@@ -157,8 +199,8 @@ Widget _blur(double sigma, Widget child) {
   );
 }
 
-/// Decoración de inputs: fondo blanco y borde visible (contraste 3:1 con el
-/// fondo cálido), foco en verde.
+/// Decoración de inputs: superficie del tema y borde visible (contraste 3:1),
+/// con soporte para modo claro y modo oscuro y foco en verde.
 InputDecoration alacenaInputDecoration({
   required String label,
   String? hint,
@@ -168,6 +210,8 @@ InputDecoration alacenaInputDecoration({
   Widget? suffixIcon,
   String? prefixText,
 }) {
+  final restBorderColor =
+      AppColors.dark ? const Color(0xFF525B54) : const Color(0xFFA8A29E);
   OutlineInputBorder border(Color color, [double width = 1]) =>
       OutlineInputBorder(
         borderRadius: BorderRadius.circular(kControlRadius),
@@ -177,19 +221,21 @@ InputDecoration alacenaInputDecoration({
     labelText: label,
     hintText: hint,
     helperText: helper,
+    helperMaxLines: 2,
     errorText: error,
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,
     prefixText: prefixText,
     filled: true,
     fillColor: AppColors.surface,
-    border: border(const Color(0xFFA8A29E)),
-    enabledBorder: border(const Color(0xFFA8A29E)),
+    border: border(restBorderColor),
+    enabledBorder: border(restBorderColor),
     focusedBorder: border(AppColors.primary, 2),
   );
 }
 
-/// Botón principal de ancho completo con escala al presionar y spinner.
+/// Botón principal de ancho completo con escala al presionar (0.96 en 150 ms),
+/// alineación óptica de ícono y spinner.
 class PrimaryActionButton extends StatelessWidget {
   const PrimaryActionButton({
     super.key,
@@ -200,6 +246,7 @@ class PrimaryActionButton extends StatelessWidget {
     this.tonal = false,
     this.color,
     this.height = 52,
+    this.staticPress = false,
   });
 
   final String label;
@@ -209,6 +256,7 @@ class PrimaryActionButton extends StatelessWidget {
   final bool tonal;
   final Color? color;
   final double height;
+  final bool staticPress;
 
   @override
   Widget build(BuildContext context) {
@@ -216,10 +264,15 @@ class PrimaryActionButton extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(kControlRadius),
     );
+    // Alineación óptica: 2 px menos de padding del lado del ícono.
+    final padding = icon != null && !busy
+        ? const EdgeInsetsDirectional.fromSTEB(18, 0, 20, 0)
+        : const EdgeInsets.symmetric(horizontal: 20);
     final style = (tonal
-            ? FilledButton.styleFrom(shape: shape)
+            ? FilledButton.styleFrom(shape: shape, padding: padding)
             : FilledButton.styleFrom(
                 shape: shape,
+                padding: padding,
                 backgroundColor: color ?? AppColors.primary,
                 foregroundColor: Colors.white,
               ))
@@ -265,7 +318,7 @@ class PrimaryActionButton extends StatelessWidget {
 
     return Semantics(
       label: busy ? '$label, cargando' : null,
-      child: PressScale(enabled: enabled, child: button),
+      child: PressScale(enabled: enabled && !staticPress, child: button),
     );
   }
 }

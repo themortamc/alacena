@@ -204,7 +204,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           children: [
             StaggeredEntrance(
               index: 0,
-              child: _Header(image: widget.imageBytes),
+              child: _Header(image: widget.imageBytes, validCount: count),
             ),
             const SizedBox(height: 16),
             StaggeredEntrance(
@@ -216,7 +216,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 child: _rows.isEmpty
                     ? _EmptyState(onAdd: _addRow, onRetake: widget.onRetake)
                     : AnneCard(
-                        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
                         child: Column(
                           children: [
                             for (var i = 0; i < _rows.length; i++) ...[
@@ -242,34 +242,61 @@ class _ReviewScreenState extends State<ReviewScreen> {
               ),
             ),
             if (_rows.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  key: const Key('review-add'),
-                  onPressed: _saving ? null : _addRow,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    minimumSize: const Size(48, 48),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  PressScale(
+                    enabled: !_saving,
+                    child: OutlinedButton.icon(
+                      key: const Key('review-add'),
+                      onPressed: _saving ? null : _addRow,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        side: BorderSide(
+                          color: AppColors.primary.withValues(alpha: 0.4),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(kControlRadius),
+                        ),
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          14,
+                          0,
+                          16,
+                          0,
+                        ),
+                        minimumSize: const Size(48, 44),
+                      ),
+                      icon: const Icon(Icons.add_rounded, size: 20),
+                      label: const Text('Agregar otro'),
+                    ),
                   ),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Agregar otro'),
-                ),
+                  if (widget.onRetake != null)
+                    PressScale(
+                      enabled: !_saving,
+                      child: TextButton.icon(
+                        onPressed: _saving ? null : widget.onRetake,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.textSecondary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(kControlRadius),
+                          ),
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            14,
+                            0,
+                            16,
+                            0,
+                          ),
+                          minimumSize: const Size(48, 44),
+                        ),
+                        icon: const Icon(Icons.photo_camera_outlined, size: 20),
+                        label: const Text('Tomar otra foto'),
+                      ),
+                    ),
+                ],
               ),
             ],
-            if (widget.onRetake != null && _rows.isNotEmpty)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: _saving ? null : widget.onRetake,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary,
-                    minimumSize: const Size(48, 48),
-                  ),
-                  icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Tomar otra foto'),
-                ),
-              ),
           ],
         ),
       ),
@@ -278,22 +305,30 @@ class _ReviewScreenState extends State<ReviewScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.image});
+  const _Header({required this.image, required this.validCount});
 
   final Uint8List? image;
+  final int validCount;
 
   @override
   Widget build(BuildContext context) {
+    final countPrefix = validCount == 0
+        ? ''
+        : validCount == 1
+        ? '1 ingrediente · '
+        : '$validCount ingredientes · ';
+
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (image != null) ...[
-          // Contorno interno de 1 px negro al 10 % (guía de imágenes).
+          // Contorno interno de 1 px (negro/blanco al 10 % según tema).
           Container(
             width: 56,
             height: 56,
             foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.black.withValues(alpha: 0.1)),
+              border: Border.all(color: imageOutlineColor(context)),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
@@ -319,10 +354,15 @@ class _Header extends StatelessWidget {
                   color: AppColors.textPrimary,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
-                'Corrige o quita lo que no esté bien antes de guardarlo.',
-                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                '${countPrefix}Corrige o quita lo que no esté bien antes de guardarlo.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                  height: 1.35,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ],
           ),
@@ -354,55 +394,53 @@ class _RowTile extends StatelessWidget {
     final name = row.name.text.trim();
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: TextField(
-                        key: Key('review-name-$index'),
-                        controller: row.name,
-                        focusNode: row.focus,
-                        enabled: enabled,
-                        textCapitalization: TextCapitalization.sentences,
-                        textInputAction: TextInputAction.next,
-                        decoration: _dense('Ingrediente'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        key: Key('review-qty-$index'),
-                        controller: row.quantity,
-                        enabled: enabled,
-                        textInputAction: TextInputAction.done,
-                        decoration: _dense('Cantidad', hint: '1 unidad'),
-                      ),
-                    ),
-                  ],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                flex: 3,
+                child: TextField(
+                  key: Key('review-name-$index'),
+                  controller: row.name,
+                  focusNode: row.focus,
+                  enabled: enabled,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.next,
+                  decoration: _dense('Ingrediente'),
                 ),
-                if (pill != null) ...[const SizedBox(height: 6), pill],
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: TextField(
+                  key: Key('review-qty-$index'),
+                  controller: row.quantity,
+                  enabled: enabled,
+                  textInputAction: TextInputAction.done,
+                  decoration: _dense('Cantidad', hint: '1 unidad'),
+                ),
+              ),
+              const SizedBox(width: 2),
+              PressScale(
+                enabled: enabled,
+                child: IconButton(
+                  tooltip: name.isEmpty ? 'Quitar fila' : 'Quitar $name',
+                  onPressed: enabled ? onRemove : null,
+                  style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 20,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: name.isEmpty ? 'Quitar fila' : 'Quitar $name',
-            onPressed: enabled ? onRemove : null,
-            style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-            icon: Icon(
-              Icons.close_rounded,
-              color: AppColors.textSecondary,
-            ),
-          ),
+          if (pill != null) ...[const SizedBox(height: 8), pill],
         ],
       ),
     );
