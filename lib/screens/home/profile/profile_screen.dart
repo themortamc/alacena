@@ -2,7 +2,9 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+
 import '../../../models/models.dart';
+import '../../../services/services.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../cubit/profile_cubit.dart';
@@ -104,6 +106,30 @@ class ProfileScreen extends StatelessWidget {
                             onDecrement: () => cubit.setExpiryWarningDays(s.expiryWarningDays - 1),
                             onIncrement: () => cubit.setExpiryWarningDays(s.expiryWarningDays + 1),
                           ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 250),
+                    child: _Section(
+                      title: 'IA',
+                      children: [
+                        const _AiKeyRow(label: 'Clave de Gemini', provider: _KeyProvider.gemini),
+                        const _AiKeyRow(label: 'Clave de Groq', provider: _KeyProvider.groq),
+                      ],
+                    ),
+                  ),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 260),
+                    child: _Section(
+                      title: 'Cuenta',
+                      children: [
+                        _Row(
+                          title: context.watch<AuthService>().currentUser?.name ?? 'Cuenta',
+                          subtitle: 'Cerrar sesión',
+                          trailing: const Icon(CupertinoIcons.square_arrow_right, size: 20),
+                          onTap: () => context.read<AuthService>().logout(),
                         ),
                       ],
                     ),
@@ -330,5 +356,58 @@ class _GoalRow extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+enum _KeyProvider { gemini, groq }
+
+/// Fila para cargar la clave de IA del usuario (queda guardada solo en este dispositivo).
+class _AiKeyRow extends StatelessWidget {
+  const _AiKeyRow({required this.label, required this.provider});
+
+  final String label;
+  final _KeyProvider provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final config = context.watch<AiConfigService>();
+    final current = provider == _KeyProvider.gemini ? config.geminiApiKey : config.groqApiKey;
+    final has = current.trim().isNotEmpty;
+    return _Row(
+      title: label,
+      subtitle: has ? 'Configurada' : 'Sin clave: se usa el modo demo',
+      trailing: Icon(
+        has ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.chevron_right,
+        size: 20,
+        color: has ? AppColors.primary : AppColors.textTertiary,
+      ),
+      onTap: () => _editKey(context, config, current),
+    );
+  }
+
+  Future<void> _editKey(BuildContext context, AiConfigService config, String current) async {
+    // Sin dispose: el diálogo aún anima su cierre y usaría un controller ya liberado.
+    final controller = TextEditingController(text: current);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(label),
+        content: TextField(
+          controller: controller,
+          obscureText: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: const InputDecoration(hintText: 'Pega tu clave'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Guardar')),
+        ],
+      ),
+    );
+    if (value == null) return;
+    await (provider == _KeyProvider.gemini
+        ? config.update(geminiApiKey: value)
+        : config.update(groqApiKey: value));
   }
 }
