@@ -1,0 +1,334 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../models/models.dart';
+import '../../../theme/app_theme.dart';
+import '../../../widgets/widgets.dart';
+import '../cubit/profile_cubit.dart';
+
+/// Perfil: metas diarias y preferencias que usa el resto de la app.
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ProfileCubit, ProfileState>(
+      builder: (context, state) {
+        final s = state.settings;
+        final cubit = context.read<ProfileCubit>();
+        return AppleScaffold(
+          title: 'Perfil',
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              sliver: SliverList.list(
+                children: [
+                  FadeSlideIn(child: _Header(settings: s)),
+                  const SizedBox(height: 8),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 70),
+                    child: _Section(
+                      title: 'Metas diarias',
+                      action: 'Restablecer',
+                      onAction: cubit.resetGoals,
+                      children: [
+                        _GoalRow(label: 'Calorías', value: '${s.goals.kcal} kcal', color: AppColors.calories, kind: MacroKind.kcal),
+                        _GoalRow(label: 'Proteína', value: '${s.goals.protein} g', color: AppColors.protein, kind: MacroKind.protein),
+                        _GoalRow(label: 'Carbos', value: '${s.goals.carbs} g', color: AppColors.carbs, kind: MacroKind.carbs),
+                        _GoalRow(label: 'Grasas', value: '${s.goals.fat} g', color: AppColors.fat, kind: MacroKind.fat),
+                      ],
+                    ),
+                  ),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 140),
+                    child: _Section(
+                      title: 'Cocina',
+                      children: [
+                        _Row(
+                          title: 'Cocino para',
+                          subtitle: 'Ajusta las cantidades de cada plato',
+                          trailing: QuantityStepper(
+                            label: s.householdSize == 1 ? '1 persona' : '${s.householdSize} personas',
+                            onDecrement: () => cubit.setHouseholdSize(s.householdSize - 1),
+                            onIncrement: () => cubit.setHouseholdSize(s.householdSize + 1),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Dieta', style: AppText.body),
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                width: double.infinity,
+                                child: CupertinoSlidingSegmentedControl<DietType>(
+                                  groupValue: s.diet,
+                                  onValueChanged: (d) {
+                                    if (d != null) cubit.setDiet(d);
+                                  },
+                                  children: {
+                                    for (final d in DietType.values)
+                                      d: Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 8),
+                                        child: Text(d.label, style: AppText.footnote.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+                                      ),
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        _Row(
+                          title: 'Ingredientes que evito',
+                          subtitle: s.excludedIngredients.isEmpty
+                              ? 'Ninguno'
+                              : s.excludedIngredients.join(', '),
+                          trailing: const Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
+                          onTap: () => _showExcludedSheet(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 210),
+                    child: _Section(
+                      title: 'Despensa',
+                      children: [
+                        _Row(
+                          title: 'Avisarme antes de vencer',
+                          subtitle: 'Resalta lo que debes usar primero',
+                          trailing: QuantityStepper(
+                            label: s.expiryWarningDays == 1 ? '1 día' : '${s.expiryWarningDays} días',
+                            onDecrement: () => cubit.setExpiryWarningDays(s.expiryWarningDays - 1),
+                            onIncrement: () => cubit.setExpiryWarningDays(s.expiryWarningDays + 1),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 280),
+                    child: _Section(
+                      title: 'Demostración',
+                      children: [
+                        _Row(
+                          title: 'Datos de ejemplo',
+                          subtitle: 'Despensa y comidas de prueba. Al apagarlo se quitan '
+                              'solo los insumos de ejemplo; lo que agregaste se queda.',
+                          trailing: CupertinoSwitch(
+                            value: s.demoData,
+                            activeTrackColor: AppColors.primary,
+                            onChanged: cubit.setDemoData,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+Future<void> _showExcludedSheet(BuildContext context) {
+  return showAppleSheet<void>(
+    context: context,
+    builder: (context, controller) => BlocBuilder<ProfileCubit, ProfileState>(
+      builder: (context, state) {
+        final excluded = state.settings.excludedIngredients;
+        bool isOn(String name) => excluded.any((e) => IngredientName.sameIngredient(e, name));
+        return ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(16, 28, 16, 40),
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Text('Ingredientes que evito', style: AppText.title),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 4, 4, 16),
+              child: Text(
+                'No te sugeriremos platos que los lleven y te avisaremos si un plato los contiene.',
+                style: AppText.footnote,
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final c in Mocks.ingredientCatalog)
+                  Pressable(
+                    onTap: () => context.read<ProfileCubit>().toggleExcluded(c.name),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: isOn(c.name) ? AppColors.missing : Colors.white,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                        border: Border.all(color: isOn(c.name) ? AppColors.missing : AppColors.border),
+                      ),
+                      child: Text(
+                        '${c.emoji} ${c.name}',
+                        style: AppText.footnote.copyWith(
+                          color: isOn(c.name) ? Colors.white : AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.settings});
+
+  final ProfileSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      strong: true,
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Text('🧑‍🍳', style: TextStyle(fontSize: 28)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Tu cocina', style: AppText.headline),
+                const SizedBox(height: 4),
+                Text(
+                  '${settings.householdSize == 1 ? '1 persona' : '${settings.householdSize} personas'} · '
+                  'Dieta ${settings.diet.label.toLowerCase()} · ${settings.goals.kcal} kcal/día',
+                  style: AppText.footnote,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.children, this.action, this.onAction});
+
+  final String title;
+  final List<Widget> children;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 8),
+        SectionHeader(title: title, actionLabel: action, onAction: onAction),
+        GlassCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 14),
+                    child: Divider(height: 0.5, thickness: 0.5, color: AppColors.border),
+                  ),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.title, this.subtitle, required this.trailing, this.onTap});
+
+  final String title;
+  final String? subtitle;
+  final Widget trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppText.body),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(subtitle!, style: AppText.footnote.copyWith(fontSize: 12)),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          trailing,
+        ],
+      ),
+    );
+    return onTap == null ? content : Pressable(onTap: onTap, pressedScale: 0.99, child: content);
+  }
+}
+
+class _GoalRow extends StatelessWidget {
+  const _GoalRow({required this.label, required this.value, required this.color, required this.kind});
+
+  final String label;
+  final String value;
+  final Color color;
+  final MacroKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<ProfileCubit>();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+      child: Row(
+        children: [
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(label, style: AppText.body)),
+          QuantityStepper(
+            label: value,
+            onDecrement: () => cubit.stepGoal(kind, -1),
+            onIncrement: () => cubit.stepGoal(kind, 1),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,64 @@
+/// Calorías y macronutrientes (gramos).
+class Macros {
+  const Macros({
+    required this.kcal,
+    required this.protein,
+    required this.carbs,
+    required this.fat,
+  });
+
+  static const zero = Macros(kcal: 0, protein: 0, carbs: 0, fat: 0);
+
+  final int kcal;
+  final int protein;
+  final int carbs;
+  final int fat;
+
+  Macros operator +(Macros o) => Macros(
+        kcal: kcal + o.kcal,
+        protein: protein + o.protein,
+        carbs: carbs + o.carbs,
+        fat: fat + o.fat,
+      );
+
+  /// Formato compacto: "520 kcal · P 32 · C 48 · F 18".
+  String get compactLabel => '$kcal kcal · P $protein · C $carbs · F $fat';
+}
+
+/// Metas diarias del usuario.
+class DailyGoals {
+  const DailyGoals({required this.target});
+
+  final Macros target;
+}
+
+enum MealType {
+  breakfast('Desayuno', '☀️'),
+  lunch('Almuerzo', '🍽️'),
+  snack('Snack', '🍎'),
+  dinner('Cena', '🌙');
+
+  const MealType(this.label, this.emoji);
+
+  final String label;
+  final String emoji;
+}
+
+/// Una comida registrada en el día.
+class MealEntry {
+  const MealEntry({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.emoji,
+    required this.eatenAt,
+    required this.macros,
+  });
+
+  final String id;
+  final String name;
+  final MealType type;
+  final String emoji;
+  final DateTime eatenAt;
+  final Macros macros;
+}
