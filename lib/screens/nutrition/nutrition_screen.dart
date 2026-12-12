@@ -1,6 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/apple_scaffold.dart';
 import '../../widgets/empty_state.dart';
@@ -8,22 +11,32 @@ import '../../widgets/glass_card.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/responsive_shell.dart';
 import '../../widgets/section_header.dart';
-import '../../widgets/status_pill.dart';
+import '../capture/capture_scan_launcher.dart';
+import '../home/cubit/pantry_cubit.dart';
+import '../home/cubit/profile_cubit.dart';
+import '../home/scan_launcher.dart';
+import 'benefit_foods_view.dart';
 import 'data/food_repository.dart';
+import 'data/nutrition_profile_store.dart';
 import 'domain/food_item.dart';
+import 'domain/nutrition_target.dart';
 import 'food_detail_screen.dart';
+import 'fridge_view.dart';
+import 'hydration_view.dart';
 import 'macro_calculator_screen.dart';
 import 'pantry_coach_screen.dart';
 import 'utils/nutrition_format.dart';
 
-/// Portada del módulo Nutrición: buscador de alimentos individuales y acceso
-/// a la calculadora personalizada de calorías y macros.
+/// Portada del módulo Nutrición: alimentos, beneficios, heladera e hidratación,
+/// más la calculadora de macros como hoja modal que guarda el plan.
 class NutritionScreen extends StatefulWidget {
   const NutritionScreen({super.key});
 
   @override
   State<NutritionScreen> createState() => _NutritionScreenState();
 }
+
+enum _NutritionTab { foods, benefits, fridge, water }
 
 class _NutritionScreenState extends State<NutritionScreen> {
   static const _suggestions = [
@@ -39,13 +52,31 @@ class _NutritionScreenState extends State<NutritionScreen> {
 
   final _controller = TextEditingController();
   final _repository = FoodRepository.instance;
+  final _store = const LocalNutritionProfileStore();
   String _query = '';
   late final List<FoodItem> _featured = _repository.featured();
+  _NutritionTab _tab = _NutritionTab.foods;
+  NutritionTarget? _target;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTarget();
+  }
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadTarget() async {
+    try {
+      final target = await _store.loadTarget();
+      if (mounted) setState(() => _target = target);
+    } catch (_) {
+      // Sin almacenamiento: se usan las metas del Perfil.
+    }
   }
 
   void _applyQuery(String value) {
@@ -62,10 +93,21 @@ class _NutritionScreenState extends State<NutritionScreen> {
     );
   }
 
-  void _openCalculator() {
-    Navigator.of(context).push(
-      CupertinoPageRoute<void>(builder: (_) => const MacroCalculatorScreen()),
+  Future<void> _openCalculator() async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => FractionallySizedBox(
+        heightFactor: 0.95,
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          child: const MacroCalculatorScreen(closeOnSave: true),
+        ),
+      ),
     );
+    if (saved == true) await _loadTarget();
   }
 
   void _openPantryCoach() {
@@ -74,14 +116,37 @@ class _NutritionScreenState extends State<NutritionScreen> {
     );
   }
 
+  Future<void> _scanFridge() async {
+    await const CaptureScanLauncher().launch(context, ScanKind.pantryPhoto);
+    if (mounted) setState(() {});
+  }
+
+  ProfileSettings get _profile =>
+      _read<ProfileCubit>(context)?.state.settings ?? const ProfileSettings();
+
+  NutritionTarget _effectiveTarget(ProfileSettings profile) =>
+      _target ??
+      NutritionTarget.fromGoals(
+        kcal: profile.goals.kcal,
+        protein: profile.goals.protein,
+        carbs: profile.goals.carbs,
+        fat: profile.goals.fat,
+      );
+
   @override
   Widget build(BuildContext context) {
+    final profile = _profile;
     final query = _query.trim();
     final results = query.isEmpty ? const <FoodItem>[] : _repository.search(query);
 
     return ResponsiveShell(
       child: AppleScaffold(
         title: 'Nutrición',
+        trailing: NavBarAction(
+          icon: CupertinoIcons.flame,
+          semanticLabel: 'Calcular macros',
+          onPressed: _openCalculator,
+        ),
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
@@ -95,9 +160,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${formatThousands(_repository.count)} alimentos individuales '
-                    'con macros, micronutrientes y beneficios.',
-                    style: AppText.footnote,
+                    'Busca un alimento, elige qué quieres cuidar o revisa tu '
+                    'heladera con tu perfil.',
+                    style: AppText.footnote.copyWith(height: 1.35),
                   ),
                 ],
               ),
@@ -105,99 +170,139 @@ class _NutritionScreenState extends State<NutritionScreen> {
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            sliver: SliverToBoxAdapter(child: _buildSearchField()),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            sliver: SliverToBoxAdapter(child: _buildPantryCoachCard()),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            sliver: SliverToBoxAdapter(child: _buildCalculatorCard()),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
             sliver: SliverToBoxAdapter(
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final term in _suggestions)
-                    _SuggestionChip(
-                      label: term,
-                      onTap: () => _applyQuery(term),
-                    ),
-                ],
+              child: _NutritionTabBar(
+                selected: _tab,
+                onChanged: (tab) => setState(() => _tab = tab),
               ),
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-            sliver: SliverToBoxAdapter(
-              child: SectionHeader(
-                title: query.isEmpty ? 'Alimentos destacados' : 'Resultados',
-                actionLabel: query.isEmpty ? null : 'Limpiar',
-                onAction: query.isEmpty ? null : () => _applyQuery(''),
-              ),
-            ),
-          ),
-          if (query.isNotEmpty)
+          if (_tab == _NutritionTab.foods) ...[
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-              sliver: SliverToBoxAdapter(
-                child: Text(
-                  results.isEmpty
-                      ? 'Sin coincidencias para “$query”.'
-                      : 'Mostrando ${results.length} resultados para “$query”.',
-                  style: AppText.footnote,
-                ),
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              sliver: SliverToBoxAdapter(child: _buildSearchField()),
             ),
-          if (query.isNotEmpty && results.isEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              sliver: SliverToBoxAdapter(child: _buildPantryCoachCard()),
+            ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              sliver: SliverToBoxAdapter(child: _buildPlanCard(profile)),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
               sliver: SliverToBoxAdapter(
-                child: EmptyState(
-                  emoji: '🔎',
-                  title: 'No encontramos ese alimento',
-                  message: 'Prueba con una palabra más simple: pollo, arroz, '
-                      'fresa, atún o aceite de oliva.',
-                  actions: [
-                    _SuggestionChip(
-                      label: 'Ver destacados',
-                      onTap: () => _applyQuery(''),
-                    ),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final term in _suggestions)
+                      _SuggestionChip(
+                        label: term,
+                        onTap: () => _applyQuery(term),
+                      ),
                   ],
                 ),
               ),
             ),
-          if (query.isEmpty)
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-              sliver: SliverList.builder(
-                itemCount: _featured.length,
-                itemBuilder: (context, index) {
-                  final food = _featured[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _FoodListTile(food: food, onTap: () => _openFood(food)),
-                  );
-                },
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: SectionHeader(
+                  title: query.isEmpty ? 'Alimentos destacados' : 'Resultados',
+                  actionLabel: query.isEmpty ? null : 'Limpiar',
+                  onAction: query.isEmpty ? null : () => _applyQuery(''),
+                ),
+              ),
+            ),
+            if (query.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Text(
+                    results.isEmpty
+                        ? 'Sin coincidencias para “$query”.'
+                        : 'Mostrando ${results.length} resultados para “$query”.',
+                    style: AppText.footnote,
+                  ),
+                ),
+              ),
+            if (query.isNotEmpty && results.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                sliver: SliverToBoxAdapter(
+                  child: EmptyState(
+                    emoji: '🔎',
+                    title: 'No encontramos ese alimento',
+                    message: 'Prueba con una palabra más simple: pollo, arroz, '
+                        'fresa, atún o aceite de oliva.',
+                    actions: [
+                      _SuggestionChip(
+                        label: 'Ver destacados',
+                        onTap: () => _applyQuery(''),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (query.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                sliver: SliverList.builder(
+                  itemCount: _featured.length,
+                  itemBuilder: (context, index) {
+                    final food = _featured[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _FoodListTile(
+                        food: food,
+                        onTap: () => _openFood(food),
+                      ),
+                    );
+                  },
+                ),
+              )
+            else if (results.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                sliver: SliverList.builder(
+                  itemCount: results.length,
+                  itemBuilder: (context, index) {
+                    final food = results[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _FoodListTile(
+                        food: food,
+                        onTap: () => _openFood(food),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ] else if (_tab == _NutritionTab.benefits)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: BenefitFoodsView(profile: profile),
               ),
             )
-          else if (results.isNotEmpty)
+          else if (_tab == _NutritionTab.fridge)
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-              sliver: SliverList.builder(
-                itemCount: results.length,
-                itemBuilder: (context, index) {
-                  final food = results[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _FoodListTile(food: food, onTap: () => _openFood(food)),
-                  );
-                },
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: FridgeView(
+                  onScan: _scanFridge,
+                  target: _effectiveTarget(profile),
+                  pantry: _read<PantryCubit>(context),
+                  profile: profile,
+                ),
               ),
+            )
+          else
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
+              sliver: SliverToBoxAdapter(child: HydrationView()),
             ),
         ],
       ),
@@ -233,8 +338,11 @@ class _NutritionScreenState extends State<NutritionScreen> {
               onTap: () => _applyQuery(''),
               child: Padding(
                 padding: EdgeInsets.all(6),
-                child: Icon(CupertinoIcons.clear_circled_solid,
-                    size: 18, color: AppColors.textTertiary),
+                child: Icon(
+                  CupertinoIcons.clear_circled_solid,
+                  size: 18,
+                  color: AppColors.textTertiary,
+                ),
               ),
             ),
         ],
@@ -276,20 +384,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Aprovecha tu despensa',
-                          style: AppText.headline.copyWith(fontSize: 16),
-                        ),
-                      ),
-                      if (_repository.count > 0)
-                        StatusPill(
-                          label: '${formatThousands(_repository.count)} alimentos',
-                          color: AppColors.primary,
-                        ),
-                    ],
+                  Text(
+                    'Aprovecha tu despensa',
+                    style: AppText.headline.copyWith(fontSize: 16),
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -301,15 +398,21 @@ class _NutritionScreenState extends State<NutritionScreen> {
               ),
             ),
             const SizedBox(width: 6),
-            Icon(CupertinoIcons.chevron_right,
-                size: 20, color: AppColors.primary),
+            Icon(
+              CupertinoIcons.chevron_right,
+              size: 20,
+              color: AppColors.primary,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildCalculatorCard() {
+  Widget _buildPlanCard(ProfileSettings profile) {
+    final target = _effectiveTarget(profile);
+    final saved = _target != null;
+
     return Pressable(
       onTap: _openCalculator,
       child: Container(
@@ -329,40 +432,168 @@ class _NutritionScreenState extends State<NutritionScreen> {
             ),
           ],
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(CupertinoIcons.flame, color: Colors.white, size: 24),
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    CupertinoIcons.flame,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        saved ? 'Tu plan guardado' : 'Calcula tus calorías',
+                        style: AppText.headline.copyWith(color: Colors.white),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        saved
+                            ? '${target.shortGoalLabel} · ${target.sourceLabel}'
+                            : 'Macros personalizados según tu peso, actividad y objetivo.',
+                        style: AppText.footnote.copyWith(
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  CupertinoIcons.chevron_right,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            if (saved) ...[
+              const SizedBox(height: 14),
+              Row(
                 children: [
-                  Text(
-                    'Calcula tus calorías',
-                    style: AppText.headline.copyWith(color: Colors.white),
+                  _PlanMetric(
+                    value: formatThousands(target.kcal),
+                    label: 'kcal',
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Macros personalizados según tu peso, actividad y objetivo.',
-                    style: AppText.footnote.copyWith(
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                  ),
+                  const SizedBox(width: 18),
+                  _PlanMetric(value: '${target.protein} g', label: 'proteína'),
+                  const SizedBox(width: 18),
+                  _PlanMetric(value: '${target.carbs} g', label: 'carbos'),
+                  const SizedBox(width: 18),
+                  _PlanMetric(value: '${target.fat} g', label: 'grasa'),
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(CupertinoIcons.chevron_right, color: Colors.white, size: 20),
+              const SizedBox(height: 10),
+              Text(
+                'Toca para editar o recalcular.',
+                style: AppText.caption.copyWith(
+                  color: Colors.white.withValues(alpha: 0.8),
+                ),
+              ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NutritionTabBar extends StatelessWidget {
+  const _NutritionTabBar({required this.selected, required this.onChanged});
+
+  final _NutritionTab selected;
+  final ValueChanged<_NutritionTab> onChanged;
+
+  static const _labels = {
+    _NutritionTab.foods: 'Alimentos',
+    _NutritionTab.benefits: 'Beneficios',
+    _NutritionTab.fridge: 'Heladera',
+    _NutritionTab.water: 'Agua',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Row(
+        children: [
+          for (final tab in _NutritionTab.values)
+            Expanded(
+              child: Pressable(
+                onTap: () => onChanged(tab),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 170),
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: tab == selected ? AppColors.surface : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                    boxShadow: tab == selected
+                        ? const [
+                            BoxShadow(
+                              color: Color(0x14000000),
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Text(
+                    _labels[tab]!,
+                    style: AppText.footnote.copyWith(
+                      color: tab == selected
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlanMetric extends StatelessWidget {
+  const _PlanMetric({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: AppText.headline.copyWith(color: Colors.white, fontSize: 16),
+          ),
+          Text(
+            label,
+            style: AppText.caption.copyWith(
+              color: Colors.white.withValues(alpha: 0.8),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -453,5 +684,13 @@ class _FoodListTile extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+T? _read<T>(BuildContext context) {
+  try {
+    return context.read<T>();
+  } on ProviderNotFoundException {
+    return null;
   }
 }

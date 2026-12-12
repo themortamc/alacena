@@ -17,6 +17,33 @@ void main() {
     expect(find.text('Nutrición'), findsWidgets);
     expect(find.text('Calcula tus calorías'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
+    expect(find.textContaining('alimentos individuales'), findsNothing);
+    expect(find.text('Beneficios'), findsOneWidget);
+  });
+
+  testWidgets('la pestaña de beneficios muestra el selector y sus alimentos',
+      (tester) async {
+    await tester.pumpWidget(_app(const NutritionScreen()));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Beneficios'));
+    await tester.pump();
+
+    expect(find.text('Elige qué quieres cuidar'), findsOneWidget);
+    expect(find.text('Corazón'), findsWidgets);
+    expect(find.text('Mejores fuentes'), findsOneWidget);
+  });
+
+  testWidgets('la pestaña de agua muestra la hidratación personalizada',
+      (tester) async {
+    await tester.pumpWidget(_app(const NutritionScreen()));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Agua'));
+    await tester.pump();
+
+    expect(find.text('Tu agua, calculada'), findsOneWidget);
+    expect(find.text('Calcular mi agua'), findsOneWidget);
   });
 
   testWidgets('buscar un alimento muestra resultados', (tester) async {

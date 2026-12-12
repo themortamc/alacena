@@ -13,8 +13,13 @@ import 'domain/calorie_calculator.dart';
 import 'utils/nutrition_format.dart';
 
 /// Formulario que estima calorías y macros diarios con Mifflin-St Jeor.
+///
+/// Cuando se abre como hoja modal, [closeOnSave] hace que se cierre al guardar
+/// el plan; la portada de Nutrición muestra el resumen guardado.
 class MacroCalculatorScreen extends StatefulWidget {
-  const MacroCalculatorScreen({super.key});
+  const MacroCalculatorScreen({super.key, this.closeOnSave = false});
+
+  final bool closeOnSave;
 
   @override
   State<MacroCalculatorScreen> createState() => _MacroCalculatorScreenState();
@@ -86,6 +91,10 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
       if (mounted) setState(() => _saved = true);
     } catch (_) {
       // Sin almacenamiento disponible: el plan sigue visible en esta visita.
+    }
+
+    if (widget.closeOnSave && mounted) {
+      Navigator.of(context).pop(true);
     }
   }
 
@@ -234,7 +243,7 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
           ],
           const SizedBox(height: 8),
           PillButton(
-            label: 'Calcular mis macros',
+            label: widget.closeOnSave ? 'Guardar mi plan' : 'Calcular mis macros',
             icon: CupertinoIcons.flame,
             expand: true,
             onPressed: _calculate,

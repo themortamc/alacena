@@ -149,3 +149,64 @@ Reglas:
 const String nutritionSafetyNote =
     'Estimación para adultos sanos. No sustituye la valoración de un '
     'profesional de la salud.';
+
+/// Prompt para ordenar alimentos dentro de un beneficio elegido por el usuario.
+/// La selección y el puntaje ya los hizo `BenefitCatalog`; la IA solo redacta
+/// la explicación, sin inventar nutrientes ni prometer curas.
+const String benefitFoodsPrompt = '''
+El usuario eligió el beneficio "{ BENEFIT_ID }" ({ BENEFIT_TITLE }).
+Nutrientes que lo definen: { NUTRIENTS }.
+
+Perfil:
+{ PROFILE_JSON }
+
+Alimentos ya filtrados y ordenados por la app:
+{ FOODS_JSON }
+
+Devuelve exactamente este JSON:
+{
+  "summary": "Una frase de máximo 20 palabras sobre el beneficio",
+  "foods": [
+    {"name": "Alimento de la lista", "why": "Por qué aporta a este beneficio, máximo 20 palabras"}
+  ]
+}
+
+Reglas:
+- Usa solo alimentos de FOODS_JSON y nutrientes reales de sus fichas.
+- No cambies el orden ni agregues alimentos.
+- Respeta la dieta y las exclusiones de PROFILE_JSON.
+- No prometas curas ni resultados médicos.
+''';
+
+/// Prompt para la foto de heladera. La app cruza lo detectado con USDA y lo
+/// colorea según las metas; la IA solo identifica alimentos y cantidades.
+const String fridgeDetectionPrompt = '''
+Analiza la foto de una heladera o alacena y lista los alimentos visibles.
+
+Perfil del usuario:
+{ PROFILE_JSON }
+
+Metas diarias:
+{ TARGET_JSON }
+
+Devuelve exactamente este JSON:
+{
+  "items": [
+    {
+      "name": "Alimento en español",
+      "quantity": 1,
+      "unit": "unidad",
+      "category": "verdura|fruta|carne|pescado|lacteo|grano|otro",
+      "confidence": 0.85
+    }
+  ],
+  "notes": ["..."]
+}
+
+Reglas:
+- Separa cada alimento visible; no agrupes varios en uno.
+- No inventes alimentos ni cantidades que no se vean.
+- Respeta la dieta y las exclusiones de PROFILE_JSON: no propongas
+  ingredientes excluidos.
+- No des consejos médicos ni metas calóricas; el semáforo lo calcula la app.
+''';
