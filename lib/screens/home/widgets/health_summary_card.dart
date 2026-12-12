@@ -10,37 +10,72 @@ import '../cubit/profile_cubit.dart';
 class HealthSummaryCard extends StatelessWidget {
   const HealthSummaryCard({super.key});
 
-  static const _months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  static const _months = [
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sep',
+    'oct',
+    'nov',
+    'dic',
+  ];
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<DayLogCubit, DayLogState>(
       builder: (context, state) {
         final consumed = state.consumed;
-        final target = context.select((ProfileCubit c) => c.state.settings.goals);
+        final target = context.select(
+          (ProfileCubit c) => c.state.settings.goals,
+        );
         final day = state.selectedDay;
-        return GlassCard(
+        return AppCard(
           padding: const EdgeInsets.all(18),
           child: Column(
             children: [
               Row(
                 children: [
-                  CalorieRing(consumed: consumed.kcal, target: target.kcal, size: 116),
+                  CalorieRing(
+                    consumed: consumed.kcal,
+                    target: target.kcal,
+                    size: 116,
+                  ),
                   const SizedBox(width: 18),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Text('BALANCE DEL DÍA', style: AppType.eyebrow),
+                        const SizedBox(height: 4),
                         Text(
-                          state.isToday ? 'Resumen de hoy' : 'Resumen del ${day.day} ${_months[day.month - 1]}',
-                          style: AppText.headline,
+                          state.isToday
+                              ? 'Resumen de hoy'
+                              : 'Resumen del ${day.day} ${_months[day.month - 1]}',
+                          style: AppType.section,
                         ),
                         const SizedBox(height: 10),
-                        _Row(label: 'Consumido', value: '${consumed.kcal} kcal', color: AppColors.calories),
+                        _Row(
+                          label: 'Consumido',
+                          value: '${consumed.kcal} kcal',
+                          color: AppColors.calories,
+                        ),
                         const SizedBox(height: 6),
-                        _Row(label: 'Meta', value: '${target.kcal} kcal', color: AppColors.textSecondary),
+                        _Row(
+                          label: 'Meta',
+                          value: '${target.kcal} kcal',
+                          color: AppColors.textSecondary,
+                        ),
                         const SizedBox(height: 6),
-                        _Row(label: 'Comidas', value: '${state.meals.length}', color: AppColors.textSecondary),
+                        _Row(
+                          label: 'Comidas',
+                          value: '${state.meals.length}',
+                          color: AppColors.textSecondary,
+                        ),
                       ],
                     ),
                   ),
@@ -49,11 +84,32 @@ class HealthSummaryCard extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Expanded(child: MacroTile(label: 'Proteína', grams: consumed.protein, target: target.protein, color: AppColors.protein)),
+                  Expanded(
+                    child: MacroTile(
+                      label: 'Proteína',
+                      grams: consumed.protein,
+                      target: target.protein,
+                      color: AppColors.protein,
+                    ),
+                  ),
                   const SizedBox(width: 8),
-                  Expanded(child: MacroTile(label: 'Carbos', grams: consumed.carbs, target: target.carbs, color: AppColors.carbs)),
+                  Expanded(
+                    child: MacroTile(
+                      label: 'Carbos',
+                      grams: consumed.carbs,
+                      target: target.carbs,
+                      color: AppColors.carbs,
+                    ),
+                  ),
                   const SizedBox(width: 8),
-                  Expanded(child: MacroTile(label: 'Grasas', grams: consumed.fat, target: target.fat, color: AppColors.fat)),
+                  Expanded(
+                    child: MacroTile(
+                      label: 'Grasas',
+                      grams: consumed.fat,
+                      target: target.fat,
+                      color: AppColors.fat,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -75,10 +131,24 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        Container(
+          width: 10,
+          height: 3,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
         const SizedBox(width: 8),
         Expanded(child: Text(label, style: AppText.footnote)),
-        Text(value, style: AppText.footnote.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+        Text(
+          value,
+          style: AppText.footnote.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w700,
+            fontFeatures: AppType.tabular,
+          ),
+        ),
       ],
     );
   }

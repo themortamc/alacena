@@ -45,7 +45,9 @@ class MealsSection extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SectionHeader(title: state.isToday ? 'Comidas de hoy' : 'Comidas del día'),
+            SectionRow(
+              title: state.isToday ? 'Comidas de hoy' : 'Comidas del día',
+            ),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 260),
               switchInCurve: Curves.easeOutCubic,
@@ -66,33 +68,41 @@ class _MealTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = meal.eatenAt;
-    final time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-    return GlassCard(
-      blur: false,
-      strong: true,
-      padding: const EdgeInsets.all(12),
+    final time =
+        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
       child: Row(
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
-              borderRadius: BorderRadius.circular(14),
+          SizedBox.square(
+            dimension: 44,
+            child: Center(
+              child: Text(
+                meal.emoji,
+                style: const TextStyle(fontSize: 34, height: 1),
+              ),
             ),
-            child: Text(meal.emoji, style: const TextStyle(fontSize: 26)),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(meal.name, style: AppText.headline.copyWith(fontSize: 15)),
+                Text(meal.name, style: AppType.label.copyWith(fontSize: 15.5)),
                 const SizedBox(height: 2),
-                Text('${meal.type.label} · $time', style: AppText.footnote.copyWith(fontSize: 12)),
+                Text(
+                  '${meal.type.label} · $time',
+                  style: AppText.footnote.copyWith(fontSize: 12.5),
+                ),
                 const SizedBox(height: 4),
-                Text(meal.macros.compactLabel, style: AppText.caption.copyWith(color: AppColors.textPrimary)),
+                Text(
+                  meal.macros.compactLabel,
+                  style: AppText.caption.copyWith(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontFeatures: AppType.tabular,
+                  ),
+                ),
               ],
             ),
           ),

@@ -4,6 +4,10 @@ import '../theme/app_theme.dart';
 import 'pressable.dart';
 
 /// Selector semanal (L M X J V S D) con el día elegido resaltado.
+///
+/// El día elegido usa la superficie invertida (`AppColors.inverse`) con su
+/// texto de contraste (`AppColors.onInverse`), así el número se lee igual de
+/// bien en modo claro (oscuro sobre claro) y en oscuro (café sobre crema).
 class WeekSelector extends StatelessWidget {
   const WeekSelector({
     super.key,
@@ -19,6 +23,15 @@ class WeekSelector extends StatelessWidget {
   final ValueChanged<DateTime> onSelected;
 
   static const _initials = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  static const _names = [
+    'lunes',
+    'martes',
+    'miércoles',
+    'jueves',
+    'viernes',
+    'sábado',
+    'domingo',
+  ];
 
   static bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -29,14 +42,21 @@ class WeekSelector extends StatelessWidget {
       children: [
         for (final day in days)
           Expanded(
-            child: Pressable(
-              onTap: () => onSelected(day),
-              child: _DayCell(
-                initial: _initials[day.weekday - 1],
-                number: day.day,
-                selected: _sameDay(day, selected),
-                isToday: _sameDay(day, today),
-                isFuture: day.isAfter(today),
+            child: Semantics(
+              button: true,
+              selected: _sameDay(day, selected),
+              label: '${_names[day.weekday - 1]} ${day.day}',
+              excludeSemantics: true,
+              child: Pressable(
+                onTap: () => onSelected(day),
+                pressedScale: 0.96,
+                child: _DayCell(
+                  initial: _initials[day.weekday - 1],
+                  number: day.day,
+                  selected: _sameDay(day, selected),
+                  isToday: _sameDay(day, today),
+                  isFuture: day.isAfter(today),
+                ),
               ),
             ),
           ),
@@ -62,29 +82,63 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected
-        ? Colors.white
+    final numberColor = selected
+        ? AppColors.onInverse
         : isFuture
-            ? AppColors.textTertiary
-            : AppColors.textPrimary;
+        ? AppColors.textTertiary
+        : AppColors.textPrimary;
+    final initialColor = selected
+        ? AppColors.onInverseMuted
+        : AppColors.textTertiary;
+    // Barra naranja bajo el día elegido (sin datos por día no marcamos otros).
+    final showBar = selected;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
-      margin: const EdgeInsets.symmetric(horizontal: 3),
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOut,
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.fromLTRB(0, 9, 0, 8),
       decoration: BoxDecoration(
-        color: selected ? AppColors.textPrimary : Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        color: selected ? AppColors.inverse : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isToday && !selected ? AppColors.primary : Colors.transparent,
-          width: 1.5,
+          color: isToday && !selected
+              ? AppColors.primary.withValues(alpha: 0.45)
+              : Colors.transparent,
         ),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(initial, style: AppText.caption.copyWith(color: selected ? Colors.white70 : AppColors.textSecondary)),
+          Text(
+            initial,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              height: 1.2,
+              color: initialColor,
+            ),
+          ),
           const SizedBox(height: 4),
-          Text('$number', style: AppText.headline.copyWith(color: fg, fontSize: 16)),
+          Text(
+            '$number',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+              height: 1.2,
+              color: numberColor,
+              fontFeatures: AppType.tabular,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Container(
+            width: 16,
+            height: 2,
+            decoration: BoxDecoration(
+              color: showBar ? AppColors.accent : Colors.transparent,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
         ],
       ),
     );

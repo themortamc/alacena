@@ -214,11 +214,7 @@ class _BenefitFoodCard extends StatelessWidget {
             width: 44,
             height: 44,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Text(food.category.emoji, style: const TextStyle(fontSize: 21)),
+            child: Text(food.category.emoji, style: const TextStyle(fontSize: 28)),
           ),
           const SizedBox(width: 11),
           Expanded(

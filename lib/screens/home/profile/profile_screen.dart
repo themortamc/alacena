@@ -308,11 +308,7 @@ class _Header extends StatelessWidget {
             width: 56,
             height: 56,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: const Text('🧑‍🍳', style: TextStyle(fontSize: 28)),
+            child: const Text('🧑‍🍳', style: TextStyle(fontSize: 36)),
           ),
           const SizedBox(width: 14),
           Expanded(

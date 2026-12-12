@@ -475,15 +475,12 @@ class _PlanToggle extends StatelessWidget {
                 padding: const EdgeInsets.all(kCardInnerPadding),
                 child: Row(
                   children: [
-                    Container(
+                    SizedBox(
                       width: 40,
                       height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(kCardInnerRadius),
-                      ),
                       child: Icon(
                         Icons.tune_rounded,
+                        size: 28,
                         color: AppColors.primary,
                       ),
                     ),
@@ -845,24 +842,12 @@ class _PhotoCard extends StatelessWidget {
                                   : Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        AnimatedContainer(
-                                          duration: duration,
+                                        SizedBox(
                                           width: 68,
                                           height: 68,
-                                          decoration: BoxDecoration(
-                                            color: accent.withValues(
-                                              alpha: 0.14,
-                                            ),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: accent.withValues(
-                                                alpha: 0.24,
-                                              ),
-                                            ),
-                                          ),
                                           child: Icon(
                                             Icons.add_a_photo_outlined,
-                                            size: 30,
+                                            size: 38,
                                             color: accent,
                                           ),
                                         ),

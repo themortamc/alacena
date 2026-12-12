@@ -19,7 +19,13 @@ class AppleScaffold extends StatelessWidget {
     this.onRefresh,
     this.bottomSpacing = 32,
     this.bottomBar,
+    this.eyebrow,
   });
+
+  /// Si se indica, la pantalla usa el encabezado editorial (eyebrow naranja
+  /// en mayúsculas + título display de 30 px) en lugar del título grande de
+  /// iOS. Lo usa Inicio.
+  final String? eyebrow;
 
   final String title;
   final List<Widget> slivers;
@@ -44,16 +50,29 @@ class AppleScaffold extends StatelessWidget {
             parent: BouncingScrollPhysics(),
           ),
           slivers: [
-            CupertinoSliverNavigationBar(
-              largeTitle: Text(title),
-              previousPageTitle: previousPageTitle,
-              trailing: trailing,
-              stretch: true,
-              backgroundColor: AppColors.background.withValues(alpha: 0.72),
-              border: Border(
-                bottom: BorderSide(color: AppColors.divider, width: 0.5),
+            if (eyebrow != null) ...[
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _StatusBarScrim(MediaQuery.paddingOf(context).top),
               ),
-            ),
+              SliverToBoxAdapter(
+                child: _EditorialHeader(
+                  eyebrow: eyebrow!,
+                  title: title,
+                  trailing: trailing,
+                ),
+              ),
+            ] else
+              CupertinoSliverNavigationBar(
+                largeTitle: Text(title),
+                previousPageTitle: previousPageTitle,
+                trailing: trailing,
+                stretch: true,
+                backgroundColor: AppColors.background.withValues(alpha: 0.72),
+                border: Border(
+                  bottom: BorderSide(color: AppColors.divider, width: 0.5),
+                ),
+              ),
             if (onRefresh != null)
               CupertinoSliverRefreshControl(onRefresh: onRefresh),
             ...slivers,
@@ -70,9 +89,80 @@ class AppleScaffold extends StatelessWidget {
   }
 }
 
+/// Encabezado editorial: "ALACENA" en naranja sobre el título de la pantalla.
+class _EditorialHeader extends StatelessWidget {
+  const _EditorialHeader({
+    required this.eyebrow,
+    required this.title,
+    this.trailing,
+  });
+
+  final String eyebrow;
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 16, 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(eyebrow.toUpperCase(), style: AppType.eyebrow),
+                const SizedBox(height: 4),
+                Semantics(
+                  header: true,
+                  child: Text(title, style: AppType.display),
+                ),
+              ],
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// Franja fija bajo la barra de estado para que el contenido no se mezcle
+/// con la hora y la batería al hacer scroll.
+class _StatusBarScrim extends SliverPersistentHeaderDelegate {
+  const _StatusBarScrim(this.height);
+
+  final double height;
+
+  @override
+  double get minExtent => height;
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return ColoredBox(
+      color: AppColors.background.withValues(alpha: overlapsContent ? 0.92 : 0),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_StatusBarScrim old) => old.height != height;
+}
+
 /// Botón de texto/ícono para la barra de navegación (estilo iOS).
 class NavBarAction extends StatelessWidget {
-  const NavBarAction({super.key, required this.icon, required this.onPressed, this.semanticLabel});
+  const NavBarAction({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.semanticLabel,
+  });
 
   final IconData icon;
   final VoidCallback onPressed;

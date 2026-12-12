@@ -24,7 +24,7 @@ void main() {
     await _pumpAlacena(tester);
 
     expect(find.text('Inicio'), findsWidgets);
-    expect(find.text('Tu despensa'), findsOneWidget);
+    expect(find.text('TU DESPENSA'), findsOneWidget);
     expect(find.text('¿Qué quieres cocinar?'), findsOneWidget);
   });
 
@@ -67,7 +67,7 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.text('Tu despensa'), findsNothing);
+    expect(find.text('TU DESPENSA'), findsNothing);
   });
 
   testWidgets('Las pestañas Nutrición y Tips ya no son "Próximamente"', (
@@ -104,7 +104,7 @@ void main() {
 
     await tester.tap(find.text('Cerrar sesión'));
     await tester.pumpAndSettle();
-    expect(find.text('Tu despensa'), findsNothing);
+    expect(find.text('TU DESPENSA'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

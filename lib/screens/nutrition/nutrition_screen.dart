@@ -373,11 +373,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
               width: 48,
               height: 48,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Text('🧺', style: TextStyle(fontSize: 24)),
+              child: const Text('🧺', style: TextStyle(fontSize: 32)),
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -437,17 +433,13 @@ class _NutritionScreenState extends State<NutritionScreen> {
           children: [
             Row(
               children: [
-                Container(
+                SizedBox(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(13),
-                  ),
                   child: const Icon(
                     CupertinoIcons.flame,
                     color: Colors.white,
-                    size: 22,
+                    size: 30,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -647,11 +639,7 @@ class _FoodListTile extends StatelessWidget {
             width: 46,
             height: 46,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Text(food.category.emoji, style: const TextStyle(fontSize: 22)),
+            child: Text(food.category.emoji, style: const TextStyle(fontSize: 30)),
           ),
           const SizedBox(width: 12),
           Expanded(

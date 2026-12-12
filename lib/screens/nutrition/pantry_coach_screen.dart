@@ -913,13 +913,9 @@ class _InsightCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(13),
-                ),
                 child: Text(
                   insight.food?.category.emoji ?? insight.item.category.emoji,
-                  style: const TextStyle(fontSize: 20),
+                  style: const TextStyle(fontSize: 27),
                 ),
               ),
               const SizedBox(width: 10),

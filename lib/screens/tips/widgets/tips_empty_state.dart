@@ -25,19 +25,13 @@ class TipsEmptyState extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             ExcludeSemantics(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: Icon(
-                    Icons.eco_outlined,
-                    size: 32,
-                    color: AppColors.primary,
-                  ),
+              child: SizedBox(
+                width: 64,
+                height: 64,
+                child: Icon(
+                  Icons.eco_outlined,
+                  size: 44,
+                  color: AppColors.primary,
                 ),
               ),
             ),

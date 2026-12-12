@@ -130,25 +130,15 @@ class TipTile extends StatelessWidget {
                     const SizedBox(width: 10),
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
+                      child: SizedBox.square(
+                        dimension: 32,
+                        child: Icon(
+                          category.icon,
+                          size: 24,
                           color: tip.done
-                              ? AppColors.surfaceMuted
-                              : AppColors.primary.withValues(alpha: 0.08),
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(10),
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(7),
-                          child: Icon(
-                            category.icon,
-                            size: 18,
-                            color: tip.done
-                                ? AppColors.textSecondary
-                                : AppColors.primary,
-                            semanticLabel: 'Categoría: ${category.label}',
-                          ),
+                              ? AppColors.textSecondary
+                              : AppColors.primary,
+                          semanticLabel: 'Categoría: ${category.label}',
                         ),
                       ),
                     ),

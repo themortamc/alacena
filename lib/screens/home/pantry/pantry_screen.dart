@@ -169,11 +169,7 @@ class _PantryTile extends StatelessWidget {
               width: 40,
               height: 40,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(PantryVisuals.emojiFor(item), style: const TextStyle(fontSize: 20)),
+              child: Text(PantryVisuals.emojiFor(item), style: const TextStyle(fontSize: 26)),
             ),
             const SizedBox(width: 12),
             Expanded(

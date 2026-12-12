@@ -112,14 +112,10 @@ class _TopNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
+        SizedBox(
           width: 38,
           height: 38,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(Icons.eco_rounded, color: Colors.white, size: 22),
+          child: Icon(Icons.eco_rounded, color: AppColors.primary, size: 30),
         ),
         const SizedBox(width: 10),
         Text(
@@ -440,10 +436,10 @@ class _HeroPhonePreview extends StatelessWidget {
             ),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: Color(0xFFDCFCE7),
-                  child: Icon(Icons.restaurant_rounded, color: AppColors.primary),
+                SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(Icons.restaurant_rounded, color: AppColors.primary, size: 28),
                 ),
                 SizedBox(width: 12),
                 Expanded(
@@ -638,14 +634,10 @@ class _StepCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
+          SizedBox(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: AppColors.primary),
+            child: Icon(icon, color: AppColors.primary, size: 30),
           ),
           const SizedBox(height: 14),
           Text(

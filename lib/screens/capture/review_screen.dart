@@ -502,16 +502,12 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          Container(
+          SizedBox(
             width: 64,
             height: 64,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
             child: Icon(
               Icons.search_off_rounded,
-              size: 30,
+              size: 40,
               color: AppColors.primary,
             ),
           ),

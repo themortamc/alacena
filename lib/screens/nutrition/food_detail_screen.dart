@@ -410,11 +410,7 @@ class _BenefitCard extends StatelessWidget {
             width: 38,
             height: 38,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(benefit.emoji, style: const TextStyle(fontSize: 19)),
+            child: Text(benefit.emoji, style: const TextStyle(fontSize: 25)),
           ),
           const SizedBox(width: 12),
           Expanded(
