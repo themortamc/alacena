@@ -7,7 +7,6 @@ import '../../../theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../cubit/pantry_cubit.dart';
 import '../cubit/shopping_list_cubit.dart';
-import '../widgets/pantry_visuals.dart';
 
 /// Lista de compras: marcar comprados y pasarlos a la despensa.
 class ShoppingListScreen extends StatelessWidget {
@@ -39,7 +38,7 @@ class ShoppingListScreen extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
                 sliver: SliverToBoxAdapter(
                   child: EmptyState(
-                    emoji: '🛒',
+                    icon: CupertinoIcons.cart,
                     title: 'Tu lista está vacía',
                     message: 'Busca un plato en Inicio y agrega lo que te falta.',
                   ),
@@ -49,7 +48,7 @@ class ShoppingListScreen extends StatelessWidget {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 sliver: SliverToBoxAdapter(
-                  child: _Group(title: '${entry.key.emoji} ${entry.key.label}', items: entry.value),
+                  child: _Group(title: entry.key.label, items: entry.value),
                 ),
               ),
             if (bought.isNotEmpty)
@@ -139,8 +138,6 @@ class _ShoppingTile extends StatelessWidget {
             children: [
               _CheckCircle(checked: item.bought),
               const SizedBox(width: 12),
-              Text(PantryVisuals.emojiForName(item.name), style: const TextStyle(fontSize: 18)),
-              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,7 +174,7 @@ class _CheckCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutBack,
+      curve: Curves.easeOut,
       width: 26,
       height: 26,
       decoration: BoxDecoration(
@@ -188,7 +185,7 @@ class _CheckCircle extends StatelessWidget {
       child: AnimatedScale(
         scale: checked ? 1 : 0,
         duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutBack,
+        curve: Curves.easeOut,
         child: const Icon(CupertinoIcons.checkmark_alt, size: 16, color: Colors.white),
       ),
     );

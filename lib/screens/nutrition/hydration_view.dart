@@ -2,9 +2,9 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../widgets/expandable.dart';
 import '../../../widgets/glass_card.dart';
 import '../../../widgets/pill_button.dart';
-import '../../../widgets/section_header.dart';
 import 'data/nutrition_profile_store.dart';
 import 'domain/hydration_calculator.dart';
 import 'utils/nutrition_format.dart';
@@ -116,8 +116,7 @@ class _HydrationViewState extends State<HydrationView> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Usamos 35 ml por kg de peso (30 ml desde los 65 años), más el agua '
-          'que pierdes al entrenar y un ajuste si hace calor.',
+          'Según tu peso, edad, ejercicio y clima.',
           style: AppText.footnote.copyWith(height: 1.35),
         ),
         const SizedBox(height: 14),
@@ -298,13 +297,12 @@ class _HydrationViewState extends State<HydrationView> {
   }
 
   Widget _buildMethod() {
-    return GlassCard(
-      blur: false,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+    return ExpandableTile(
+      title: '¿Cómo lo calculamos?',
+      icon: CupertinoIcons.info_circle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionHeader(title: 'Cómo lo calculamos'),
           Text(
             'Ingesta de referencia EFSA: 35 ml por kg al día en adultos de '
             '18–64 años y 30 ml/kg desde los 65. Sumamos unos 500 ml por hora '

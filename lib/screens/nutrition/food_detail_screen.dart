@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/nutrition.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/apple_scaffold.dart';
+import '../../widgets/expandable.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/quantity_stepper.dart';
@@ -58,10 +59,6 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-            sliver: SliverToBoxAdapter(child: _buildHeader()),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
             sliver: SliverToBoxAdapter(child: _buildPortionCard(plan)),
           ),
           SliverPadding(
@@ -69,12 +66,20 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
             sliver: SliverToBoxAdapter(child: const SectionHeader(title: 'Beneficios')),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-            sliver: SliverList.builder(
-              itemCount: _report.benefits.length,
-              itemBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _BenefitCard(benefit: _report.benefits[index]),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            sliver: SliverToBoxAdapter(
+              child: GlassCard(
+                blur: false,
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < _report.benefits.length; i++) ...[
+                      if (i > 0)
+                        Container(height: 1, color: AppColors.border.withValues(alpha: 0.6)),
+                      _BenefitCard(benefit: _report.benefits[i]),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -93,15 +98,6 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-            sliver: SliverToBoxAdapter(
-              child: Text(
-                'Por 100 g. El porcentaje es la referencia diaria para adultos.',
-                style: AppText.footnote,
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
             sliver: SliverToBoxAdapter(child: _buildNutrientTable()),
           ),
           if (_report.notes.isNotEmpty)
@@ -133,9 +129,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
             sliver: SliverToBoxAdapter(
               child: Text(
-                'Fuente: USDA FoodData Central · SR Legacy (2018-04). '
-                'Los valores son por 100 g y pueden variar según la variedad '
-                'y la preparación.',
+                'Fuente: USDA FoodData Central. Valores por 100 g; % de la '
+                'referencia diaria para adultos.',
                 style: AppText.caption.copyWith(color: AppColors.textTertiary, height: 1.4),
               ),
             ),
@@ -145,7 +140,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildPortionCard(Macros plan) {
     return GlassCard(
       strong: true,
       blur: false,
@@ -153,66 +148,29 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          StatusPill(label: food.category.label, color: AppColors.primary),
+          const SizedBox(height: 10),
           Row(
-            children: [
-              StatusPill(
-                label: food.category.label,
-                color: AppColors.primary,
-                icon: null,
-              ),
-              const SizedBox(width: 8),
-              StatusPill(
-                label: '100 g',
-                color: AppColors.textSecondary,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            '${food.kcal.round()}',
-            style: AppText.largeTitle.copyWith(fontSize: 44, height: 1),
-          ),
-          Text('kcal por 100 g', style: AppText.footnote),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _MacroBox(label: 'Proteína', value: food.protein, color: AppColors.protein),
-              const SizedBox(width: 8),
-              _MacroBox(label: 'Carbos', value: food.carbs, color: AppColors.carbs),
-              const SizedBox(width: 8),
-              _MacroBox(label: 'Grasas', value: food.fat, color: AppColors.fat),
-            ],
-          ),
-          if (food.nameEn.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(
-              food.nameEn,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.caption.copyWith(color: AppColors.textTertiary),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPortionCard(Macros plan) {
-    return GlassCard(
-      blur: false,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Tu porción', style: AppText.headline),
+                    TweenAnimationBuilder<int>(
+                      tween: IntTween(end: plan.kcal),
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeOut,
+                      builder: (_, v, _) => Text(
+                        '$v',
+                        style: AppType.bigNumber.copyWith(fontSize: 40),
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text('Ajusta los gramos y mira el impacto real.', style: AppText.footnote),
+                    Text(
+                      'kcal en ${_grams.round()} g',
+                      style: AppText.footnote,
+                    ),
                   ],
                 ),
               ),
@@ -223,26 +181,25 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          const SizedBox(height: 14),
+          Row(
             children: [
               for (final grams in _quickGrams)
-                _GramChip(
-                  label: '${grams.round()} g',
-                  selected: _grams == grams,
-                  onTap: () => _setGrams(grams),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: _GramChip(
+                      label: '${grams.round()} g',
+                      selected: _grams == grams,
+                      onTap: () => _setGrams(grams),
+                    ),
+                  ),
                 ),
             ],
           ),
           const SizedBox(height: 14),
-          Container(height: 1, color: AppColors.border),
-          const SizedBox(height: 14),
           Row(
             children: [
-              _MacroBox(label: 'Calorías', value: plan.kcal.toDouble(), color: AppColors.calories, unit: 'kcal'),
-              const SizedBox(width: 8),
               _MacroBox(label: 'Proteína', value: plan.protein.toDouble(), color: AppColors.protein),
               const SizedBox(width: 8),
               _MacroBox(label: 'Carbos', value: plan.carbs.toDouble(), color: AppColors.carbs),
@@ -287,13 +244,24 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
     return GlassCard(
       blur: false,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Column(
+      child: ShowMoreList(
+        initialCount: 6,
+        spacing: 0,
+        moreLabel: (n) => 'Ver los ${nutrients.length}',
         children: [
-          for (var i = 0; i < nutrients.length; i++) ...[
-            _NutrientRow(nutrient: nutrients[i]),
-            if (i != nutrients.length - 1)
-              Container(height: 1, color: AppColors.border.withValues(alpha: 0.6)),
-          ],
+          for (var i = 0; i < nutrients.length; i++)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: i == 0
+                    ? null
+                    : Border(
+                        top: BorderSide(
+                          color: AppColors.border.withValues(alpha: 0.6),
+                        ),
+                      ),
+              ),
+              child: _NutrientRow(nutrient: nutrients[i]),
+            ),
         ],
       ),
     );
@@ -305,13 +273,11 @@ class _MacroBox extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
-    this.unit = 'g',
   });
 
   final String label;
   final double value;
   final Color color;
-  final String unit;
 
   @override
   Widget build(BuildContext context) {
@@ -333,7 +299,7 @@ class _MacroBox extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              '${value.round()} $unit',
+              '${value.round()} g',
               style: AppText.headline.copyWith(fontSize: 14),
             ),
           ],
@@ -373,12 +339,12 @@ class _GramChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      pressedScale: 0.94,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.surfaceMuted,
+          color: selected ? AppColors.buttonPrimary : AppColors.surfaceMuted,
           borderRadius: BorderRadius.circular(AppRadii.pill),
         ),
         child: Text(
@@ -400,33 +366,13 @@ class _BenefitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
-      blur: false,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            child: Text(benefit.emoji, style: const TextStyle(fontSize: 25)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(benefit.title, style: AppText.headline.copyWith(fontSize: 15)),
-                const SizedBox(height: 3),
-                Text(
-                  benefit.description,
-                  style: AppText.footnote.copyWith(height: 1.4),
-                ),
-              ],
-            ),
-          ),
-        ],
+    return ExpandableTile(
+      card: false,
+      title: benefit.title,
+      icon: CupertinoIcons.checkmark_seal,
+      child: Text(
+        benefit.description,
+        style: AppText.footnote.copyWith(height: 1.4),
       ),
     );
   }
@@ -495,9 +441,13 @@ class _NutrientRow extends StatelessWidget {
                 child: Stack(
                   children: [
                     Positioned.fill(child: ColoredBox(color: color.withValues(alpha: 0.13))),
-                    FractionallySizedBox(
-                      widthFactor: (percent / 100).clamp(0.02, 1.0),
-                      child: ColoredBox(color: color),
+                    Positioned.fill(
+                      child: FractionallySizedBox(
+                        alignment: AlignmentDirectional.centerStart,
+                        widthFactor: (percent / 100).clamp(0.02, 1.0),
+                        heightFactor: 1,
+                        child: ColoredBox(color: color),
+                      ),
                     ),
                   ],
                 ),

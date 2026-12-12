@@ -1,13 +1,14 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 
-/// Entrada suave (aparece + sube unos píxeles). Úsalo con [delay] creciente
-/// para animaciones escalonadas de listas y tarjetas.
+/// Entrada suave (aparece + sube 12 px en 300 ms). Úsalo con [delay]
+/// creciente para animaciones escalonadas de listas y tarjetas. Si el sistema
+/// pide reducir movimiento, solo hace el fundido.
 class FadeSlideIn extends StatefulWidget {
   const FadeSlideIn({
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.offset = 18,
+    this.offset = 12,
   });
 
   final Widget child;
@@ -21,7 +22,7 @@ class FadeSlideIn extends StatefulWidget {
 class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 520),
+    duration: const Duration(milliseconds: 300),
   );
   late final Animation<double> _curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
 
@@ -45,14 +46,17 @@ class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final move = !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     return AnimatedBuilder(
       animation: _curve,
       builder: (context, child) => Opacity(
         opacity: _curve.value,
-        child: Transform.translate(
-          offset: Offset(0, widget.offset * (1 - _curve.value)),
-          child: child,
-        ),
+        child: move
+            ? Transform.translate(
+                offset: Offset(0, widget.offset * (1 - _curve.value)),
+                child: child,
+              )
+            : child,
       ),
       child: widget.child,
     );

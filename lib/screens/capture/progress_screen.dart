@@ -570,7 +570,7 @@ class _HeroCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${engineLabel.toUpperCase()} · CERO CHAT',
+                  engineLabel.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

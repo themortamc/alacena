@@ -6,6 +6,7 @@ import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/apple_scaffold.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/expandable.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/pill_button.dart';
 import '../../widgets/pressable.dart';
@@ -126,34 +127,14 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
         ),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Cocina con lo que ya tienes.',
-                    style: AppText.title.copyWith(fontSize: 24),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Ordenamos tu despensa por vencimiento y cruzamos cada '
-                    'alimento con tus macros, tu dieta y lo que te importa. '
-                    'Todo con la ficha nutricional real de la base USDA.',
-                    style: AppText.footnote.copyWith(height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             sliver: SliverToBoxAdapter(
               child: BlocBuilder<ProfileCubit, ProfileState>(
-                builder: (context, profileState) => BlocBuilder<PantryCubit, PantryState>(
-                  builder: (context, pantryState) =>
-                      _buildContent(profileState.settings, pantryState),
-                ),
+                builder: (context, profileState) =>
+                    BlocBuilder<PantryCubit, PantryState>(
+                      builder: (context, pantryState) =>
+                          _buildContent(profileState.settings, pantryState),
+                    ),
               ),
             ),
           ),
@@ -163,7 +144,8 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
   }
 
   Widget _buildContent(ProfileSettings profile, PantryState pantryState) {
-    final target = _planTarget ??
+    final target =
+        _planTarget ??
         NutritionTarget.fromGoals(
           kcal: profile.goals.kcal,
           protein: profile.goals.protein,
@@ -182,10 +164,7 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _TargetCard(
-          target: target,
-          onEdit: _openCalculator,
-        ),
+        _TargetCard(target: target, onEdit: _openCalculator),
         const SizedBox(height: 12),
         _buildPersonalizationCard(personalization),
         if (pantryState.status == PantryStatus.loading) ...[
@@ -242,24 +221,14 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Text('✨', style: TextStyle(fontSize: 18)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '¿Hay algo que quieras cuidar?',
-                  style: AppText.headline.copyWith(fontSize: 15),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
           Text(
-            'Escríbelo con tus palabras: "tengo el pelo seco", "quiero cuidar '
-            'mi piel", "me cuesta la digestión". Lo convertimos en nutrientes '
-            'concretos, sin diagnósticos.',
-            style: AppText.footnote.copyWith(height: 1.4),
+            '¿Algo que quieras cuidar?',
+            style: AppText.headline.copyWith(fontSize: 15),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Lo convertimos en nutrientes, sin diagnósticos.',
+            style: AppText.footnote,
           ),
           const SizedBox(height: 10),
           Container(
@@ -270,13 +239,13 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
             ),
             child: TextField(
               controller: _notesController,
-              minLines: 2,
-              maxLines: 4,
+              minLines: 1,
+              maxLines: 3,
               textInputAction: TextInputAction.done,
               onSubmitted: _applyNotes,
               style: AppText.body,
               decoration: InputDecoration(
-                hintText: 'Ej. tengo el pelo seco y quiero más hierro…',
+                hintText: 'Ej. tengo el pelo seco',
                 hintStyle: AppText.footnote,
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 10),
@@ -309,17 +278,20 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
               runSpacing: 6,
               children: [
                 for (final focus in analysis.focuses)
-                  StatusPill(
-                    label: '${focus.emoji} ${focus.label}',
-                    color: AppColors.primary,
-                  ),
+                  StatusPill(label: focus.label, color: AppColors.primary),
               ],
             ),
             const SizedBox(height: 6),
-            Text(analysis.summary, style: AppText.caption.copyWith(height: 1.4)),
+            Text(
+              analysis.summary,
+              style: AppText.caption.copyWith(height: 1.4),
+            ),
           ] else if (analysis.hasNotes) ...[
             const SizedBox(height: 8),
-            Text(analysis.summary, style: AppText.caption.copyWith(height: 1.4)),
+            Text(
+              analysis.summary,
+              style: AppText.caption.copyWith(height: 1.4),
+            ),
           ],
         ],
       ),
@@ -332,10 +304,9 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
 
   Widget _buildEmptyPantry() {
     return EmptyState(
-      emoji: '🧺',
+      icon: CupertinoIcons.cube_box,
       title: 'Tu despensa está vacía',
-      message: 'Escanea una foto de tu alacena o refrigerador y detectaremos '
-          'los alimentos. También puedes agregarlos del catálogo.',
+      message: 'Escanea tu alacena o elige del catálogo.',
       actions: [
         PillButton(
           label: 'Escanear despensa',
@@ -371,7 +342,7 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
         }
         return a.normalizedName.compareTo(b.normalizedName);
       });
-    final visible = ordered.take(10).toList();
+    final visible = ordered.take(5).toList();
     final today = _clock();
 
     return GlassCard(
@@ -380,32 +351,18 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeader(
-            title: 'Lo que tienes',
-            actionLabel: items.length > 10 ? '${items.length} alimentos' : null,
-          ),
-          Text(
-            'Ordenado por lo que vence primero. Aviso a los '
-            '${profile.expiryWarningDays} días o menos.',
-            style: AppText.caption,
-          ),
-          const SizedBox(height: 10),
+          SectionHeader(title: 'Lo que tienes'),
+          const SizedBox(height: 4),
           for (final item in visible) ...[
             _PantryRow(item: item, today: today),
-            if (item != visible.last) Divider(height: 14, color: AppColors.divider),
+            if (item != visible.last)
+              Divider(height: 14, color: AppColors.divider),
           ],
           if (items.length > visible.length) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
-              'Y ${items.length - visible.length} alimentos más en tu despensa.',
+              '+ ${items.length - visible.length} más en tu despensa',
               style: AppText.caption,
-            ),
-          ],
-          if (expiringNames.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Prioriza: ${expiringNames.take(3).join(', ')}.',
-              style: AppText.caption.copyWith(color: AppColors.low),
             ),
           ],
         ],
@@ -422,29 +379,24 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SectionHeader(title: 'Puedes comer esto'),
-        Text(
-          'Buen encaje con tus ${formatThousands(result.target.kcal)} kcal y '
-          'tus macros. Si algo vence pronto, aparece primero.',
-          style: AppText.caption.copyWith(height: 1.4),
-        ),
-        const SizedBox(height: 10),
         if (result.recommended.isEmpty)
           _InfoCard(
-            emoji: '🥣',
-            text: 'Todavía no hay alimentos que encajen del todo. Revisa los '
-                '"menos recomendados" o agrega una proteína o verdura.',
+            icon: CupertinoIcons.info_circle,
+            text: 'Aún nada encaja del todo. Agrega una proteína o verdura.',
           )
         else
-          for (final insight in result.recommended)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _InsightCard(
-                insight: insight,
-                onTap: insight.food == null
-                    ? null
-                    : () => _openFood(insight.food!),
-              ),
-            ),
+          ShowMoreList(
+            initialCount: 3,
+            children: [
+              for (final insight in result.recommended)
+                _InsightCard(
+                  insight: insight,
+                  onTap: insight.food == null
+                      ? null
+                      : () => _openFood(insight.food!),
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -455,28 +407,28 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
       children: [
         const SectionHeader(title: 'Menos recomendados, pero también buenos'),
         Text(
-          'No están prohibidos: aportan energía y nutrientes. Te explicamos '
-          'por qué conviene medir la porción o combinarlos mejor.',
+          'Mide la porción o combínalos mejor.',
           style: AppText.caption.copyWith(height: 1.4),
         ),
         const SizedBox(height: 10),
         if (result.lessRecommended.isEmpty)
           _InfoCard(
-            emoji: '⚖️',
-            text: 'Hoy no hay alimentos para moderar. Aprovecha los '
-                'recomendados y lo que está por vencer.',
+            icon: CupertinoIcons.checkmark_circle,
+            text: 'Hoy no hay nada que moderar.',
           )
         else
-          for (final insight in result.lessRecommended)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _InsightCard(
-                insight: insight,
-                onTap: insight.food == null
-                    ? null
-                    : () => _openFood(insight.food!),
-              ),
-            ),
+          ShowMoreList(
+            initialCount: 2,
+            children: [
+              for (final insight in result.lessRecommended)
+                _InsightCard(
+                  insight: insight,
+                  onTap: insight.food == null
+                      ? null
+                      : () => _openFood(insight.food!),
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -490,8 +442,11 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
         children: [
           Row(
             children: [
-              Icon(CupertinoIcons.exclamationmark_triangle,
-                  size: 17, color: AppColors.missing),
+              Icon(
+                CupertinoIcons.exclamationmark_triangle,
+                size: 17,
+                color: AppColors.missing,
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -503,8 +458,7 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Los filtramos por tu dieta o por los ingredientes que evitas. No '
-            'los recomendamos, pero te decimos exactamente por qué.',
+            'Por tu dieta o por ingredientes que evitas.',
             style: AppText.caption.copyWith(height: 1.4),
           ),
           const SizedBox(height: 8),
@@ -514,9 +468,6 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(insight.item.category.emoji,
-                      style: const TextStyle(fontSize: 16)),
-                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '${insight.displayName}: ${insight.filterReason ?? insight.reasons.join(' ')}',
@@ -533,7 +484,7 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
 
   Widget _buildExpired(PantryCoachResult result) {
     return _InfoCard(
-      emoji: '🗑️',
+      icon: CupertinoIcons.trash,
       title: 'Revisa lo vencido',
       text: result.expired.map((i) => i.displayName).join(', '),
       color: AppColors.missing,
@@ -542,9 +493,10 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
 
   Widget _buildNoData(PantryCoachResult result) {
     return _InfoCard(
-      emoji: '🔎',
+      icon: CupertinoIcons.question_circle,
       title: 'Sin ficha USDA',
-      text: 'No inventamos macros para: '
+      text:
+          'No inventamos macros para: '
           '${result.noData.map((i) => i.displayName).join(', ')}.',
     );
   }
@@ -554,53 +506,47 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SectionHeader(title: 'Ideas con lo que hay'),
-        Text(
-          'Platos simples que usan primero lo que está por vencer. Las '
-          'porciones se ajustan a tu plan.',
-          style: AppText.caption.copyWith(height: 1.4),
-        ),
-        const SizedBox(height: 10),
-        for (final idea in ideas)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: GlassCard(
-              blur: false,
-              padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(idea.emoji, style: const TextStyle(fontSize: 22)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          idea.name,
-                          style: AppText.headline.copyWith(fontSize: 15),
+        ShowMoreList(
+          initialCount: 2,
+          children: [
+            for (final idea in ideas)
+              GlassCard(
+                blur: false,
+                padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(idea.emoji, style: const TextStyle(fontSize: 22)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            idea.name,
+                            style: AppText.headline.copyWith(fontSize: 15),
+                          ),
                         ),
-                      ),
-                      Icon(CupertinoIcons.time,
-                          size: 14, color: AppColors.textTertiary),
-                      const SizedBox(width: 3),
-                      Text('${idea.minutes} min', style: AppText.caption),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(idea.why, style: AppText.footnote.copyWith(height: 1.35)),
-                  const SizedBox(height: 6),
-                  Text(
-                    idea.ingredients.join(' · '),
-                    style: AppText.caption,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Aprox. ${idea.approxMacros.compactLabel}',
-                    style: AppText.caption.copyWith(color: AppColors.primary),
-                  ),
-                ],
+                        Icon(
+                          CupertinoIcons.time,
+                          size: 14,
+                          color: AppColors.textTertiary,
+                        ),
+                        const SizedBox(width: 3),
+                        Text('${idea.minutes} min', style: AppText.caption),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(idea.ingredients.join(' · '), style: AppText.footnote),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Aprox. ${idea.approxMacros.compactLabel}',
+                      style: AppText.caption.copyWith(color: AppColors.primary),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
+          ],
+        ),
       ],
     );
   }
@@ -614,7 +560,11 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
         children: [
           Row(
             children: [
-              const Text('♻️', style: TextStyle(fontSize: 18)),
+              Icon(
+                CupertinoIcons.leaf_arrow_circlepath,
+                size: 18,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
@@ -625,23 +575,29 @@ class _PantryCoachScreenState extends State<PantryCoachScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          for (final tip in tips)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('•', style: AppText.body.copyWith(color: AppColors.primary)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      tip,
-                      style: AppText.footnote.copyWith(height: 1.35),
+          ShowMoreList(
+            initialCount: 2,
+            spacing: 6,
+            children: [
+              for (final tip in tips)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '•',
+                      style: AppText.body.copyWith(color: AppColors.primary),
                     ),
-                  ),
-                ],
-              ),
-            ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        tip,
+                        style: AppText.footnote.copyWith(height: 1.35),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -692,7 +648,10 @@ class _TargetCard extends StatelessWidget {
                 onTap: onEdit,
                 pressedScale: 0.94,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -700,7 +659,11 @@ class _TargetCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(CupertinoIcons.flame, size: 13, color: Colors.white),
+                      const Icon(
+                        CupertinoIcons.flame,
+                        size: 13,
+                        color: Colors.white,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         target.hasGoal ? 'Mi plan' : 'Calculadora',
@@ -734,11 +697,15 @@ class _TargetCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 3),
-          Text(
-            target.goalLabel,
-            style: AppText.footnote.copyWith(color: Colors.white.withValues(alpha: 0.9)),
-          ),
+          if (target.goalLabel != target.sourceLabel) ...[
+            const SizedBox(height: 3),
+            Text(
+              target.goalLabel,
+              style: AppText.footnote.copyWith(
+                color: Colors.white.withValues(alpha: 0.9),
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           Wrap(
             spacing: 6,
@@ -789,24 +756,22 @@ class _PantryRow extends StatelessWidget {
     final color = days == null
         ? AppColors.textTertiary
         : days <= 1
-            ? AppColors.missing
-            : days <= 3
-                ? AppColors.low
-                : AppColors.primary;
+        ? AppColors.missing
+        : days <= 3
+        ? AppColors.low
+        : AppColors.primary;
     final expiry = days == null
         ? null
         : days < 0
-            ? 'Vencido'
-            : days == 0
-                ? 'Vence hoy'
-                : days == 1
-                    ? 'Vence mañana'
-                    : 'Vence en $days días';
+        ? 'Vencido'
+        : days == 0
+        ? 'Vence hoy'
+        : days == 1
+        ? 'Vence mañana'
+        : 'Vence en $days días';
 
     return Row(
       children: [
-        Text(item.category.emoji, style: const TextStyle(fontSize: 18)),
-        const SizedBox(width: 9),
         Expanded(
           child: Text(
             item.displayName,
@@ -869,20 +834,20 @@ class _InsightCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   Color get _accent => switch (insight.tier) {
-        CoachTier.recommended => AppColors.primary,
-        CoachTier.lessRecommended => AppColors.low,
-        CoachTier.filtered => AppColors.missing,
-        CoachTier.expired => AppColors.missing,
-        CoachTier.noData => AppColors.textSecondary,
-      };
+    CoachTier.recommended => AppColors.primary,
+    CoachTier.lessRecommended => AppColors.low,
+    CoachTier.filtered => AppColors.missing,
+    CoachTier.expired => AppColors.missing,
+    CoachTier.noData => AppColors.textSecondary,
+  };
 
   String get _tierLabel => switch (insight.tier) {
-        CoachTier.recommended => 'Recomendado',
-        CoachTier.lessRecommended => 'Con medida',
-        CoachTier.filtered => 'Filtrado',
-        CoachTier.expired => 'Vencido',
-        CoachTier.noData => 'Sin datos',
-      };
+    CoachTier.recommended => 'Recomendado',
+    CoachTier.lessRecommended => 'Con medida',
+    CoachTier.filtered => 'Filtrado',
+    CoachTier.expired => 'Vencido',
+    CoachTier.noData => 'Sin datos',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -890,14 +855,14 @@ class _InsightCard extends StatelessWidget {
     final expiry = days == null
         ? null
         : days < 0
-            ? 'Vencido'
-            : days == 0
-                ? 'Vence hoy'
-                : days == 1
-                    ? 'Vence mañana'
-                    : days <= 3
-                        ? 'Vence en $days días'
-                        : null;
+        ? 'Vencido'
+        : days == 0
+        ? 'Vence hoy'
+        : days == 1
+        ? 'Vence mañana'
+        : days <= 3
+        ? 'Vence en $days días'
+        : null;
 
     return GlassCard(
       blur: false,
@@ -938,6 +903,17 @@ class _InsightCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               StatusPill(label: _tierLabel, color: _accent),
+              if (onTap != null) ...[
+                const SizedBox(width: 4),
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Icon(
+                    CupertinoIcons.chevron_right,
+                    size: 15,
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+              ],
             ],
           ),
           if (insight.servingGrams > 0 &&
@@ -970,7 +946,7 @@ class _InsightCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 9),
-          for (final reason in insight.reasons)
+          for (final reason in insight.reasons.take(1))
             Padding(
               padding: const EdgeInsets.only(bottom: 5),
               child: Row(
@@ -997,28 +973,16 @@ class _InsightCard extends StatelessWidget {
                 ],
               ),
             ),
-          if (insight.benefits != null && insight.benefits!.benefits.isNotEmpty) ...[
+          if (insight.benefits != null &&
+              insight.benefits!.benefits.isNotEmpty) ...[
             const SizedBox(height: 2),
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
-                for (final benefit in insight.benefits!.benefits.take(3))
-                  StatusPill(
-                    label: '${benefit.emoji} ${benefit.title}',
-                    color: AppColors.primary,
-                  ),
+                for (final benefit in insight.benefits!.benefits.take(2))
+                  StatusPill(label: benefit.title, color: AppColors.primary),
               ],
-            ),
-          ],
-          if (onTap != null) ...[
-            const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                'Ver ficha completa ›',
-                style: AppText.caption.copyWith(color: AppColors.primary),
-              ),
             ),
           ],
         ],
@@ -1029,13 +993,13 @@ class _InsightCard extends StatelessWidget {
 
 class _InfoCard extends StatelessWidget {
   const _InfoCard({
-    required this.emoji,
+    required this.icon,
     required this.text,
     this.title,
     this.color,
   });
 
-  final String emoji;
+  final IconData icon;
   final String text;
   final String? title;
   final Color? color;
@@ -1048,7 +1012,7 @@ class _InfoCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 20)),
+          Icon(icon, size: 20, color: color ?? AppColors.textSecondary),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -1064,10 +1028,7 @@ class _InfoCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                 ],
-                Text(
-                  text,
-                  style: AppText.footnote.copyWith(height: 1.35),
-                ),
+                Text(text, style: AppText.footnote.copyWith(height: 1.35)),
               ],
             ),
           ),

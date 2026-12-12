@@ -203,25 +203,19 @@ class _TipsBodyState extends State<_TipsBody> with WidgetsBindingObserver {
 
           final summary = tips.summary;
           return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 104),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 104),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Cero desperdicio',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                Text('ALACENA', style: AppType.eyebrow),
+                const SizedBox(height: 4),
+                Semantics(
+                  header: true,
+                  child: Text('Cero desperdicio', style: AppType.display),
                 ),
                 if (summary != null) ...[
                   const SizedBox(height: 4),
-                  Text(
-                    summary.headline,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                  ),
+                  Text(summary.headline, style: AppType.support),
                 ],
                 const SizedBox(height: 18),
                 PetHeroCard(

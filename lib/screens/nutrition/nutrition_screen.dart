@@ -141,6 +141,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
 
     return ResponsiveShell(
       child: AppleScaffold(
+        eyebrow: 'Alacena',
         title: 'Nutrición',
         trailing: NavBarAction(
           icon: CupertinoIcons.flame,
@@ -149,27 +150,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
         ),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Come con datos, no con dudas.',
-                    style: AppText.title.copyWith(fontSize: 24),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Busca un alimento, elige qué quieres cuidar o revisa tu '
-                    'heladera con tu perfil.',
-                    style: AppText.footnote.copyWith(height: 1.35),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             sliver: SliverToBoxAdapter(
               child: _NutritionTabBar(
                 selected: _tab,
@@ -182,30 +163,36 @@ class _NutritionScreenState extends State<NutritionScreen> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               sliver: SliverToBoxAdapter(child: _buildSearchField()),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              sliver: SliverToBoxAdapter(child: _buildPantryCoachCard()),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-              sliver: SliverToBoxAdapter(child: _buildPlanCard(profile)),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-              sliver: SliverToBoxAdapter(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final term in _suggestions)
-                      _SuggestionChip(
-                        label: term,
-                        onTap: () => _applyQuery(term),
+            if (query.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.only(top: 14),
+                sliver: SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 38,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      itemCount: _suggestions.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (_, i) => _SuggestionChip(
+                        label: _suggestions[i],
+                        onTap: () => _applyQuery(_suggestions[i]),
                       ),
-                  ],
+                    ),
+                  ),
                 ),
               ),
-            ),
+            if (query.isEmpty) ...[
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                sliver: SliverToBoxAdapter(child: _buildPlanCard(profile)),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                sliver: SliverToBoxAdapter(child: _buildPantryCoachCard()),
+              ),
+            ],
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
               sliver: SliverToBoxAdapter(
@@ -222,8 +209,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 sliver: SliverToBoxAdapter(
                   child: Text(
                     results.isEmpty
-                        ? 'Sin coincidencias para “$query”.'
-                        : 'Mostrando ${results.length} resultados para “$query”.',
+                        ? 'Sin coincidencias para “$query”'
+                        : '${results.length} resultados',
                     style: AppText.footnote,
                   ),
                 ),
@@ -233,10 +220,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 sliver: SliverToBoxAdapter(
                   child: EmptyState(
-                    emoji: '🔎',
+                    icon: CupertinoIcons.search,
                     title: 'No encontramos ese alimento',
-                    message: 'Prueba con una palabra más simple: pollo, arroz, '
-                        'fresa, atún o aceite de oliva.',
+                    message: 'Prueba con una palabra más simple, como “arroz”.',
                     actions: [
                       _SuggestionChip(
                         label: 'Ver destacados',
@@ -354,7 +340,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return Pressable(
       onTap: _openPantryCoach,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.card),
           gradient: LinearGradient(
@@ -369,13 +355,12 @@ class _NutritionScreenState extends State<NutritionScreen> {
         ),
         child: Row(
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              alignment: Alignment.center,
-              child: const Text('🧺', style: TextStyle(fontSize: 32)),
+            Icon(
+              CupertinoIcons.cube_box,
+              size: 26,
+              color: AppColors.primary,
             ),
-            const SizedBox(width: 13),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,8 +371,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'Qué comer primero según tus macros, tu dieta y lo que está '
-                    'por vencer. También puedes escanear tu alacena.',
+                    'Qué comer primero según lo que vence',
                     style: AppText.footnote.copyWith(height: 1.35),
                   ),
                 ],
@@ -412,7 +396,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return Pressable(
       onTap: _openCalculator,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.card),
           gradient: const LinearGradient(
@@ -433,16 +417,12 @@ class _NutritionScreenState extends State<NutritionScreen> {
           children: [
             Row(
               children: [
-                SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: const Icon(
-                    CupertinoIcons.flame,
-                    color: Colors.white,
-                    size: 30,
-                  ),
+                const Icon(
+                  CupertinoIcons.flame,
+                  color: Colors.white,
+                  size: 26,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,7 +435,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                       Text(
                         saved
                             ? '${target.shortGoalLabel} · ${target.sourceLabel}'
-                            : 'Macros personalizados según tu peso, actividad y objetivo.',
+                            : 'Según tu peso, actividad y objetivo',
                         style: AppText.footnote.copyWith(
                           color: Colors.white.withValues(alpha: 0.85),
                         ),
@@ -485,13 +465,6 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   const SizedBox(width: 18),
                   _PlanMetric(value: '${target.fat} g', label: 'grasa'),
                 ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Toca para editar o recalcular.',
-                style: AppText.caption.copyWith(
-                  color: Colors.white.withValues(alpha: 0.8),
-                ),
               ),
             ],
           ],

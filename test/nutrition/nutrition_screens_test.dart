@@ -52,8 +52,6 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'pollo');
     await tester.pump();
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -350));
-    await tester.pump();
 
     expect(find.textContaining('resultados'), findsOneWidget);
     expect(find.textContaining('Pollo'), findsWidgets);

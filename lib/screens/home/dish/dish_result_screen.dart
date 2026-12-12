@@ -11,7 +11,6 @@ import '../cubit/profile_cubit.dart';
 import '../cubit/shopping_list_cubit.dart';
 import '../data/dish_recipe_source.dart';
 import '../domain/diet_rules.dart';
-import '../widgets/pantry_visuals.dart';
 
 /// "Tengo / Poco / Me falta" para un plato buscado por texto o elegido.
 class DishResultScreen extends StatelessWidget {
@@ -75,7 +74,7 @@ class _DishResultView extends StatelessWidget {
                     DishSearchNotFound(:final query, :final suggestions) =>
                       _NotFound(query: query, suggestions: suggestions),
                     DishSearchFailure(:final query, :final message) => EmptyState(
-                        emoji: '⚠️',
+                        icon: CupertinoIcons.exclamationmark_triangle,
                         title: 'Algo salió mal',
                         message: message,
                         actions: [
@@ -297,7 +296,7 @@ class _Section extends StatelessWidget {
                 for (var i = 0; i < items.length; i++) ...[
                   if (i > 0)
                     Padding(
-                      padding: EdgeInsets.only(left: 60),
+                      padding: EdgeInsets.only(left: 44),
                       child: Divider(height: 0.5, thickness: 0.5, color: AppColors.border),
                     ),
                   _AvailabilityTile(item: items[i]),
@@ -336,8 +335,6 @@ class _AvailabilityTile extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 22),
           const SizedBox(width: 10),
-          Text(PantryVisuals.emojiForName(req.name), style: const TextStyle(fontSize: 20)),
-          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,15 +369,15 @@ class _NotFound extends StatelessWidget {
         ? suggestions
         : context.read<DishRecipeSource>().catalog.take(4).toList();
     return EmptyState(
-      emoji: '🤔',
+      icon: CupertinoIcons.search,
       title: 'No encontré “$query”',
       message: suggestions.isNotEmpty
           ? '¿Quisiste decir alguno de estos?'
-          : 'Aún no conozco ese plato. Prueba con alguno de estos:',
+          : 'Prueba con alguno de estos:',
       actions: [
         for (final d in options)
           PillButton(
-            label: '${d.emoji} ${d.name}',
+            label: d.name,
             primary: false,
             onPressed: () => context.read<DishSearchCubit>().showDish(
                   d,

@@ -382,13 +382,14 @@ class _CaptureScreenState extends State<CaptureScreen> {
             : widget.packaged
                 ? 'Ej.: galletitas de avena, voy a comer 4'
                 : 'Ej.: pollo a la plancha (150 g) con arroz y 1 cda de aceite',
+        // Sin foto, el motivo ya aparece junto a "Analizar con IA".
         helper: _imageBytes == null
-            ? 'Sin foto, escribe al menos una nota para analizar.'
+            ? null
             : isPantry
                 ? 'Opcional: ayuda a la IA a ser más precisa.'
                 : widget.packaged
-                    ? 'Opcional: si la etiqueta no se ve bien, di qué producto es y cuánto vas a comer.'
-                    : 'Opcional, pero mejora la estimación: ingredientes, porción, aceite o salsas.',
+                    ? 'Opcional: di qué producto es y cuánto vas a comer.'
+                    : 'Opcional: porción, aceite o salsas.',
       ),
     );
   }

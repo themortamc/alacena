@@ -23,107 +23,128 @@ class ChallengeCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.all(Radius.circular(20)),
+        borderRadius: const BorderRadius.all(Radius.circular(20)),
         border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              challenge.title,
-              style: TextStyle(
-                fontSize: 16,
-                height: 1.3,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            if (description.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                description,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.4,
-                  color: AppColors.textSecondary,
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        challenge.title,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      if (description.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.35,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                if (challenge.completed)
+                  _CompletedActions(onReset: onReset)
+                else
+                  _MarkButton(
+                    done: challenge.doneToday,
+                    onPressed: challenge.doneToday ? null : onMarkToday,
+                  ),
+              ],
+            ),
             const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    '${challenge.progress}/${challenge.target} días',
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.3,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
+            Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.all(Radius.circular(999)),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: progressValue),
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
+                      builder: (_, v, _) => LinearProgressIndicator(
+                        value: v,
+                        minHeight: 6,
+                        backgroundColor: AppColors.surfaceMuted,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.primary,
+                        ),
+                        // semanticsValue debe ser numérico: el texto va en el label.
+                        semanticsLabel:
+                            'Progreso de ${challenge.title}: ${challenge.progress} de ${challenge.target} días',
+                      ),
                     ),
                   ),
-                  if (challenge.streak > 0)
-                    _StreakBadge(streak: challenge.streak),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  '${challenge.progress}/${challenge.target} días',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                    fontFeatures: AppType.tabular,
+                  ),
+                ),
+                if (challenge.streak > 0) ...[
+                  const SizedBox(width: 8),
+                  _StreakBadge(streak: challenge.streak),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: const BorderRadius.all(Radius.circular(999)),
-              child: LinearProgressIndicator(
-                value: progressValue,
-                minHeight: 8,
-                backgroundColor: AppColors.surfaceMuted,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  AppColors.primary,
-                ),
-                // semanticsValue debe ser numérico: el texto va en el label.
-                semanticsLabel:
-                    'Progreso de ${challenge.title}: ${challenge.progress} de ${challenge.target} días',
-              ),
-            ),
-            const SizedBox(height: 14),
-            if (challenge.completed)
-              _CompletedActions(onReset: onReset)
-            else
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: challenge.doneToday ? null : onMarkToday,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: AppColors.surfaceMuted,
-                    disabledForegroundColor: AppColors.textSecondary,
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(14)),
-                    ),
-                  ),
-                  child: Text(
-                    challenge.doneToday ? 'Hecho hoy' : 'Marcar hoy',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Botón compacto "Marcar hoy" / "Hecho hoy".
+class _MarkButton extends StatelessWidget {
+  const _MarkButton({required this.done, required this.onPressed});
+
+  final bool done;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.icon(
+      onPressed: onPressed,
+      icon: Icon(done ? Icons.check : Icons.add, size: 16),
+      label: Text(
+        done ? 'Hecho hoy' : 'Marcar hoy',
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.buttonPrimary,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: AppColors.surfaceMuted,
+        disabledForegroundColor: AppColors.textSecondary,
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        shape: const StadiumBorder(),
       ),
     );
   }
@@ -151,7 +172,7 @@ class _StreakBadge extends StatelessWidget {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -163,7 +184,7 @@ class _StreakBadge extends StatelessWidget {
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  'Racha: $streak',
+                  '$streak',
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.25,
@@ -188,69 +209,41 @@ class _CompletedActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primaryText = _readableAccent(AppColors.primary);
-
-    return SizedBox(
-      width: double.infinity,
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 8,
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              borderRadius: const BorderRadius.all(Radius.circular(10)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.check_circle_outline,
-                    size: 18,
-                    color: primaryText,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      '¡Completado!',
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.25,
-                        fontWeight: FontWeight.w700,
-                        color: primaryText,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    final badge = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.check_circle, size: 18, color: AppColors.primary),
+        const SizedBox(width: 4),
+        Text(
+          '¡Completado!',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.dark ? AppColors.primary : primaryText,
           ),
-          if (onReset != null)
-            OutlinedButton(
-              onPressed: onReset,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textPrimary,
-                side: BorderSide(color: AppColors.border),
-                minimumSize: const Size(0, 48),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(14)),
-                ),
-              ),
-              child: const Text(
-                'Reiniciar',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-              ),
-            ),
-        ],
-      ),
+        ),
+      ],
+    );
+    if (onReset == null) return badge;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        badge,
+        TextButton(
+          onPressed: onReset,
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.textSecondary,
+            minimumSize: const Size(44, 32),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: const Text(
+            'Reiniciar',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
     );
   }
 }

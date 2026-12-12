@@ -44,8 +44,8 @@ class HydrationCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       done
-                          ? '¡Meta cumplida! 🎉'
-                          : '$glasses ${glasses == '1' ? 'vaso' : 'vasos'} de ${HydrationCubit.glassMl} ml',
+                          ? 'Meta cumplida'
+                          : '$glasses ${glasses == '1' ? 'vaso' : 'vasos'} · $ml de $goal ml',
                       style: AppText.footnote.copyWith(
                         fontSize: 12.5,
                         fontFeatures: AppType.tabular,
@@ -54,32 +54,21 @@ class HydrationCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Semantics(
-                label: 'Agua de hoy: $ml de $goal mililitros',
-                excludeSemantics: true,
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '$ml',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.4,
-                          color: AppColors.water,
-                        ),
-                      ),
-                      TextSpan(
-                        text: ' / $goal ml',
-                        style: AppText.footnote.copyWith(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  style: const TextStyle(fontFeatures: AppType.tabular),
-                ),
+              _RoundButton(
+                icon: CupertinoIcons.minus,
+                label: 'Quitar un vaso',
+                color: AppColors.water,
+                onPressed: ml == 0
+                    ? null
+                    : () => cubit.add(-HydrationCubit.glassMl),
+              ),
+              const SizedBox(width: 8),
+              _RoundButton(
+                icon: CupertinoIcons.plus,
+                label: 'Agregar un vaso de ${HydrationCubit.glassMl} ml',
+                color: AppColors.waterButton,
+                filled: true,
+                onPressed: () => cubit.add(HydrationCubit.glassMl),
               ),
             ],
           ),
@@ -107,31 +96,55 @@ class HydrationCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: PillButton(
-                  label: 'Vaso (${HydrationCubit.glassMl} ml)',
-                  icon: CupertinoIcons.plus,
-                  color: AppColors.waterButton,
-                  expand: true,
-                  onPressed: () => cubit.add(HydrationCubit.glassMl),
-                ),
-              ),
-              const SizedBox(width: 8),
-              PillButton(
-                label: 'Quitar',
-                icon: CupertinoIcons.minus,
-                primary: false,
-                color: AppColors.water,
-                onPressed: ml == 0
-                    ? null
-                    : () => cubit.add(-HydrationCubit.glassMl),
-              ),
-            ],
-          ),
         ],
+      ),
+    );
+  }
+}
+
+/// Botón redondo de 40 px para sumar o quitar un vaso.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onPressed,
+    this.filled = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback? onPressed;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onPressed,
+        child: AnimatedOpacity(
+          opacity: enabled ? 1 : 0.4,
+          duration: const Duration(milliseconds: 150),
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: filled ? color : color.withValues(alpha: 0.12),
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: filled ? CupertinoColors.white : color,
+            ),
+          ),
+        ),
       ),
     );
   }

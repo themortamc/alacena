@@ -25,7 +25,7 @@ class MealsSection extends StatelessWidget {
           final future = state.selectedDay.isAfter(state.today);
           content = EmptyState(
             key: const ValueKey('empty'),
-            emoji: future ? '🗓️' : '🍽️',
+            icon: future ? CupertinoIcons.calendar : CupertinoIcons.camera,
             title: future ? 'Aún no llega este día' : 'Sin comidas registradas',
             message: future
                 ? 'Aquí verás lo que comas ese día.'

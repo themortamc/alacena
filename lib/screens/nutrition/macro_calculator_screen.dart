@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
 import '../../widgets/apple_scaffold.dart';
+import '../../widgets/expandable.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/pill_button.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/responsive_shell.dart';
-import '../../widgets/section_header.dart';
 import 'data/nutrition_profile_store.dart';
 import 'domain/calorie_calculator.dart';
 import 'utils/nutrition_format.dart';
@@ -111,11 +111,8 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Tus números, tu plan.', style: AppText.title.copyWith(fontSize: 24)),
-                  const SizedBox(height: 6),
                   Text(
-                    'Estimamos tus calorías y macros con la fórmula Mifflin-St Jeor, '
-                    'la misma base que usan nutricionistas y calculadoras profesionales.',
+                    'Calorías y macros según tu cuerpo y tu objetivo.',
                     style: AppText.footnote.copyWith(height: 1.4),
                   ),
                 ],
@@ -140,9 +137,8 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
             sliver: SliverToBoxAdapter(
               child: Text(
-                'Estimación para adultos sanos. No sustituye la valoración de un '
-                'profesional de la salud; si tienes una condición médica, embarazo '
-                'o entrenas a alto nivel, consulta antes de cambiar tu alimentación.',
+                'Estimación para adultos sanos. No sustituye a un profesional '
+                'de la salud.',
                 style: AppText.caption.copyWith(color: AppColors.textTertiary, height: 1.4),
               ),
             ),
@@ -314,7 +310,6 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
           _MetricRow(label: 'Metabolismo basal', value: '${formatThousands(plan.bmr)} kcal'),
           _MetricRow(label: 'Gasto diario total', value: '${formatThousands(plan.tdee)} kcal'),
           _MetricRow(label: 'Ajuste por objetivo', value: adjustmentLabel),
-          _MetricRow(label: 'Objetivo antes de redondear', value: '${formatThousands(plan.targetKcal)} kcal'),
           if (_saved) ...[
             const SizedBox(height: 12),
             Row(
@@ -324,7 +319,7 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Plan guardado: tus recomendaciones de despensa ya lo usan.',
+                    'Plan guardado',
                     style: AppText.caption.copyWith(color: AppColors.primary),
                   ),
                 ),
@@ -337,14 +332,12 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
   }
 
   Widget _buildMethod() {
-    return GlassCard(
-      blur: false,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+    return ExpandableTile(
+      title: '¿Cómo lo calculamos?',
+      icon: CupertinoIcons.info_circle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionHeader(title: 'Cómo lo calculamos'),
-          const SizedBox(height: 2),
           Text(
             'Mifflin-St Jeor: 10 × peso + 6,25 × altura − 5 × edad + 5 (hombre) '
             'o −161 (mujer). Después multiplicamos por tu actividad (1,2–1,9) y '
@@ -461,10 +454,10 @@ class _GoalOption extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  String get _emoji => switch (goal) {
-        FitnessGoal.lose => '🔥',
-        FitnessGoal.maintain => '⚖️',
-        FitnessGoal.gain => '💪',
+  IconData get _icon => switch (goal) {
+        FitnessGoal.lose => CupertinoIcons.arrow_down_right,
+        FitnessGoal.maintain => CupertinoIcons.equal,
+        FitnessGoal.gain => CupertinoIcons.arrow_up_right,
       };
 
   @override
@@ -483,7 +476,11 @@ class _GoalOption extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Text(_emoji, style: const TextStyle(fontSize: 18)),
+            Icon(
+              _icon,
+              size: 18,
+              color: selected ? AppColors.primary : AppColors.textSecondary,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(

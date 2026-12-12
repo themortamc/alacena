@@ -22,13 +22,19 @@ class ProfileScreen extends StatelessWidget {
         final s = state.settings;
         final cubit = context.read<ProfileCubit>();
         return AppleScaffold(
+          eyebrow: 'Alacena',
           title: 'Perfil',
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               sliver: SliverList.list(
                 children: [
-                  FadeSlideIn(child: _Header(settings: s)),
+                  FadeSlideIn(
+                    child: _Header(
+                      settings: s,
+                      user: context.watch<AuthService>().currentUser,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   FadeSlideIn(
                     delay: const Duration(milliseconds: 70),
@@ -51,7 +57,6 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         _Row(
                           title: 'Cocino para',
-                          subtitle: 'Ajusta las cantidades de cada plato',
                           trailing: QuantityStepper(
                             label: s.householdSize == 1 ? '1 persona' : '${s.householdSize} personas',
                             onDecrement: () => cubit.setHouseholdSize(s.householdSize - 1),
@@ -72,17 +77,8 @@ class ProfileScreen extends StatelessWidget {
                           trailing: Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
                           onTap: () => _showExcludedSheet(context),
                         ),
-                      ],
-                    ),
-                  ),
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 210),
-                    child: _Section(
-                      title: 'Despensa',
-                      children: [
                         _Row(
                           title: 'Avisarme antes de vencer',
-                          subtitle: 'Resalta lo que debes usar primero',
                           trailing: QuantityStepper(
                             label: s.expiryWarningDays == 1 ? '1 día' : '${s.expiryWarningDays} días',
                             onDecrement: () => cubit.setExpiryWarningDays(s.expiryWarningDays - 1),
@@ -108,8 +104,8 @@ class ProfileScreen extends StatelessWidget {
                         _Row(
                           title: 'Recordatorios',
                           subtitle: HydrationReminders.supported
-                              ? 'Un aviso para tomar agua entre las 8:00 y las 22:00'
-                              : 'Disponibles en la app de celular',
+                              ? 'Entre las 8:00 y las 22:00'
+                              : 'Solo en la app de celular',
                           trailing: CupertinoSwitch(
                             value: s.hydrationReminders,
                             activeTrackColor: AppColors.primary,
@@ -169,28 +165,23 @@ class ProfileScreen extends StatelessWidget {
                       title: 'Cuenta',
                       children: [
                         _Row(
-                          title: context.watch<AuthService>().currentUser?.name ?? 'Cuenta',
-                          subtitle: 'Cerrar sesión',
-                          trailing: const Icon(CupertinoIcons.square_arrow_right, size: 20),
-                          onTap: () => context.read<AuthService>().logout(),
-                        ),
-                      ],
-                    ),
-                  ),
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 280),
-                    child: _Section(
-                      title: 'Demostración',
-                      children: [
-                        _Row(
                           title: 'Datos de ejemplo',
-                          subtitle: 'Despensa y comidas de prueba. Al apagarlo se quitan '
-                              'solo los insumos de ejemplo; lo que agregaste se queda.',
+                          subtitle: 'Lo que agregaste tú no se borra',
                           trailing: CupertinoSwitch(
                             value: s.demoData,
                             activeTrackColor: AppColors.primary,
                             onChanged: cubit.setDemoData,
                           ),
+                        ),
+                        _Row(
+                          title: 'Cerrar sesión',
+                          titleColor: AppColors.missing,
+                          trailing: Icon(
+                            CupertinoIcons.square_arrow_right,
+                            size: 20,
+                            color: AppColors.missing,
+                          ),
+                          onTap: () => _confirmLogout(context),
                         ),
                       ],
                     ),
@@ -255,7 +246,7 @@ Future<void> _showExcludedSheet(BuildContext context) {
             Padding(
               padding: EdgeInsets.fromLTRB(4, 4, 4, 16),
               child: Text(
-                'No te sugeriremos platos que los lleven y te avisaremos si un plato los contiene.',
+                'No te sugeriremos platos que los lleven.',
                 style: AppText.footnote,
               ),
             ),
@@ -275,7 +266,7 @@ Future<void> _showExcludedSheet(BuildContext context) {
                         border: Border.all(color: isOn(c.name) ? AppColors.missing : AppColors.border),
                       ),
                       child: Text(
-                        '${c.emoji} ${c.name}',
+                        c.name,
                         style: AppText.footnote.copyWith(
                           color: isOn(c.name) ? Colors.white : AppColors.textPrimary,
                           fontWeight: FontWeight.w600,
@@ -293,33 +284,57 @@ Future<void> _showExcludedSheet(BuildContext context) {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.settings});
+  const _Header({required this.settings, this.user});
 
   final ProfileSettings settings;
+  final UserSession? user;
 
   @override
   Widget build(BuildContext context) {
+    final guest = user == null || user!.isGuest;
+    final name = guest ? 'Invitado' : user!.name.trim();
+    final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
     return GlassCard(
       strong: true,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           Container(
-            width: 56,
-            height: 56,
+            width: 52,
+            height: 52,
             alignment: Alignment.center,
-            child: const Text('🧑‍🍳', style: TextStyle(fontSize: 36)),
+            decoration: BoxDecoration(
+              color: AppColors.inverse,
+              shape: BoxShape.circle,
+            ),
+            child: guest
+                ? Icon(
+                    CupertinoIcons.person_fill,
+                    size: 24,
+                    color: AppColors.onInverse,
+                  )
+                : Text(
+                    initial,
+                    style: AppText.title.copyWith(color: AppColors.onInverse),
+                  ),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Tu cocina', style: AppText.headline),
-                const SizedBox(height: 4),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.headline,
+                ),
+                const SizedBox(height: 2),
                 Text(
                   '${settings.householdSize == 1 ? '1 persona' : '${settings.householdSize} personas'} · '
-                  'Dieta ${settings.diet.label.toLowerCase()} · ${settings.goals.kcal} kcal/día',
+                  '${settings.diet.label} · ${settings.goals.kcal} kcal',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppText.footnote,
                 ),
               ],
@@ -329,6 +344,28 @@ class _Header extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> _confirmLogout(BuildContext context) async {
+  final ok = await showCupertinoDialog<bool>(
+    context: context,
+    builder: (ctx) => CupertinoAlertDialog(
+      title: const Text('¿Cerrar sesión?'),
+      content: const Text('Tu despensa se queda guardada en este dispositivo.'),
+      actions: [
+        CupertinoDialogAction(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancelar'),
+        ),
+        CupertinoDialogAction(
+          isDestructiveAction: true,
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Cerrar sesión'),
+        ),
+      ],
+    ),
+  );
+  if (ok == true && context.mounted) await context.read<AuthService>().logout();
 }
 
 class _Section extends StatelessWidget {
@@ -367,9 +404,16 @@ class _Section extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.title, this.subtitle, required this.trailing, this.onTap});
+  const _Row({
+    required this.title,
+    this.subtitle,
+    required this.trailing,
+    this.onTap,
+    this.titleColor,
+  });
 
   final String title;
+  final Color? titleColor;
   final String? subtitle;
   final Widget trailing;
   final VoidCallback? onTap;
@@ -384,7 +428,7 @@ class _Row extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppText.body),
+                Text(title, style: AppText.body.copyWith(color: titleColor)),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
                   Text(subtitle!, style: AppText.footnote.copyWith(fontSize: 12)),

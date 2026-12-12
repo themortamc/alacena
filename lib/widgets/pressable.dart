@@ -3,13 +3,16 @@ import 'package:material_ui/material_ui.dart';
 
 /// Envuelve cualquier widget con el "hundido" suave de iOS al presionar
 /// (escala + opacidad) y un toque háptico ligero.
+///
+/// La escala nunca baja de 0.96 y, si el sistema pide reducir movimiento,
+/// solo cambia la opacidad.
 class Pressable extends StatefulWidget {
   const Pressable({
     super.key,
     required this.child,
     this.onTap,
     this.onLongPress,
-    this.pressedScale = 0.97,
+    this.pressedScale = 0.96,
     this.haptic = true,
   });
 
@@ -33,6 +36,10 @@ class _PressableState extends State<Pressable> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null || widget.onLongPress != null;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final scale = reduceMotion || !_pressed
+        ? 1.0
+        : widget.pressedScale.clamp(0.96, 1.0);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: enabled ? (_) => _set(true) : null,
@@ -51,9 +58,9 @@ class _PressableState extends State<Pressable> {
               widget.onLongPress!();
             },
       child: AnimatedScale(
-        scale: _pressed ? widget.pressedScale : 1,
-        duration: Duration(milliseconds: _pressed ? 90 : 220),
-        curve: _pressed ? Curves.easeOut : Curves.easeOutBack,
+        scale: scale,
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
         child: AnimatedOpacity(
           opacity: _pressed ? 0.85 : 1,
           duration: const Duration(milliseconds: 120),

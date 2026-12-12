@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../models/models.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/expandable.dart';
 import '../../../widgets/glass_card.dart';
 import '../../../widgets/pressable.dart';
 import '../../../widgets/section_header.dart';
@@ -61,51 +62,32 @@ class _BenefitFoodsViewState extends State<BenefitFoodsView> {
           'Elige qué quieres cuidar',
           style: AppText.title.copyWith(fontSize: 20),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Verás los alimentos que más aportan los nutrientes de ese beneficio, '
-          'ordenados y ajustados a tu perfil.',
-          style: AppText.footnote.copyWith(height: 1.35),
-        ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final focus in BenefitCatalog.all)
-              _BenefitChip(
+        SizedBox(
+          height: 38,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            clipBehavior: Clip.none,
+            itemCount: BenefitCatalog.all.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final focus = BenefitCatalog.all[i];
+              return _BenefitChip(
                 focus: focus,
                 selected: focus.id == _selectedId,
                 onTap: () => setState(() => _selectedId = focus.id),
-              ),
-          ],
+              );
+            },
+          ),
         ),
-        const SizedBox(height: 16),
-        GlassCard(
-          blur: false,
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(selected.emoji, style: const TextStyle(fontSize: 24)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      selected.title,
-                      style: AppText.headline.copyWith(fontSize: 16),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      selected.summary,
-                      style: AppText.footnote.copyWith(height: 1.35),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+        const SizedBox(height: 12),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 150),
+          child: Text(
+            selected.summary,
+            key: ValueKey(selected.id),
+            style: AppText.footnote.copyWith(height: 1.35),
           ),
         ),
         const SizedBox(height: 8),
@@ -116,24 +98,26 @@ class _BenefitFoodsViewState extends State<BenefitFoodsView> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Text(
-              'No encontramos alimentos que cumplan tu dieta y exclusiones para '
-              'este beneficio. Prueba otro beneficio o revisa tu perfil.',
+              'Nada encaja con tu dieta para este beneficio. Prueba otro.',
               style: AppText.footnote.copyWith(height: 1.4),
             ),
           )
         else
-          for (final match in matches)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _BenefitFoodCard(
-                match: match,
-                onTap: () => Navigator.of(context).push(
-                  CupertinoPageRoute<void>(
-                    builder: (_) => FoodDetailScreen(food: match.food),
+          ShowMoreList(
+            key: ValueKey(selected.id),
+            initialCount: 5,
+            children: [
+              for (final match in matches)
+                _BenefitFoodCard(
+                  match: match,
+                  onTap: () => Navigator.of(context).push(
+                    CupertinoPageRoute<void>(
+                      builder: (_) => FoodDetailScreen(food: match.food),
+                    ),
                   ),
                 ),
-              ),
-            ),
+            ],
+          ),
       ],
     );
   }
@@ -154,40 +138,23 @@ class _BenefitChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      pressedScale: 0.95,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.primary.withValues(alpha: 0.14)
-              : AppColors.surface,
+          color: selected ? AppColors.inverse : AppColors.surface,
           borderRadius: BorderRadius.circular(AppRadii.pill),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected ? AppColors.inverse : AppColors.border,
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(focus.emoji, style: const TextStyle(fontSize: 15)),
-            const SizedBox(width: 6),
-            Text(
-              focus.title,
-              style: AppText.footnote.copyWith(
-                color: selected ? AppColors.primary : AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(width: 5),
-            Icon(
-              selected
-                  ? CupertinoIcons.check_mark_circled_solid
-                  : CupertinoIcons.circle,
-              size: 14,
-              color: selected ? AppColors.primary : AppColors.textTertiary,
-            ),
-          ],
+        child: Text(
+          focus.title,
+          style: AppText.footnote.copyWith(
+            color: selected ? AppColors.onInverse : AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -239,7 +206,7 @@ class _BenefitFoodCard extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 5,
                     children: [
-                      for (final highlight in match.highlights)
+                      for (final highlight in match.highlights.take(1))
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 7,

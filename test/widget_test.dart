@@ -104,6 +104,9 @@ void main() {
 
     await tester.tap(find.text('Cerrar sesión'));
     await tester.pumpAndSettle();
+    // Confirmación antes de salir.
+    await tester.tap(find.text('Cerrar sesión').last);
+    await tester.pumpAndSettle();
     expect(find.text('TU DESPENSA'), findsNothing);
     expect(tester.takeException(), isNull);
   });

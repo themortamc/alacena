@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../models/models.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/expandable.dart';
 import '../../../widgets/glass_card.dart';
 import '../../../widgets/pill_button.dart';
 import '../../../widgets/section_header.dart';
@@ -51,10 +52,7 @@ class FridgeView extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Escanea la heladera: la IA detecta cada alimento, lo agrega a tu '
-              'despensa y aquí ves su información por 100 g. El color compara '
-              'con tu meta de ${target.kcal} kcal (${target.sourceLabel.toLowerCase()}) '
-              'y con tu dieta.',
+              'Cada alimento comparado con tu meta de ${target.kcal} kcal y tu dieta.',
               style: AppText.footnote.copyWith(height: 1.35),
             ),
             const SizedBox(height: 14),
@@ -75,21 +73,18 @@ class FridgeView extends StatelessWidget {
                 blur: false,
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
                 child: Text(
-                  'Todavía no hay alimentos en tu heladera. Toca «Escanear '
-                  'heladera» y revisa lo que detecta la cámara.',
+                  'Escanea tu heladera para ver cada alimento aquí.',
                   style: AppText.footnote.copyWith(height: 1.4),
                 ),
               )
             else
-              for (final item in current)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _FridgeRow(
-                    item: item,
-                    profile: profile,
-                    target: target,
-                  ),
-                ),
+              ShowMoreList(
+                initialCount: 6,
+                children: [
+                  for (final item in current)
+                    _FridgeRow(item: item, profile: profile, target: target),
+                ],
+              ),
           ],
         );
       },
@@ -154,13 +149,19 @@ class _FridgeRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            child: Text(
-              food?.category.emoji ?? '❓',
-              style: const TextStyle(fontSize: 26),
+          SizedBox.square(
+            dimension: 40,
+            child: Center(
+              child: food == null
+                  ? Icon(
+                      CupertinoIcons.question_circle,
+                      size: 24,
+                      color: AppColors.textTertiary,
+                    )
+                  : Text(
+                      food.category.emoji,
+                      style: const TextStyle(fontSize: 26),
+                    ),
             ),
           ),
           const SizedBox(width: 10),
