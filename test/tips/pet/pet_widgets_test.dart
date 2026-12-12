@@ -54,6 +54,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.build(),
+        // Brote se anima sin fin en el armario; sin animaciones del sistema
+        // se queda quieto y pumpAndSettle puede terminar.
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
         home: Scaffold(
           body: Builder(
             builder: (context) => Center(

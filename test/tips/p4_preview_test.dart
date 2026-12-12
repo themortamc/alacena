@@ -126,7 +126,10 @@ Future<void> _capture(
 }
 
 void main() {
-  testWidgets('P4 preview light', (tester) async {
+  // Herramienta local de capturas (no comprueba nada): guarda PNG en una
+  // carpeta de la PC de quien la escribió y se traba fuera de runAsync.
+  // Se deja omitida; quítale el skip para generar las imágenes a mano.
+  testWidgets('P4 preview light', skip: true, (tester) async {
     tester.view.physicalSize = const Size(1900, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -138,7 +141,7 @@ void main() {
     );
   });
 
-  testWidgets('P4 preview dark', (tester) async {
+  testWidgets('P4 preview dark', skip: true, (tester) async {
     tester.view.physicalSize = const Size(1900, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);

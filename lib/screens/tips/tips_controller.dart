@@ -9,10 +9,9 @@ class TipsController extends ChangeNotifier {
   TipsController({
     TipsStore? store,
     DateTime Function()? clock,
-    void Function(CareEvent)? onCare,
+    this._onCare,
   })  : _store = store ?? const TipsStore(),
-        _clock = clock ?? DateTime.now,
-        _onCare = onCare;
+        _clock = clock ?? DateTime.now;
 
   final TipsStore _store;
   final DateTime Function() _clock;

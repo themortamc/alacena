@@ -1,4 +1,4 @@
-/// Modelos de dominio de la mascota Brote. Este archivo no depende de Flutter.
+// Modelos de dominio de la mascota Brote. Este archivo no depende de Flutter.
 
 enum PetMood { marchito, decaido, normal, feliz, radiante }
 

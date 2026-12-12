@@ -25,7 +25,10 @@ void main() {
     expect(find.text('Retos'), findsOneWidget);
     expect(find.text('3 días sin tirar comida'), findsOneWidget);
 
-    await tester.tap(find.text('Ver ejemplo'));
+    final example = find.text('Ver ejemplo');
+    await tester.ensureVisible(example);
+    await tester.pumpAndSettle();
+    await tester.tap(example);
     await tester.pumpAndSettle();
     expect(find.text('Tips para hoy'), findsOneWidget);
   });
@@ -55,13 +58,14 @@ void main() {
       home: const TipsScreen(animatePet: false),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('50/100'), findsOneWidget);
+    // La tarjeta muestra "<ánimo> · <vitalidad>", p. ej. "Normal · 50".
+    expect(find.textContaining('· 50'), findsOneWidget);
 
     final mark = find.text('Marcar hoy').first;
     await tester.ensureVisible(mark);
     await tester.tap(mark);
     await tester.pumpAndSettle();
-    expect(find.text('60/100'), findsOneWidget);
+    expect(find.textContaining('· 60'), findsOneWidget);
   });
 
   for (final size in [const Size(360, 800), const Size(1280, 800)]) {

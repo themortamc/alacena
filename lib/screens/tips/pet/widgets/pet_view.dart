@@ -50,14 +50,19 @@ class _PetViewState extends State<PetView> with TickerProviderStateMixin {
   AnimationController? _controller;
   double _lastValue = 0;
   bool _reduceMotion = false;
+  bool _hidden = false;
 
   int get _vitality => math.max(0, math.min(100, widget.vitality)).toInt();
-  bool get _shouldRun => widget.animate && !_reduceMotion;
+  bool get _shouldRun => widget.animate && !_reduceMotion && !_hidden;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    // Las pestañas de la app viven en un IndexedStack: Tips se construye
+    // aunque no se vea. Si está oculta, Brote se queda quieto para no gastar
+    // batería ni dejar la app "animando" en segundo plano.
+    _hidden = !Visibility.of(context);
     _syncController();
   }
 
