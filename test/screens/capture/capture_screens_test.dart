@@ -5,6 +5,7 @@ import 'package:alacena/screens/capture/capture.dart';
 import 'package:alacena/services/services.dart';
 import 'package:alacena/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -191,5 +192,112 @@ void main() {
 
     expect(delivered, isNotNull);
     expect(delivered!.mode, ScanMode.pantry);
+  });
+
+  testWidgets('chip rápido rellena la nota y activa Analizar con IA',
+      (tester) async {
+    _phoneSize(tester);
+    await tester.pumpWidget(
+      _wrap(_demoAi(), CaptureScreen(onResult: (_) {})),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_analyzeEnabled(tester), isFalse);
+    await tester.tap(find.text('Arroz, huevos y espinaca'));
+    await tester.pumpAndSettle();
+
+    expect(_analyzeEnabled(tester), isTrue);
+  });
+
+  testWidgets('tocar el recuadro vacío de foto abre la cámara y muestra Foto lista',
+      (tester) async {
+    _phoneSize(tester);
+    ImageSource? requestedSource;
+    await tester.pumpWidget(
+      _wrap(
+        _demoAi(),
+        CaptureScreen(
+          onResult: (_) {},
+          pickImage: (source) async {
+            requestedSource = source;
+            return _pngPixel;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Toca para agregar una foto'));
+    await tester.pumpAndSettle();
+
+    expect(requestedSource, ImageSource.camera);
+    expect(find.text('Foto lista'), findsOneWidget);
+    expect(_analyzeEnabled(tester), isTrue);
+  });
+
+  testWidgets('botón Cámara abre cámara y botón Galería abre galería',
+      (tester) async {
+    _phoneSize(tester);
+    final sources = <ImageSource>[];
+    await tester.pumpWidget(
+      _wrap(
+        _demoAi(),
+        CaptureScreen(
+          onResult: (_) {},
+          pickImage: (source) async {
+            sources.add(source);
+            return _pngPixel;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cámara'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Galería'));
+    await tester.pumpAndSettle();
+
+    expect(sources, [ImageSource.camera, ImageSource.gallery]);
+  });
+
+  testWidgets('CaptureScreen y ReviewScreen se renderizan limpios en modo oscuro',
+      (tester) async {
+    _phoneSize(tester);
+    AppColors.dark = true;
+    addTearDown(() => AppColors.dark = false);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AiOrchestratorService>.value(
+        value: _demoAi(),
+        child: MaterialApp(
+          theme: AppTheme.build(),
+          home: CaptureScreen(
+            onResult: (_) {},
+            pickImage: (_) async => _pngPixel,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Galería'));
+    await tester.pumpAndSettle();
+    expect(find.text('Foto lista'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: ReviewScreen(
+          imageBytes: _pngPixel,
+          items: const [
+            DetectedIngredient(name: 'Espinaca', quantity: '1 manojo', expiresInDays: 2),
+          ],
+          onConfirm: (_) async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 ingrediente ·'), findsOneWidget);
   });
 }

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +17,7 @@ typedef ImageBytesPicker = Future<Uint8List?> Function(ImageSource source);
 Future<Uint8List?> _defaultPicker(ImageSource source) async {
   final file = await ImagePicker().pickImage(
     source: source,
+    preferredCameraDevice: CameraDevice.rear,
     maxWidth: 1600,
     imageQuality: 85,
   );
@@ -62,7 +65,7 @@ class CaptureScreen extends StatefulWidget {
   /// por ejemplo en la hoja de cámara de Inicio).
   final bool lockMode;
 
-  /// Texto bajo el selector; si es `null` se usa el del modo.
+  /// Pista breve dentro del recuadro de foto; si es `null` se usa la del modo.
   final String? intro;
 
   /// Valores iniciales tomados del Perfil (si existe).
@@ -109,6 +112,24 @@ class _CaptureScreenState extends State<CaptureScreen> {
     super.initState();
     _notesController.addListener(_refresh);
     _budgetController.addListener(_refresh);
+    if (widget.pickImage == null &&
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android) {
+      _recoverLostAndroidImage();
+    }
+  }
+
+  /// En Android con poca memoria, el sistema puede cerrar la actividad mientras
+  /// el usuario toma la foto con la cámara nativa; `retrieveLostData` la recupera.
+  Future<void> _recoverLostAndroidImage() async {
+    try {
+      final response = await ImagePicker().retrieveLostData();
+      if (response.isEmpty || response.file == null || !mounted) return;
+      final bytes = await response.file!.readAsBytes();
+      if (mounted) setState(() => _imageBytes = bytes);
+    } catch (_) {
+      // Si el dispositivo no soporta recuperación, el usuario puede reintentar.
+    }
   }
 
   @override
@@ -209,6 +230,13 @@ class _CaptureScreenState extends State<CaptureScreen> {
   Widget build(BuildContext context) {
     final isPantry = _mode == ScanMode.pantry;
     final textTheme = Theme.of(context).textTheme;
+    final accent = _ModeSwitch.colorOf(_mode);
+    final photoHint = widget.intro ??
+        (isPantry
+            ? 'Enfoca tu alacena o refrigerador'
+            : widget.packaged
+                ? 'Apunta a la tabla nutricional del envoltorio'
+                : 'Enfoca tu plato desde arriba con buena luz');
 
     return GlassPage(
       title: widget.title,
@@ -227,28 +255,43 @@ class _CaptureScreenState extends State<CaptureScreen> {
               ),
               const SizedBox(height: 12),
             ],
-            Text(
-              widget.intro ??
-                  (isPantry
-                      ? 'Foto de tu alacena o heladera: armamos tu plan semanal sin desperdicio.'
-                      : 'Foto de tu plato: calculamos calorías y macros al instante.'),
-              style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
+            StaggeredEntrance(
+              index: 0,
+              child: _PhotoCard(
+                imageBytes: _imageBytes,
+                busy: _picking,
+                onCamera: () => _pick(ImageSource.camera),
+                onGallery: () => _pick(ImageSource.gallery),
+                onRemove: () => setState(() => _imageBytes = null),
+                accent: accent,
+                hint: photoHint,
               ),
             ),
-            const SizedBox(height: 16),
-            _PhotoCard(
-              imageBytes: _imageBytes,
-              busy: _picking,
-              onCamera: () => _pick(ImageSource.camera),
-              onGallery: () => _pick(ImageSource.gallery),
-              onRemove: () => setState(() => _imageBytes = null),
-              accent: _ModeSwitch.colorOf(_mode),
+            const SizedBox(height: 12),
+            StaggeredEntrance(
+              index: 1,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _notesField(isPantry),
+                  if (_notesController.text.trim().isEmpty) ...[
+                    const SizedBox(height: 8),
+                    _QuickNoteChips(
+                      suggestions: _quickSuggestions(isPantry),
+                      accent: accent,
+                      onSelected: (value) {
+                        _notesController.text = value;
+                        _notesController.selection = TextSelection.collapsed(
+                          offset: value.length,
+                        );
+                      },
+                    ),
+                  ],
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            _notesField(isPantry),
             if (isPantry) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               _PlanToggle(
                 open: _planOpen,
                 summary: _planSummary,
@@ -264,7 +307,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 child: !_planOpen
                     ? const SizedBox(width: double.infinity)
                     : Padding(
-                        padding: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.only(top: 10),
                         child: _PantryFormCard(
                           people: _people,
                           onPeopleChanged: (v) => setState(() => _people = v),
@@ -290,6 +333,26 @@ class _CaptureScreenState extends State<CaptureScreen> {
         ),
       ),
     );
+  }
+
+  List<String> _quickSuggestions(bool isPantry) {
+    if (isPantry) {
+      return const [
+        'Arroz, huevos y espinaca',
+        'Pollo, tomate y cebolla',
+        'Leche, avena y plátano',
+      ];
+    }
+    if (widget.packaged) {
+      return const [
+        'Galletas de avena · 4 piezas',
+        'Yogur griego · 1 envase',
+      ];
+    }
+    return const [
+      'Pollo a la plancha con arroz',
+      'Ensalada con aguacate y huevo',
+    ];
   }
 
   /// Resumen de "Ajustar mi plan" para verlo sin abrir la sección.
@@ -390,77 +453,149 @@ class _PlanToggle extends StatelessWidget {
       button: true,
       expanded: open,
       child: PressScale(
-        child: Material(
-          color: AppColors.glassFillStrong,
-          shape: RoundedRectangleBorder(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(kCardRadius),
-            side: BorderSide(
-              color: hasError ? errorColor : AppColors.glassStroke,
+            boxShadow: betterSurfaceShadows(context),
+          ),
+          child: Material(
+            color: AppColors.glassFillStrong,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(kCardRadius),
+              side: BorderSide(
+                color: hasError ? errorColor : Colors.transparent,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const Key('capture-plan-toggle'),
+              onTap: onTap,
+              child: Padding(
+                // Radio externo 20 = 12 padding + 8 radio interno (concéntrico).
+                padding: const EdgeInsets.all(kCardInnerPadding),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(kCardInnerRadius),
+                      ),
+                      child: Icon(
+                        Icons.tune_rounded,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Ajustar mi plan (opcional)',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            summary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: hasError
+                                  ? errorColor
+                                  : AppColors.textSecondary,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: open ? 0.5 : 0,
+                      duration: reduce ? Duration.zero : kEnterDuration,
+                      curve: kEaseEmphasized,
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: const Key('capture-plan-toggle'),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
+}
+
+/// Chips rápidos para rellenar una nota de ejemplo en un toque.
+class _QuickNoteChips extends StatelessWidget {
+  const _QuickNoteChips({
+    required this.suggestions,
+    required this.accent,
+    required this.onSelected,
+  });
+
+  final List<String> suggestions;
+  final Color accent;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < suggestions.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            PressScale(
+              child: Material(
+                color: AppColors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  side: BorderSide(color: AppColors.border),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => onSelected(suggestions[i]),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      10,
+                      7,
+                      12,
+                      7,
                     ),
-                    child: Icon(
-                      Icons.tune_rounded,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
+                        Icon(Icons.bolt_rounded, size: 14, color: accent),
+                        const SizedBox(width: 4),
                         Text(
-                          'Ajustar mi plan (opcional)',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          summary,
+                          suggestions[i],
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13,
-                            color: hasError
-                                ? errorColor
-                                : AppColors.textSecondary,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  AnimatedRotation(
-                    turns: open ? 0.5 : 0,
-                    duration: reduce ? Duration.zero : kEnterDuration,
-                    curve: kEaseEmphasized,
-                    child: Icon(
-                      Icons.expand_more_rounded,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
+          ],
+        ],
       ),
     );
   }
@@ -579,6 +714,7 @@ class _PhotoCard extends StatelessWidget {
     required this.onGallery,
     required this.onRemove,
     required this.accent,
+    required this.hint,
   });
 
   /// Color del modo: verde (Alacena) o naranja (Plato).
@@ -588,9 +724,12 @@ class _PhotoCard extends StatelessWidget {
   final VoidCallback onCamera;
   final VoidCallback onGallery;
   final VoidCallback onRemove;
+  final String hint;
 
   @override
   Widget build(BuildContext context) {
+    final reduce = reduceMotionOf(context);
+    final duration = reduce ? Duration.zero : kPressDuration;
     final innerShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(kCardInnerRadius),
     );
@@ -604,7 +743,7 @@ class _PhotoCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(kCardInnerRadius),
             child: SizedBox(
-              height: 200,
+              height: 180,
               child: hasImage
                   ? Stack(
                       fit: StackFit.expand,
@@ -614,7 +753,7 @@ class _PhotoCard extends StatelessWidget {
                           label: 'Foto seleccionada',
                           child: Image.memory(imageBytes!, fit: BoxFit.cover),
                         ),
-                        // Contorno de 1 px negro al 10 % para separar la foto.
+                        // Contorno interno de 1 px (negro/blanco al 10 % según tema).
                         IgnorePointer(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
@@ -622,63 +761,141 @@ class _PhotoCard extends StatelessWidget {
                                 kCardInnerRadius,
                               ),
                               border: Border.all(
-                                color: Colors.black.withValues(alpha: 0.1),
+                                color: imageOutlineColor(context),
                               ),
                             ),
                           ),
                         ),
                         Positioned(
-                          top: 4,
-                          right: 4,
-                          child: IconButton.filledTonal(
-                            tooltip: 'Quitar foto',
-                            onPressed: onRemove,
-                            icon: const Icon(Icons.close),
+                          left: 10,
+                          bottom: 10,
+                          child: Container(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              8,
+                              5,
+                              10,
+                              5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.62),
+                              borderRadius: BorderRadius.circular(AppRadii.pill),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 5),
+                                Text(
+                                  'Foto lista',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: PressScale(
+                            child: IconButton(
+                              tooltip: 'Quitar foto',
+                              onPressed: onRemove,
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.black.withValues(
+                                  alpha: 0.62,
+                                ),
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(40, 40),
+                              ),
+                              icon: const Icon(Icons.close_rounded, size: 20),
+                            ),
                           ),
                         ),
                       ],
                     )
-                  : AnimatedContainer(
-                      duration: kPressDuration,
-                      color: accent.withValues(alpha: 0.08),
-                      child: Center(
-                        child: busy
-                            ? CircularProgressIndicator(color: accent)
-                            : Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  AnimatedContainer(
-                                    duration: kPressDuration,
-                                    width: 64,
-                                    height: 64,
-                                    decoration: BoxDecoration(
-                                      color: accent.withValues(alpha: 0.14),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.add_a_photo_outlined,
-                                      size: 30,
-                                      color: accent,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    'Sin foto todavía',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Toma una o elige de tu galería',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
+                  : PressScale(
+                      enabled: !busy,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: busy ? null : onCamera,
+                          borderRadius: BorderRadius.circular(kCardInnerRadius),
+                          child: AnimatedContainer(
+                            duration: duration,
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.07),
+                              borderRadius: BorderRadius.circular(
+                                kCardInnerRadius,
                               ),
+                              border: Border.all(
+                                color: accent.withValues(alpha: 0.22),
+                              ),
+                            ),
+                            child: Center(
+                              child: busy
+                                  ? CircularProgressIndicator(color: accent)
+                                  : Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AnimatedContainer(
+                                          duration: duration,
+                                          width: 68,
+                                          height: 68,
+                                          decoration: BoxDecoration(
+                                            color: accent.withValues(
+                                              alpha: 0.14,
+                                            ),
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: accent.withValues(
+                                                alpha: 0.24,
+                                              ),
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            Icons.add_a_photo_outlined,
+                                            size: 30,
+                                            color: accent,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          'Toca para agregar una foto',
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                          ),
+                                          child: Text(
+                                            hint,
+                                            textAlign: TextAlign.center,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
             ),
@@ -692,12 +909,18 @@ class _PhotoCard extends StatelessWidget {
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
                       shape: innerShape,
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        14,
+                        0,
+                        16,
+                        0,
+                      ),
                       minimumSize: const Size.fromHeight(48),
                       backgroundColor: accent,
                       foregroundColor: Colors.white,
                     ),
                     onPressed: busy ? null : onCamera,
-                    icon: const Icon(Icons.photo_camera_outlined),
+                    icon: const Icon(Icons.photo_camera_outlined, size: 20),
                     label: Text(hasImage ? 'Otra foto' : 'Cámara'),
                   ),
                 ),
@@ -709,12 +932,18 @@ class _PhotoCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       shape: innerShape,
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        14,
+                        0,
+                        16,
+                        0,
+                      ),
                       minimumSize: const Size.fromHeight(48),
                       foregroundColor: accent,
-                      side: BorderSide(color: accent.withValues(alpha: 0.5)),
+                      side: BorderSide(color: accent.withValues(alpha: 0.45)),
                     ),
                     onPressed: busy ? null : onGallery,
-                    icon: const Icon(Icons.photo_library_outlined),
+                    icon: const Icon(Icons.photo_library_outlined, size: 20),
                     label: const Text('Galería'),
                   ),
                 ),
