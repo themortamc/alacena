@@ -7,19 +7,14 @@ import '../capture/widgets/ui_kit.dart';
 import 'alacena_logo.dart';
 import 'google_sign_in_button.dart';
 import 'google_sign_in_sheet.dart';
-import 'register_screen.dart';
 
-enum _Busy { none, google, email, guest }
+enum _Busy { none, google, guest }
 
-/// Entrada a la app: correo y contraseña, crear cuenta e invitado.
+/// Entrada a la app: solo Google e invitado (sin correo y contraseña).
 ///
 /// El botón de Google solo aparece si se pasa [onGoogleSignIn] (Android/iOS) o
 /// [googleButtonBuilder] (web) con OAuth real desde `AuthService`. Sin ellos
-/// no hay botón: un selector local dejaba entrar con cualquier correo sin
-/// verificarlo.
-///
-/// Las cuentas de correo son locales: viven en este dispositivo (así funciona
-/// `AuthService` hoy) y no se sincronizan entre web y celular.
+/// queda solo el invitado.
 ///
 /// Dentro de [AuthGate] no hace falta [onLoggedIn]: el gate cambia solo de
 /// pantalla cuando hay sesión.
@@ -48,18 +43,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _obscure = true;
   _Busy _busy = _Busy.none;
   String? _error;
-
-  @override
-  void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
 
   Future<void> _run(
     _Busy kind,
@@ -96,21 +81,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _loginWithEmail() {
-    FocusScope.of(context).unfocus();
-    _run(
-      _Busy.email,
-      (auth) async {
-        await auth.login(
-          email: _emailController.text,
-          password: _passwordController.text,
-        );
-        return true;
-      },
-      fallbackError: 'Algo salió mal. Intenta de nuevo.',
-    );
-  }
-
   void _continueAsGuest() {
     _run(
       _Busy.guest,
@@ -120,18 +90,6 @@ class _LoginScreenState extends State<LoginScreen> {
       },
       fallbackError: 'Algo salió mal. Intenta de nuevo.',
     );
-  }
-
-  Future<void> _openRegister() async {
-    if (_busy != _Busy.none) return;
-    setState(() => _error = null);
-    // RegisterScreen guarda la sesión y hace pop(true). Dentro de AuthGate la
-    // app aparece sola debajo; fuera de él se avisa con onLoggedIn.
-    final onLoggedIn = widget.onLoggedIn;
-    final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => const RegisterScreen()),
-    );
-    if (created == true) onLoggedIn?.call();
   }
 
   @override
@@ -150,96 +108,24 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const StaggeredEntrance(index: 0, child: _Brand()),
                 const SizedBox(height: 32),
-                StaggeredEntrance(
-                  index: 1,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (hasGoogle) ...[
-                        if (sdkGoogleButton != null)
-                          Center(
+                if (hasGoogle) ...[
+                  StaggeredEntrance(
+                    index: 1,
+                    child: sdkGoogleButton != null
+                        ? Center(
                             key: const Key('login-google-sdk'),
                             child: sdkGoogleButton(context),
                           )
-                        else
-                          GoogleSignInButton(
+                        : GoogleSignInButton(
                             key: const Key('login-google'),
                             busy: _busy == _Busy.google,
                             onPressed: locked ? null : _continueWithGoogle,
                           ),
-                        const SizedBox(height: 18),
-                        const _OrDivider(),
-                        const SizedBox(height: 18),
-                      ],
-                      AutofillGroup(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TextField(
-                              key: const Key('login-email'),
-                              controller: _emailController,
-                              enabled: !locked,
-                              keyboardType: TextInputType.emailAddress,
-                              textInputAction: TextInputAction.next,
-                              autofillHints: const [AutofillHints.email],
-                              autocorrect: false,
-                              decoration: alacenaInputDecoration(
-                                label: 'Correo',
-                                prefixIcon: const Icon(Icons.mail_outline),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            TextField(
-                              key: const Key('login-password'),
-                              controller: _passwordController,
-                              enabled: !locked,
-                              obscureText: _obscure,
-                              textInputAction: TextInputAction.done,
-                              autofillHints: const [AutofillHints.password],
-                              onSubmitted: (_) => _loginWithEmail(),
-                              decoration: alacenaInputDecoration(
-                                label: 'Contraseña',
-                                prefixIcon: const Icon(Icons.lock_outline),
-                                suffixIcon: IconButton(
-                                  tooltip: _obscure
-                                      ? 'Mostrar contraseña'
-                                      : 'Ocultar contraseña',
-                                  onPressed: () =>
-                                      setState(() => _obscure = !_obscure),
-                                  icon: Icon(
-                                    _obscure
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 12),
-                        InlineError(_error!),
-                      ],
-                      const SizedBox(height: 16),
-                      PrimaryActionButton(
-                        key: const Key('login-submit'),
-                        label: 'Entrar',
-                        busy: _busy == _Busy.email,
-                        onPressed: locked ? null : _loginWithEmail,
-                      ),
-                      const SizedBox(height: 4),
-                      TextButton(
-                        key: const Key('login-register'),
-                        onPressed: locked ? null : _openRegister,
-                        child: const Text('¿No tienes cuenta? Crear cuenta'),
-                      ),
-                    ],
                   ),
-                ),
-                const SizedBox(height: 14),
-                const _OrDivider(),
-                const SizedBox(height: 18),
+                  const SizedBox(height: 18),
+                  const _OrDivider(),
+                  const SizedBox(height: 18),
+                ],
                 StaggeredEntrance(
                   index: 2,
                   child: PrimaryActionButton(
@@ -250,6 +136,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: locked ? null : _continueAsGuest,
                   ),
                 ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  InlineError(_error!),
+                ],
               ],
             ),
           ),
