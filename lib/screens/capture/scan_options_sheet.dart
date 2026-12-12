@@ -67,12 +67,18 @@ List<_ScanOption> _options() => [
       ),
     ];
 
-/// Separación entre las tarjetas y el borde de la pantalla.
+/// Separación entre la tarjeta de opciones y la de "Cancelar".
 const double _gap = 8;
 
-/// Ruta propia para controlar la animación: entra deslizándose en 300 ms y
-/// sale en 200 ms (la salida es más corta). Con "reducir movimiento" solo
-/// queda el fundido.
+/// Margen mínimo entre la tarjeta y los bordes de la pantalla.
+const double _screenMargin = 24;
+
+/// Ancho máximo: compacta en celular y no se estira en el navegador.
+const double _maxWidth = 360;
+
+/// Ruta propia para controlar la animación: aparece centrada con fundido y
+/// un leve crecimiento (de 96 % a 100 %) en 300 ms y sale en 200 ms. Con
+/// "reducir movimiento" solo queda el fundido.
 class _ScanOptionsRoute extends PopupRoute<ScanKind> {
   @override
   Color get barrierColor => const Color(0x66000000);
@@ -96,11 +102,10 @@ class _ScanOptionsRoute extends PopupRoute<ScanKind> {
     Animation<double> secondaryAnimation,
   ) {
     return SafeArea(
-      minimum: const EdgeInsets.all(_gap),
-      child: Align(
-        alignment: Alignment.bottomCenter,
+      minimum: const EdgeInsets.all(_screenMargin),
+      child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
+          constraints: const BoxConstraints(maxWidth: _maxWidth),
           child: const ScanOptionsPanel(),
         ),
       ),
@@ -119,12 +124,11 @@ class _ScanOptionsRoute extends PopupRoute<ScanKind> {
       curve: kEaseEmphasized,
       reverseCurve: kEaseEmphasized.flipped,
     );
-    if (reduceMotionOf(context)) {
-      return FadeTransition(opacity: curved, child: child);
-    }
-    return SlideTransition(
-      position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(curved),
-      child: child,
+    final fade = FadeTransition(opacity: curved, child: child);
+    if (reduceMotionOf(context)) return fade;
+    return ScaleTransition(
+      scale: Tween(begin: 0.96, end: 1.0).animate(curved),
+      child: fade,
     );
   }
 }
