@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:alacena/models/models.dart';
@@ -15,14 +16,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart' show ChangeNotifierProvider;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// IA local falsa: no soportada, así el orquestador usa el resultado demo.
-class _NoLocalAi implements LocalAiClient {
+/// IA local falsa. Sin [reply] no está soportada y el orquestador usa el
+/// resultado demo; con [reply] responde ese JSON como si fuera la IA real.
+class _FakeLocalAi implements LocalAiClient {
+  _FakeLocalAi({this.reply});
+
+  final String? reply;
+
   @override
-  bool get isSupported => false;
+  bool get isSupported => reply != null;
   @override
-  bool get isModelLoaded => false;
+  bool get isModelLoaded => reply != null;
   @override
-  String? get loadedModelSlug => null;
+  String? get loadedModelSlug => reply == null ? null : 'fake';
   @override
   Future<List<LocalModelInfo>> listAvailableModels() async => const [];
   @override
@@ -36,7 +42,7 @@ class _NoLocalAi implements LocalAiClient {
     Uint8List? imageBytes,
     int maxTokens = 512,
   }) async =>
-      throw UnsupportedError('sin IA local');
+      reply ?? (throw UnsupportedError('sin IA local'));
   @override
   void dispose() {}
 }
@@ -92,16 +98,40 @@ void main() {
       );
       expect(find.byKey(const Key('review-empty-add')), findsOneWidget);
     });
+
+    testWidgets('resultado de ejemplo: avisa y no deja guardar', (tester) async {
+      _phoneSize(tester);
+      var saved = false;
+      var retook = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: ReviewScreen(
+            items: const [DetectedIngredient(name: 'Arroz', quantity: '1 kg')],
+            isDemoResult: true,
+            onRetake: () => retook = true,
+            onConfirm: (_) async => saved = true,
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('review-demo-warning')), findsOneWidget);
+      expect(find.byKey(const Key('review-confirm')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('review-demo-retake')));
+      await tester.pump();
+      expect(retook, isTrue);
+      expect(saved, isFalse);
+    });
   });
 
-  testWidgets(
-      'CaptureScanLauncher: foto de alacena → revisión → despensa y vuelve',
-      (tester) async {
-    _phoneSize(tester);
-    final config = AiConfigService();
-    final ai = AiOrchestratorService(config: config, localAi: _NoLocalAi());
+  /// Abre la cámara de alacena con el launcher real y llega a la revisión.
+  Future<void> openPantryReview(
+    WidgetTester tester,
+    AiOrchestratorService ai,
+    AiConfigService config,
+  ) async {
     final pantryRepo = InMemoryPantryRepository();
-
     await tester.pumpWidget(
       ChangeNotifierProvider<AiOrchestratorService>.value(
         value: ai,
@@ -149,7 +179,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Revisar ingredientes'));
     await tester.pumpAndSettle();
+  }
 
+  testWidgets(
+      'CaptureScanLauncher: foto de alacena → revisión → despensa y vuelve',
+      (tester) async {
+    _phoneSize(tester);
+    final config = AiConfigService();
+    final ai = AiOrchestratorService(
+      config: config,
+      localAi: _FakeLocalAi(
+        reply: jsonEncode({
+          'summaryTitle': 'Tu alacena',
+          'ingredients': [
+            {'name': 'Arroz', 'quantity': '1 kg', 'expiresInDays': 180},
+            {'name': 'Huevos', 'quantity': '12 piezas', 'expiresInDays': 14},
+          ],
+        }),
+      ),
+    );
+    await openPantryReview(tester, ai, config);
+
+    expect(find.byKey(const Key('review-demo-warning')), findsNothing);
     final confirm = find.byKey(const Key('review-confirm'));
     expect(confirm, findsOneWidget);
     await tester.ensureVisible(confirm);
@@ -161,7 +212,10 @@ void main() {
     expect(find.text('Abrir cámara'), findsOneWidget);
     expect(find.textContaining('agregados a tu despensa'), findsOneWidget);
     final context = tester.element(find.text('Abrir cámara'));
-    expect(context.read<PantryCubit>().state.items, isNotEmpty);
+    expect(
+      context.read<PantryCubit>().state.items.map((i) => i.name),
+      containsAll(['Arroz', 'Huevos']),
+    );
     expect(
       context.read<PantryCubit>().state.items.every(
             (i) => i.source == PantrySource.photo,
@@ -171,5 +225,23 @@ void main() {
 
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('CaptureScanLauncher: sin IA el ejemplo no llega a la despensa',
+      (tester) async {
+    _phoneSize(tester);
+    final config = AiConfigService();
+    final ai = AiOrchestratorService(config: config, localAi: _FakeLocalAi());
+    await openPantryReview(tester, ai, config);
+
+    expect(find.byKey(const Key('review-demo-warning')), findsOneWidget);
+    expect(find.byKey(const Key('review-confirm')), findsNothing);
+
+    // "Tomar otra foto" vuelve a la captura sin guardar nada.
+    await tester.tap(find.byKey(const Key('review-demo-retake')));
+    await tester.pumpAndSettle();
+    expect(find.text('Foto de tu alacena'), findsOneWidget);
+    final context = tester.element(find.text('Foto de tu alacena'));
+    expect(context.read<PantryCubit>().state.items, isEmpty);
   });
 }

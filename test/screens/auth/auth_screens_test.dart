@@ -24,7 +24,7 @@ void _phoneSize(WidgetTester tester) {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('muestra Google como acceso principal e invitado como secundario',
+  testWidgets('sin Google real: correo, crear cuenta e invitado (sin botón de Google)',
       (tester) async {
     _phoneSize(tester);
     final auth = AuthService();
@@ -32,15 +32,69 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('login-logo')), findsOneWidget);
-    expect(find.byKey(const Key('login-google')), findsOneWidget);
+    expect(find.byKey(const Key('login-google')), findsNothing);
+    expect(find.byKey(const Key('login-email')), findsOneWidget);
+    expect(find.byKey(const Key('login-password')), findsOneWidget);
+    expect(find.byKey(const Key('login-submit')), findsOneWidget);
+    expect(find.byKey(const Key('login-register')), findsOneWidget);
     expect(find.byKey(const Key('login-guest')), findsOneWidget);
-    expect(find.byKey(const Key('login-email-toggle')), findsNothing);
-    expect(find.byKey(const Key('login-email')), findsNothing);
-    expect(find.byKey(const Key('login-password')), findsNothing);
+
+    final submitTop = tester.getTopLeft(find.byKey(const Key('login-submit'))).dy;
+    final guestTop = tester.getTopLeft(find.byKey(const Key('login-guest'))).dy;
+    expect(submitTop, lessThan(guestTop));
+  });
+
+  testWidgets('con onGoogleSignIn el botón de Google aparece arriba del correo',
+      (tester) async {
+    _phoneSize(tester);
+    final auth = AuthService();
+    await tester.pumpWidget(
+      _wrap(auth, LoginScreen(onGoogleSignIn: (_) async => false)),
+    );
+    await tester.pumpAndSettle();
 
     final googleTop = tester.getTopLeft(find.byKey(const Key('login-google'))).dy;
-    final guestTop = tester.getTopLeft(find.byKey(const Key('login-guest'))).dy;
-    expect(googleTop, lessThan(guestTop));
+    final emailTop = tester.getTopLeft(find.byKey(const Key('login-email'))).dy;
+    expect(googleTop, lessThan(emailTop));
+  });
+
+  testWidgets('correo y contraseña correctos inician sesión', (tester) async {
+    _phoneSize(tester);
+    final auth = AuthService();
+    await auth.register(name: 'Anne', email: 'anne@correo.com', password: 'secreta1');
+    await auth.logout();
+    var loggedIn = false;
+    await tester.pumpWidget(
+      _wrap(auth, LoginScreen(onLoggedIn: () => loggedIn = true)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('login-email')), 'anne@correo.com');
+    await tester.enterText(find.byKey(const Key('login-password')), 'secreta1');
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(auth.isAuthenticated, isTrue);
+    expect(auth.isGuest, isFalse);
+    expect(auth.currentUser?.email, 'anne@correo.com');
+    expect(loggedIn, isTrue);
+  });
+
+  testWidgets('contraseña incorrecta muestra el error del servicio', (tester) async {
+    _phoneSize(tester);
+    final auth = AuthService();
+    await auth.register(name: 'Anne', email: 'anne@correo.com', password: 'secreta1');
+    await auth.logout();
+    await tester.pumpWidget(_wrap(auth, const LoginScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('login-email')), 'anne@correo.com');
+    await tester.enterText(find.byKey(const Key('login-password')), 'otra-clave');
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Contraseña incorrecta.'), findsOneWidget);
+    expect(auth.isAuthenticated, isFalse);
   });
 
   testWidgets('invitado entra en 1 clic', (tester) async {
@@ -142,75 +196,31 @@ void main() {
     expect(auth.isAuthenticated, isFalse);
   });
 
-  testWidgets(
-      'selector local de Google inicia sesión y permite volver a entrar tras logout',
+  testWidgets('Crear cuenta desde el login entra directo a la app (AuthGate)',
       (tester) async {
     _phoneSize(tester);
     final auth = AuthService();
-    var loginCount = 0;
     await tester.pumpWidget(
-      _wrap(auth, LoginScreen(onLoggedIn: () => loginCount++)),
+      _wrap(auth, AuthGate(signedInBuilder: (_) => const Text('APP'))),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('login-google')));
+    await tester.tap(find.byKey(const Key('login-register')));
     await tester.pumpAndSettle();
+    expect(find.byType(RegisterScreen), findsOneWidget);
 
-    expect(find.text('Elegir una cuenta'), findsOneWidget);
-    await tester.tap(
-      find.byKey(const Key('google-account-anne.alacena@gmail.com')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(auth.isAuthenticated, isTrue);
-    expect(auth.isGuest, isFalse);
-    expect(auth.currentUser?.name, 'Anne Cruz');
-    expect(auth.currentUser?.email, 'anne.alacena@gmail.com');
-    expect(loginCount, 1);
-
-    // Cerrar sesión y volver a elegir la misma cuenta no debe fallar por duplicado.
-    await auth.logout();
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('login-google')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('google-account-anne.alacena@gmail.com')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(auth.isAuthenticated, isTrue);
-    expect(auth.currentUser?.email, 'anne.alacena@gmail.com');
-    expect(loginCount, 2);
-  });
-
-  testWidgets('selector local de Google permite usar otra cuenta',
-      (tester) async {
-    _phoneSize(tester);
-    final auth = AuthService();
-    await tester.pumpWidget(_wrap(auth, const LoginScreen()));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('login-google')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('google-use-other')));
-    await tester.pumpAndSettle();
-
+    await tester.enterText(find.byKey(const Key('register-name')), 'Sofía');
     await tester.enterText(
-      find.byKey(const Key('google-custom-name')),
-      'Sofía',
+      find.byKey(const Key('register-email')),
+      'sofia@correo.com',
     );
-    await tester.enterText(
-      find.byKey(const Key('google-custom-email')),
-      'sofia.cocina@gmail.com',
-    );
-    await tester.tap(find.byKey(const Key('google-custom-submit')));
+    await tester.enterText(find.byKey(const Key('register-password')), 'secreta1');
+    await tester.tap(find.byKey(const Key('register-submit')));
     await tester.pumpAndSettle();
 
-    expect(auth.isAuthenticated, isTrue);
-    expect(auth.currentUser?.name, 'Sofía');
-    expect(auth.currentUser?.email, 'sofia.cocina@gmail.com');
+    expect(auth.currentUser?.email, 'sofia@correo.com');
+    expect(find.byType(RegisterScreen), findsNothing);
+    expect(find.text('APP'), findsOneWidget);
   });
 
   testWidgets('AuthGate muestra login sin sesión y reenvía onGoogleSignIn',
@@ -277,8 +287,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('login-logo')), findsOneWidget);
-    expect(find.byKey(const Key('login-google')), findsOneWidget);
+    expect(find.byKey(const Key('login-email')), findsOneWidget);
     expect(find.byKey(const Key('login-guest')), findsOneWidget);
-    expect(find.byKey(const Key('login-email-toggle')), findsNothing);
+    expect(find.byKey(const Key('login-google')), findsNothing);
   });
 }
