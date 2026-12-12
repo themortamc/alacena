@@ -43,6 +43,7 @@ class _CatalogSheetState extends State<_CatalogSheet> {
   @override
   Widget build(BuildContext context) {
     final pantry = context.watch<PantryCubit>();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final q = IngredientName.normalize(_query);
     final byCategory = <PantryCategory, List<CatalogIngredient>>{};
     for (final c in Mocks.ingredientCatalog) {
@@ -65,15 +66,48 @@ class _CatalogSheetState extends State<_CatalogSheet> {
             SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverToBoxAdapter(
-                child: Text('Toca lo que tienes en casa.', style: AppText.footnote),
+                child: Text(
+                  'Toca lo que tienes en casa. Lo que ya está en tu despensa '
+                  'aparece en gris.',
+                  style: AppType.support,
+                ),
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               sliver: SliverToBoxAdapter(
-                child: CupertinoSearchTextField(
-                  placeholder: 'Buscar ingrediente',
-                  onChanged: (v) => setState(() => _query = v),
+                // Mismo campo de búsqueda en pastilla que "¿Qué quieres
+                // cocinar?" en Inicio.
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                    border: Border.all(color: AppColors.line),
+                    boxShadow: AppCard.shadow,
+                  ),
+                  child: CupertinoSearchTextField(
+                    placeholder: 'Buscar ingrediente',
+                    onChanged: (v) => setState(() => _query = v),
+                    backgroundColor: Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                    padding: const EdgeInsetsDirectional.fromSTEB(8, 13, 12, 13),
+                    prefixInsets: const EdgeInsetsDirectional.fromSTEB(
+                      14,
+                      0,
+                      2,
+                      2,
+                    ),
+                    prefixIcon: Icon(
+                      CupertinoIcons.search,
+                      color: AppColors.accent,
+                    ),
+                    itemSize: 19,
+                    style: AppText.body.copyWith(fontSize: 14.5),
+                    placeholderStyle: AppText.body.copyWith(
+                      fontSize: 14.5,
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -86,13 +120,23 @@ class _CatalogSheetState extends State<_CatalogSheet> {
               ),
             for (final entry in byCategory.entries)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${entry.key.emoji} ${entry.key.label}', style: AppText.caption),
-                      const SizedBox(height: 8),
+                      // Etiqueta de sección como "ÚSALOS PRIMERO" en Inicio:
+                      // sin emoji, que ya lo lleva cada ingrediente.
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 4),
+                        child: Text(
+                          entry.key.label.toUpperCase(),
+                          style: AppType.eyebrow.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -115,19 +159,60 @@ class _CatalogSheetState extends State<_CatalogSheet> {
             const SliverToBoxAdapter(child: SizedBox(height: 120)),
           ],
         ),
+        // Degradado del color de la hoja detrás del botón, para que los chips
+        // no se mezclen con él al hacer scroll.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: MediaQuery.paddingOf(context).bottom + 110,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _selected.isEmpty ? 0 : 1,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, 0.45],
+                    colors: [
+                      AppColors.background.withValues(alpha: 0),
+                      AppColors.background,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
         Positioned(
           left: 16,
           right: 16,
           bottom: MediaQuery.paddingOf(context).bottom + 16,
+          // Entra sin rebote; con "reducir movimiento" solo aparece/desaparece.
           child: AnimatedSlide(
-            offset: _selected.isEmpty ? const Offset(0, 2) : Offset.zero,
-            duration: const Duration(milliseconds: 320),
-            curve: Curves.easeOutBack,
-            child: PillButton(
-              label: _selected.length == 1 ? 'Agregar 1 insumo' : 'Agregar ${_selected.length} insumos',
-              icon: CupertinoIcons.plus,
-              expand: true,
-              onPressed: _selected.isEmpty ? null : _add,
+            offset: _selected.isEmpty && !reduceMotion
+                ? const Offset(0, 2)
+                : Offset.zero,
+            duration: const Duration(milliseconds: 300),
+            curve: const Cubic(0.2, 0, 0, 1),
+            child: AnimatedOpacity(
+              opacity: _selected.isEmpty ? 0 : 1,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              // Mismo verde que los chips elegidos y que "Agregar" en Inicio.
+              child: PillButton(
+                label: _selected.length == 1
+                    ? 'Agregar 1 insumo'
+                    : 'Agregar ${_selected.length} insumos',
+                icon: CupertinoIcons.plus,
+                color: AppColors.buttonPrimary,
+                elevated: true,
+                expand: true,
+                onPressed: _selected.isEmpty ? null : _add,
+              ),
             ),
           ),
         ),
@@ -151,42 +236,68 @@ class _IngredientChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Tres estados sin puntos de color:
+    // - elegido: verde lleno con check (igual que el botón "Agregar").
+    // - ya en la despensa: gris suave, sin borde ni sombra.
+    // - disponible: blanco con borde fino, como las tarjetas de Inicio.
+    final Color fill;
+    final Color edge;
+    final Color textColor;
+    if (selected) {
+      fill = AppColors.buttonPrimary;
+      edge = AppColors.buttonPrimary;
+      textColor = Colors.white;
+    } else if (inPantry) {
+      fill = AppColors.surfaceMuted;
+      edge = AppColors.surfaceMuted;
+      textColor = AppColors.textSecondary;
+    } else {
+      fill = AppColors.surface;
+      edge = AppColors.line;
+      textColor = AppColors.textPrimary;
+    }
+
     return Semantics(
       selected: selected,
       button: true,
+      hint: inPantry && !selected ? 'Ya está en tu despensa' : null,
       child: Pressable(
         onTap: onTap,
-        pressedScale: 0.93,
+        pressedScale: 0.96,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeOut,
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 9, 14, 9),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.surface,
+            color: fill,
             borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(color: selected ? AppColors.primary : AppColors.border),
+            border: Border.all(color: edge),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(ingredient.emoji, style: const TextStyle(fontSize: 15)),
-              const SizedBox(width: 6),
+              Opacity(
+                opacity: inPantry && !selected ? 0.7 : 1,
+                child: Text(
+                  ingredient.emoji,
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
+              const SizedBox(width: 7),
               Text(
                 ingredient.name,
-                style: AppText.footnote.copyWith(
-                  color: selected ? Colors.white : AppColors.textPrimary,
+                style: AppType.label.copyWith(
+                  fontSize: 13.5,
+                  color: textColor,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               if (selected) ...[
-                const SizedBox(width: 4),
-                const Icon(CupertinoIcons.checkmark_alt, size: 14, color: Colors.white),
-              ] else if (inPantry) ...[
-                const SizedBox(width: 6),
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(color: AppColors.have, shape: BoxShape.circle),
+                const SizedBox(width: 5),
+                const Icon(
+                  CupertinoIcons.checkmark_alt,
+                  size: 15,
+                  color: Colors.white,
                 ),
               ],
             ],
