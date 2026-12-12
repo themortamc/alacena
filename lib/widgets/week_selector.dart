@@ -90,8 +90,13 @@ class _DayCell extends StatelessWidget {
     final initialColor = selected
         ? AppColors.onInverseMuted
         : AppColors.textTertiary;
-    // Barra naranja bajo el día elegido (sin datos por día no marcamos otros).
-    final showBar = selected;
+    // Raya naranja bajo los días que ya pasaron, hoy y el día elegido; los
+    // futuros van sin raya. Sobre la pastilla crema del modo oscuro se usa un
+    // naranja más profundo para que contraste.
+    final showBar = selected || !isFuture;
+    final barColor = selected && AppColors.dark
+        ? const Color(0xFFEA580C)
+        : AppColors.dateMark;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       curve: Curves.easeOut,
@@ -131,11 +136,13 @@ class _DayCell extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 5),
-          Container(
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOut,
             width: 16,
             height: 2,
             decoration: BoxDecoration(
-              color: showBar ? AppColors.accent : Colors.transparent,
+              color: showBar ? barColor : barColor.withValues(alpha: 0),
               borderRadius: BorderRadius.circular(2),
             ),
           ),

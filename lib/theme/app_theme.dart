@@ -50,6 +50,10 @@ abstract final class AppColors {
   static Color get accentBorder =>
       _p(const Color(0xFFFDBA74), const Color(0x5C22C55E));
 
+  /// Raya bajo las fechas del selector semanal: naranja en ambos modos.
+  static Color get dateMark =>
+      _p(const Color(0xFFEA580C), const Color(0xFFFB923C));
+
   /// Ámbar de "vence pronto".
   static Color get warn => _p(const Color(0xFFC2780A), const Color(0xFFFBBF24));
   static Color get warnSoft =>
