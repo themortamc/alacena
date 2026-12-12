@@ -12,16 +12,22 @@ import 'login_screen.dart';
 /// - sin sesión → [LoginScreen].
 ///
 /// Al cerrar sesión (`AuthService.logout()`) vuelve solo al login.
-/// Pasa [onGoogleSignIn] para conectar Google OAuth real desde `AuthService`.
+/// Google real:
+/// - Android/iOS: pasa [onGoogleSignIn] (llama a `authenticate()` del SDK).
+/// - Web: pasa [googleButtonBuilder] = `googleWebButtonBuilder` (botón oficial,
+///   `null` fuera de web); cuando `AuthService` guarda la sesión, este gate
+///   muestra la app solo.
 class AuthGate extends StatefulWidget {
   const AuthGate({
     super.key,
     required this.signedInBuilder,
     this.onGoogleSignIn,
+    this.googleButtonBuilder,
   });
 
   final WidgetBuilder signedInBuilder;
   final GoogleSignInHandler? onGoogleSignIn;
+  final WidgetBuilder? googleButtonBuilder;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -63,6 +69,9 @@ class _AuthGateState extends State<AuthGate> {
       );
     }
     if (auth.isAuthenticated) return widget.signedInBuilder(context);
-    return LoginScreen(onGoogleSignIn: widget.onGoogleSignIn);
+    return LoginScreen(
+      onGoogleSignIn: widget.onGoogleSignIn,
+      googleButtonBuilder: widget.googleButtonBuilder,
+    );
   }
 }

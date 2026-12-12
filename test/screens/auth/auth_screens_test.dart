@@ -255,6 +255,82 @@ void main() {
     expect(find.byType(LoginScreen), findsNothing);
   });
 
+  testWidgets('googleButtonBuilder (web) reemplaza el botón propio, arriba del correo',
+      (tester) async {
+    _phoneSize(tester);
+    final auth = AuthService();
+    await tester.pumpWidget(
+      _wrap(
+        auth,
+        LoginScreen(
+          onGoogleSignIn: (_) async => false,
+          googleButtonBuilder: (_) => const SizedBox(
+            width: 240,
+            height: 44,
+            child: Text('GIS'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('GIS'), findsOneWidget);
+    expect(find.byKey(const Key('login-google')), findsNothing);
+    final googleTop =
+        tester.getTopLeft(find.byKey(const Key('login-google-sdk'))).dy;
+    final emailTop = tester.getTopLeft(find.byKey(const Key('login-email'))).dy;
+    expect(googleTop, lessThan(emailTop));
+  });
+
+  testWidgets('fuera de web googleWebButtonBuilder es null y queda el botón propio',
+      (tester) async {
+    expect(googleWebButtonBuilder, isNull);
+
+    _phoneSize(tester);
+    await tester.pumpWidget(
+      _wrap(
+        AuthService(),
+        LoginScreen(
+          onGoogleSignIn: (_) async => false,
+          googleButtonBuilder: googleWebButtonBuilder,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('login-google')), findsOneWidget);
+    expect(find.byKey(const Key('login-google-sdk')), findsNothing);
+  });
+
+  testWidgets('AuthGate (web) muestra la app cuando la sesión llega por evento',
+      (tester) async {
+    _phoneSize(tester);
+    final auth = AuthService();
+    await tester.pumpWidget(
+      _wrap(
+        auth,
+        AuthGate(
+          googleButtonBuilder: (_) => const Text('GIS'),
+          signedInBuilder: (_) => const Text('APP'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('GIS'), findsOneWidget);
+
+    // Simula el evento de Google: AuthService guarda la sesión por su cuenta,
+    // sin que el login haya llamado a nada.
+    await auth.register(
+      name: 'Google User',
+      email: 'g@gmail.com',
+      password: 'oauth-token-password',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('APP'), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
+  });
+
   testWidgets('AuthGate salta el login si hay sesión guardada', (tester) async {
     _phoneSize(tester);
     SharedPreferences.setMockInitialValues({

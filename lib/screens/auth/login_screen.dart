@@ -13,9 +13,10 @@ enum _Busy { none, google, email, guest }
 
 /// Entrada a la app: correo y contraseña, crear cuenta e invitado.
 ///
-/// El botón de Google solo aparece si se pasa [onGoogleSignIn] con OAuth real
-/// (desde `AuthService`). Sin él no hay botón: un selector local dejaba entrar
-/// con cualquier correo sin verificarlo.
+/// El botón de Google solo aparece si se pasa [onGoogleSignIn] (Android/iOS) o
+/// [googleButtonBuilder] (web) con OAuth real desde `AuthService`. Sin ellos
+/// no hay botón: un selector local dejaba entrar con cualquier correo sin
+/// verificarlo.
 ///
 /// Las cuentas de correo son locales: viven en este dispositivo (así funciona
 /// `AuthService` hoy) y no se sincronizan entre web y celular.
@@ -27,10 +28,20 @@ class LoginScreen extends StatefulWidget {
     super.key,
     this.onLoggedIn,
     this.onGoogleSignIn,
+    this.googleButtonBuilder,
   });
 
   final VoidCallback? onLoggedIn;
   final GoogleSignInHandler? onGoogleSignIn;
+
+  /// Botón de Google dibujado por el propio SDK. Si se pasa, reemplaza al
+  /// [GoogleSignInButton] de Alacena.
+  ///
+  /// En **web** es obligatorio: Google solo permite iniciar sesión desde su
+  /// botón (`renderButton()` de `google_sign_in_web`) y avisa el resultado por
+  /// `GoogleSignIn.instance.authenticationEvents`. `AuthService` guarda la
+  /// sesión al recibir el evento y [AuthGate] cambia de pantalla solo.
+  final WidgetBuilder? googleButtonBuilder;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -126,7 +137,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final locked = _busy != _Busy.none;
-    final hasGoogle = widget.onGoogleSignIn != null;
+    final sdkGoogleButton = widget.googleButtonBuilder;
+    final hasGoogle = sdkGoogleButton != null || widget.onGoogleSignIn != null;
 
     return GlassPage(
       body: SafeArea(
@@ -144,11 +156,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (hasGoogle) ...[
-                        GoogleSignInButton(
-                          key: const Key('login-google'),
-                          busy: _busy == _Busy.google,
-                          onPressed: locked ? null : _continueWithGoogle,
-                        ),
+                        if (sdkGoogleButton != null)
+                          Center(
+                            key: const Key('login-google-sdk'),
+                            child: sdkGoogleButton(context),
+                          )
+                        else
+                          GoogleSignInButton(
+                            key: const Key('login-google'),
+                            busy: _busy == _Busy.google,
+                            onPressed: locked ? null : _continueWithGoogle,
+                          ),
                         const SizedBox(height: 18),
                         const _OrDivider(),
                         const SizedBox(height: 18),

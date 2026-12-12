@@ -65,6 +65,10 @@ class _AlacenaAppState extends State<AlacenaApp> {
           debugShowCheckedModeBanner: false,
           theme: AppTheme.build(),
           home: AuthGate(
+            // Android: botón de Alacena + selector de cuentas de Google.
+            onGoogleSignIn: (auth) => auth.signInWithGoogle(),
+            // Web: botón oficial de Google (null fuera de web).
+            googleButtonBuilder: googleWebButtonBuilder,
             signedInBuilder: (_) => AppShell(
               nutritionBuilder: nutritionScreenBuilder,
               tipsBuilder: (_) => const TipsScreen(),
