@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../widgets/widgets.dart';
+import '../capture/scan_options_sheet.dart';
 import 'pantry/catalog_sheet.dart';
 
 /// Formas de cargar insumos a la despensa.
@@ -46,43 +47,10 @@ class PendingScanLauncher extends ScanLauncher {
   }
 }
 
-/// Hoja de acciones del botón de cámara (estilo iOS).
+/// Hoja de opciones del botón de cámara (diseño de Anne en `capture`).
 Future<void> showScanActions(BuildContext context) async {
   final launcher = context.read<ScanLauncher>();
-  final kind = await showCupertinoModalPopup<ScanKind>(
-    context: context,
-    builder: (ctx) => CupertinoActionSheet(
-      title: const Text('¿Qué quieres escanear?'),
-      message: const Text('Tu comida o los insumos de tu despensa'),
-      actions: [
-        CupertinoActionSheetAction(
-          onPressed: () => Navigator.pop(ctx, ScanKind.mealPhoto),
-          child: const Text('🍽️  Foto de lo que vas a comer'),
-        ),
-        CupertinoActionSheetAction(
-          onPressed: () => Navigator.pop(ctx, ScanKind.packagePhoto),
-          child: const Text('🏷️  Foto de un envoltorio o paquete'),
-        ),
-        CupertinoActionSheetAction(
-          onPressed: () => Navigator.pop(ctx, ScanKind.pantryPhoto),
-          child: const Text('📷  Foto de la alacena'),
-        ),
-        CupertinoActionSheetAction(
-          onPressed: () => Navigator.pop(ctx, ScanKind.receiptPhoto),
-          child: const Text('🧾  Foto del ticket de compra'),
-        ),
-        CupertinoActionSheetAction(
-          onPressed: () => Navigator.pop(ctx, ScanKind.catalog),
-          child: const Text('🥕  Elegir del catálogo'),
-        ),
-      ],
-      cancelButton: CupertinoActionSheetAction(
-        isDefaultAction: true,
-        onPressed: () => Navigator.pop(ctx),
-        child: const Text('Cancelar'),
-      ),
-    ),
-  );
+  final kind = await showScanOptionsSheet(context);
   if (kind != null && context.mounted) {
     await launcher.launch(context, kind);
   }
