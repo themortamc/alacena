@@ -489,6 +489,7 @@ class ProgressRing extends StatelessWidget {
     super.key,
     required this.value,
     required this.color,
+    this.trackColor,
     this.size = 120,
     this.stroke = 12,
     this.child,
@@ -496,6 +497,7 @@ class ProgressRing extends StatelessWidget {
 
   final double value;
   final Color color;
+  final Color? trackColor;
   final double size;
   final double stroke;
   final Widget? child;
@@ -505,7 +507,12 @@ class ProgressRing extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        painter: _RingPainter(value: value, color: color, stroke: stroke),
+        painter: _RingPainter(
+          value: value,
+          color: color,
+          trackColor: trackColor ?? AppColors.track,
+          stroke: stroke,
+        ),
         child: Center(child: child),
       ),
     );
@@ -513,10 +520,16 @@ class ProgressRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter({required this.value, required this.color, required this.stroke});
+  _RingPainter({
+    required this.value,
+    required this.color,
+    required this.trackColor,
+    required this.stroke,
+  });
 
   final double value;
   final Color color;
+  final Color trackColor;
   final double stroke;
 
   @override
@@ -525,7 +538,7 @@ class _RingPainter extends CustomPainter {
     final track = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
-      ..color = color.withValues(alpha: 0.14);
+      ..color = trackColor;
     canvas.drawArc(rect, 0, 6.283185307179586, false, track);
     if (value <= 0) return;
     final arc = Paint()
@@ -544,7 +557,10 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.value != value || old.color != color || old.stroke != stroke;
+      old.value != value ||
+      old.color != color ||
+      old.trackColor != trackColor ||
+      old.stroke != stroke;
 }
 
 /// Color e ícono de cada agente, con la paleta del equipo.

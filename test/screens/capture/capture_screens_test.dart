@@ -300,4 +300,70 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('1 ingrediente ·'), findsOneWidget);
   });
+
+  testWidgets('ProgressScreen en modo Plato muestra % con miniatura aparte y auto-avanza',
+      (tester) async {
+    _phoneSize(tester);
+    AlacenaAnalysisResult? delivered;
+    await tester.pumpWidget(
+      _wrap(
+        _demoAi(),
+        ProgressScreen(
+          request: CaptureRequest(
+            mode: ScanMode.meal,
+            imageBytes: _pngPixel,
+            notes: 'bowl de pollo',
+          ),
+          onResult: (r) => delivered = r,
+        ),
+      ),
+    );
+
+    await tester.pump();
+    expect(find.byKey(const Key('progress-photo-thumb')), findsOneWidget);
+    expect(find.byKey(const Key('progress-percent')), findsOneWidget);
+    expect(find.text('Calidad y recomendaciones'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('3 de 3 listos'), findsOneWidget);
+    expect(delivered, isNotNull);
+    expect(delivered!.mode, ScanMode.meal);
+  });
+
+  testWidgets('ProgressScreen muestra hallazgos reales y se renderiza en modo oscuro',
+      (tester) async {
+    _phoneSize(tester);
+    AppColors.dark = true;
+    addTearDown(() => AppColors.dark = false);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AiOrchestratorService>.value(
+        value: _demoAi(),
+        child: MaterialApp(
+          theme: AppTheme.build(),
+          home: ProgressScreen(
+            request: const CaptureRequest(
+              mode: ScanMode.pantry,
+              notes: 'espinaca y huevos',
+              people: 2,
+            ),
+            onResult: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('3 de 3 listos'), findsOneWidget);
+    expect(find.textContaining('por vencer'), findsOneWidget);
+    expect(find.textContaining('kcal/día'), findsOneWidget);
+    expect(find.byKey(const Key('progress-primary-action')), findsOneWidget);
+  });
 }
