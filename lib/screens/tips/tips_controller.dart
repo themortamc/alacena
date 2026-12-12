@@ -1,16 +1,22 @@
 import 'package:alacena/screens/tips/tips_logic.dart';
 import 'package:alacena/screens/tips/tips_models.dart';
+import 'package:alacena/screens/tips/pet/pet_models.dart';
 import 'package:alacena/screens/tips/tips_store.dart';
 import 'package:alacena/services/services.dart';
 import 'package:flutter/foundation.dart';
 
 class TipsController extends ChangeNotifier {
-  TipsController({TipsStore? store, DateTime Function()? clock})
-    : _store = store ?? const TipsStore(),
-      _clock = clock ?? DateTime.now;
+  TipsController({
+    TipsStore? store,
+    DateTime Function()? clock,
+    void Function(CareEvent)? onCare,
+  })  : _store = store ?? const TipsStore(),
+        _clock = clock ?? DateTime.now,
+        _onCare = onCare;
 
   final TipsStore _store;
   final DateTime Function() _clock;
+  final void Function(CareEvent)? _onCare;
 
   bool _isLoading = false;
   bool _disposed = false;
@@ -93,11 +99,16 @@ class TipsController extends ChangeNotifier {
   }
 
   Future<void> toggleTip(String id) async {
-    if (!_doneIds.remove(id)) {
+    final wasDone = _doneIds.contains(id);
+    if (wasDone) {
+      _doneIds.remove(id);
+    } else {
       _doneIds.add(id);
     }
     _applyDoneState();
     _safeNotify();
+    // La mascota solo recibe cuidado al completar el tip, nunca al deshacerlo.
+    if (!wasDone) _emitCare(TipDoneCare(id));
     try {
       await _store.saveDoneTipIds(Set<String>.of(_doneIds));
     } catch (_) {
@@ -125,15 +136,20 @@ class TipsController extends ChangeNotifier {
       DateTime(now.year, now.month, now.day - 1),
     );
     final streak = current.lastDoneDate == yesterday ? current.streak + 1 : 1;
+    final nextProgress = current.progress + 1;
     _challengeProgress = {
       ..._challengeProgress,
       id: ChallengeProgress(
-        progress: current.progress + 1,
+        progress: nextProgress,
         streak: streak,
         lastDoneDate: today,
       ),
     };
     _safeNotify();
+    _emitCare(ChallengeDayCare(id));
+    if (nextProgress >= base.target) {
+      _emitCare(ChallengeCompletedCare(id));
+    }
     try {
       await _store.saveChallengeProgress(
         Map<String, ChallengeProgress>.of(_challengeProgress),
@@ -184,6 +200,17 @@ class TipsController extends ChangeNotifier {
           tip.copyWith(done: _doneIds.contains(tip.id)),
       ],
     );
+  }
+
+
+  void _emitCare(CareEvent event) {
+    final callback = _onCare;
+    if (callback == null) return;
+    try {
+      callback(event);
+    } catch (_) {
+      // Un fallo de la mascota nunca debe romper la experiencia de Tips.
+    }
   }
 
   void _safeNotify() {

@@ -9,38 +9,59 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('muestra el estado vacío y permite cargar el ejemplo',
+  testWidgets('muestra mascota y retos sin análisis, y permite cargar ejemplo',
       (tester) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const TipsScreen()),
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: const TipsScreen(animatePet: false),
+      ),
     );
-    await tester.pump();
-
-    expect(find.text('Aún no hay análisis'), findsOneWidget);
-    expect(find.text('Ver ejemplo'), findsOneWidget);
-    await tester.tap(find.text('Ver ejemplo'));
-    await tester.pump();
     await tester.pumpAndSettle();
 
+    expect(find.text('Brote'), findsOneWidget);
+    expect(find.text('Aún no hay análisis'), findsOneWidget);
+    expect(find.text('Ver ejemplo'), findsOneWidget);
+    expect(find.text('Retos'), findsOneWidget);
+    expect(find.text('3 días sin tirar comida'), findsOneWidget);
+
+    await tester.tap(find.text('Ver ejemplo'));
+    await tester.pumpAndSettle();
     expect(find.text('Tips para hoy'), findsOneWidget);
   });
 
   testWidgets('al tocar un tip cambia el contador exacto', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      theme: AppTheme.light,
-      home: TipsScreen(result: AlacenaAnalysisResult.mock(mode: ScanMode.pantry)),
+      theme: AppTheme.build(),
+      home: TipsScreen(
+        result: AlacenaAnalysisResult.mock(mode: ScanMode.pantry),
+        animatePet: false,
+      ),
     ));
-    await tester.pump();
     await tester.pumpAndSettle();
 
     expect(find.text('0 de 4 hechos'), findsOneWidget);
     final tip = find.text('Usa primero: Espinaca fresca');
     await tester.ensureVisible(tip);
     await tester.tap(tip);
-    await tester.pump();
     await tester.pumpAndSettle();
 
     expect(find.text('1 de 4 hechos'), findsOneWidget);
+  });
+
+  testWidgets('marcar un reto aumenta la vitalidad de Brote', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.build(),
+      home: const TipsScreen(animatePet: false),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('50/100'), findsOneWidget);
+
+    final mark = find.text('Marcar hoy').first;
+    await tester.ensureVisible(mark);
+    await tester.tap(mark);
+    await tester.pumpAndSettle();
+    expect(find.text('60/100'), findsOneWidget);
   });
 
   for (final size in [const Size(360, 800), const Size(1280, 800)]) {
@@ -51,10 +72,12 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.light,
-        home: TipsScreen(result: AlacenaAnalysisResult.mock(mode: ScanMode.pantry)),
+        theme: AppTheme.build(),
+        home: TipsScreen(
+          result: AlacenaAnalysisResult.mock(mode: ScanMode.pantry),
+          animatePet: false,
+        ),
       ));
-      await tester.pump();
       await tester.pumpAndSettle();
 
       expect(find.byType(ResponsiveShell), findsOneWidget);
