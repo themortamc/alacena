@@ -302,6 +302,7 @@ class _OptionRow extends StatelessWidget {
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.2,
+                color: AppColors.primary,
               ),
             ),
           ),
@@ -324,8 +325,8 @@ class _CancelRow extends StatelessWidget {
           'Cancelar',
           style: AppText.body.copyWith(
             fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w700,
+            color: AppColors.primary,
           ),
         ),
       ),
