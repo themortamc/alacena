@@ -90,7 +90,10 @@ class PantryCubit extends Cubit<PantryState> {
   Future<void> load() async {
     emit(state.copyWith(status: PantryStatus.loading));
     try {
-      final items = await _repository.load();
+      final loaded = await _repository.load();
+      // Versiones viejas sembraban una despensa de ejemplo ("demo_..."): se limpia.
+      final items = loaded.where((i) => !i.id.startsWith('demo_')).toList();
+      if (items.length != loaded.length) await _repository.save(items);
       emit(state.copyWith(status: PantryStatus.ready, items: items));
     } catch (_) {
       emit(state.copyWith(
@@ -244,46 +247,6 @@ class PantryCubit extends Cubit<PantryState> {
     await _persist(next);
   }
 
-  // ---------------------------------------------------------------------------
-  // Datos de demostración
-  // ---------------------------------------------------------------------------
-
-  static bool isDemoItem(PantryItem item) => item.id.startsWith('demo_');
-
-  /// Primer arranque con demo activa: siembra la despensa de ejemplo una
-  /// sola vez (si el usuario la borra, no vuelve a aparecer).
-  Future<void> seedDemoIfNeeded() async {
-    await _whenLoaded();
-    if (await _repository.isDemoSeeded()) return;
-    await addDemoData();
-  }
-
-  /// Agrega los insumos de ejemplo que falten (sin fusionarlos con los del
-  /// usuario, para poder quitarlos después).
-  Future<void> addDemoData() async {
-    await _whenLoaded();
-    final ids = state.items.map((i) => i.id).toSet();
-    final demo = Mocks.demoPantry(_clock()).where((d) => !ids.contains(d.id));
-    await _persist([...state.items, ...demo]);
-    await _repository.setDemoSeeded(true);
-  }
-
-  /// Quita solo los insumos de ejemplo; lo que cargó el usuario se queda.
-  Future<int> removeDemoData() async {
-    await _whenLoaded();
-    final next = state.items.where((i) => !isDemoItem(i)).toList();
-    final removed = state.items.length - next.length;
-    if (removed > 0) await _persist(next);
-    return removed;
-  }
-
-  Future<void> _whenLoaded() async {
-    if (state.status == PantryStatus.ready || state.status == PantryStatus.failure) return;
-    if (state.status == PantryStatus.initial) await load();
-    await stream.firstWhere(
-      (s) => s.status == PantryStatus.ready || s.status == PantryStatus.failure,
-    );
-  }
 
   // ---------------------------------------------------------------------------
   // Filtros

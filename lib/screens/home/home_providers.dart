@@ -93,7 +93,7 @@ class HomeProviders extends StatelessWidget {
           ),
           BlocProvider(create: (_) => HydrationCubit()..load()),
         ],
-        child: _HydrationRemindersSync(child: _DemoDataSync(child: child)),
+        child: _HydrationRemindersSync(child: child),
       ),
     );
 
@@ -104,43 +104,6 @@ class HomeProviders extends StatelessWidget {
             create: (_) => AiConfigService()..load(),
             child: repositories,
           );
-  }
-}
-
-/// Aplica el interruptor "Datos de demostración" del perfil a la despensa
-/// y a las comidas del día.
-class _DemoDataSync extends StatefulWidget {
-  const _DemoDataSync({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_DemoDataSync> createState() => _DemoDataSyncState();
-}
-
-class _DemoDataSyncState extends State<_DemoDataSync> {
-  bool _initialized = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocListener<ProfileCubit, ProfileState>(
-      listenWhen: (a, b) =>
-          b.loaded && (!a.loaded || a.settings.demoData != b.settings.demoData),
-      listener: (context, state) {
-        final demo = state.settings.demoData;
-        final pantry = context.read<PantryCubit>();
-        context.read<DayLogCubit>().setDemoEnabled(demo);
-        if (!_initialized) {
-          // Primer arranque: la despensa de ejemplo se siembra una sola vez.
-          _initialized = true;
-          if (demo) pantry.seedDemoIfNeeded();
-        } else {
-          // El usuario movió el interruptor en Perfil.
-          demo ? pantry.addDemoData() : pantry.removeDemoData();
-        }
-      },
-      child: widget.child,
-    );
   }
 }
 

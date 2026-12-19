@@ -5,8 +5,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:alacena/main.dart';
 
+// Despensa con lo justo para que "Tortilla de verduras" se pueda cocinar.
+const _pantry = '['
+    '{"id":"1","name":"Huevo","quantity":6,"unit":"unit","category":"dairy","source":"manual","addedAt":"2026-12-19T10:00:00"},'
+    '{"id":"2","name":"Espinaca","quantity":250,"unit":"gram","category":"vegetables","source":"manual","addedAt":"2026-12-19T10:00:00"},'
+    '{"id":"3","name":"Tomate","quantity":3,"unit":"unit","category":"vegetables","source":"manual","addedAt":"2026-12-19T10:00:00"},'
+    '{"id":"4","name":"Cebolla","quantity":2,"unit":"unit","category":"vegetables","source":"manual","addedAt":"2026-12-19T10:00:00"},'
+    '{"id":"5","name":"Sal","quantity":1,"unit":"kilogram","category":"condiments","source":"manual","addedAt":"2026-12-19T10:00:00"}'
+    ']';
+
 Future<void> _pumpAlacena(WidgetTester tester) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({'alacena_pantry_v1': _pantry});
   await tester.pumpWidget(const AlacenaApp());
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 200));

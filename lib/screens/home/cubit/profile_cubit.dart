@@ -73,7 +73,6 @@ class ProfileCubit extends Cubit<ProfileState> {
   Future<void> setHydrationInterval(int hours) =>
       _update((s) => s.copyWith(hydrationIntervalHours: hours.clamp(1, 4)));
 
-  Future<void> setDemoData(bool enabled) => _update((s) => s.copyWith(demoData: enabled));
 }
 
 enum MacroKind { kcal, protein, carbs, fat }

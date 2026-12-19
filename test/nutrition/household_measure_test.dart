@@ -98,7 +98,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Registrar otra vez'), findsOneWidget);
 
-    final saved = await repo.mealsFor(DateTime.now(), includeDemo: false);
+    final saved = await repo.mealsFor(DateTime.now());
     expect(saved.single.name, 'Pollo con piel, asado · 1½ palma');
     expect(saved.single.macros.kcal, (pollo.kcal * 1.5).round());
     expect(saved.single.macros.protein, (pollo.protein * 1.5).round());

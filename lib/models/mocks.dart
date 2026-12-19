@@ -4,7 +4,6 @@ import 'ingredient_name.dart';
 import 'measure_unit.dart';
 import 'nutrition.dart';
 import 'pantry_category.dart';
-import 'pantry_item.dart';
 
 /// Datos de ejemplo para que la app funcione sin IA ni internet.
 abstract final class Mocks {
@@ -266,82 +265,4 @@ abstract final class Mocks {
     ),
   ];
 
-  // ---------------------------------------------------------------------------
-  // Despensa inicial de demostración
-  // ---------------------------------------------------------------------------
-  static List<PantryItem> demoPantry(DateTime now) {
-    PantryItem item(String id, String name, double q, MeasureUnit u,
-            PantryCategory c) =>
-        PantryItem(
-          id: 'demo_$id',
-          name: name,
-          quantity: q,
-          unit: u,
-          category: c,
-          source: PantrySource.catalog,
-          addedAt: now,
-        );
-
-    return [
-      item('1', 'Tallarín', 500, MeasureUnit.gram, PantryCategory.grains),
-      item('2', 'Arroz', 2, MeasureUnit.kilogram, PantryCategory.grains),
-      item('3', 'Huevo', 6, MeasureUnit.unit, PantryCategory.dairy),
-      item('4', 'Tomate', 3, MeasureUnit.unit, PantryCategory.vegetables),
-      item('5', 'Cebolla', 2, MeasureUnit.unit, PantryCategory.vegetables),
-      item('6', 'Ajo', 1, MeasureUnit.unit, PantryCategory.vegetables),
-      item('7', 'Espinaca', 250, MeasureUnit.gram, PantryCategory.vegetables),
-      item('8', 'Queso', 200, MeasureUnit.gram, PantryCategory.dairy),
-      item('9', 'Leche', 1, MeasureUnit.liter, PantryCategory.dairy),
-      item('10', 'Aceite', 1, MeasureUnit.liter, PantryCategory.pantry),
-      item('11', 'Sal', 1, MeasureUnit.kilogram, PantryCategory.condiments),
-      item('12', 'Pollo', 500, MeasureUnit.gram, PantryCategory.proteins),
-      item('13', 'Papa', 1, MeasureUnit.kilogram, PantryCategory.vegetables),
-      item('14', 'Plátano', 3, MeasureUnit.unit, PantryCategory.fruits),
-    ];
-  }
-
-  // ---------------------------------------------------------------------------
-  // Nutrición del día (resumen estilo apps de salud)
-  // ---------------------------------------------------------------------------
-  static const DailyGoals goals = DailyGoals(
-    target: Macros(kcal: 2100, protein: 130, carbs: 230, fat: 70),
-  );
-
-  /// Las comidas de ejemplo usan este prefijo y no se pueden borrar.
-  static bool isDemoMeal(MealEntry m) => m.id.startsWith('m_');
-
-  static List<MealEntry> mealsFor(DateTime day) {
-    final seed = day.weekday; // varía un poco según el día
-    final base = DateTime(day.year, day.month, day.day);
-    final all = [
-      MealEntry(
-        id: 'm_${seed}_1',
-        name: 'Avena con frutas',
-        type: MealType.breakfast,
-        emoji: '🥣',
-        eatenAt: base.add(const Duration(hours: 8)),
-        macros: const Macros(kcal: 340, protein: 12, carbs: 58, fat: 7),
-      ),
-      MealEntry(
-        id: 'm_${seed}_2',
-        name: seed.isEven ? 'Arroz con pollo' : 'Tallarines verdes',
-        type: MealType.lunch,
-        emoji: seed.isEven ? '🍛' : '🍝',
-        eatenAt: base.add(const Duration(hours: 13, minutes: 30)),
-        macros: seed.isEven
-            ? const Macros(kcal: 640, protein: 38, carbs: 72, fat: 20)
-            : const Macros(kcal: 610, protein: 22, carbs: 78, fat: 24),
-      ),
-      MealEntry(
-        id: 'm_${seed}_3',
-        name: 'Yogur con plátano',
-        type: MealType.snack,
-        emoji: '🍌',
-        eatenAt: base.add(const Duration(hours: 17)),
-        macros: const Macros(kcal: 220, protein: 9, carbs: 38, fat: 4),
-      ),
-    ];
-    // Días impares registran una comida menos, para que el selector se note.
-    return seed.isOdd ? all.take(2).toList() : all;
-  }
 }

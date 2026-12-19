@@ -131,7 +131,8 @@ class _MealResultScreenState extends State<MealResultScreen> {
   @override
   Widget build(BuildContext context) {
     final n = _shown;
-    final hasLog = _readLog() != null;
+    // Un resultado de ejemplo (sin clave de IA) no se guarda: ensuciaría el diario.
+    final hasLog = _readLog() != null && !_result.usedFallback;
     final pkg = _result.isPackage;
     return GlassPage(
       title: pkg ? 'Tu producto' : 'Tu plato',
@@ -332,7 +333,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
           if (_result.usedFallback) ...[
             const SizedBox(height: 12),
             Text(
-              'Resultado de ejemplo · carga tu clave de IA en Perfil para un análisis real.',
+              'Resultado de ejemplo: no se guarda en tu diario. Carga tu clave de IA en Perfil para un análisis real.',
               key: Key('meal-demo-badge'),
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),

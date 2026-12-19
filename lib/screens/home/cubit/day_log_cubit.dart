@@ -10,7 +10,6 @@ class DayLogState {
     required this.week,
     this.meals = const [],
     this.loading = true,
-    this.includeDemo = ProfileSettings.demoDataDefault,
   });
 
   final DateTime today;
@@ -20,7 +19,6 @@ class DayLogState {
   final List<DateTime> week;
   final List<MealEntry> meals;
   final bool loading;
-  final bool includeDemo;
 
   Macros get consumed => meals.fold(Macros.zero, (sum, m) => sum + m.macros);
 
@@ -33,7 +31,6 @@ class DayLogState {
     DateTime? selectedDay,
     List<MealEntry>? meals,
     bool? loading,
-    bool? includeDemo,
   }) =>
       DayLogState(
         today: today,
@@ -41,7 +38,6 @@ class DayLogState {
         week: week,
         meals: meals ?? this.meals,
         loading: loading ?? this.loading,
-        includeDemo: includeDemo ?? this.includeDemo,
       );
 }
 
@@ -65,16 +61,9 @@ class DayLogCubit extends Cubit<DayLogState> {
 
   Future<void> load() => selectDay(state.selectedDay);
 
-  /// Activa/desactiva las comidas de ejemplo y recarga el día.
-  Future<void> setDemoEnabled(bool enabled) async {
-    if (enabled == state.includeDemo && !state.loading) return;
-    emit(state.copyWith(includeDemo: enabled));
-    await selectDay(state.selectedDay);
-  }
-
   Future<void> selectDay(DateTime day) async {
     emit(state.copyWith(selectedDay: day, loading: true));
-    final meals = await _repository.mealsFor(day, includeDemo: state.includeDemo);
+    final meals = await _repository.mealsFor(day);
     if (isClosed || state.selectedDay != day) return;
     emit(state.copyWith(meals: meals, loading: false));
   }

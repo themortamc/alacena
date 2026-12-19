@@ -109,7 +109,7 @@ void main() {
           aiConfig: config,
           pantryRepository: pantryRepo,
           profileRepository: InMemoryProfileRepository(
-            const ProfileSettings(householdSize: 4, demoData: false),
+            const ProfileSettings(householdSize: 4),
           ),
           scanLauncher: const CaptureScanLauncher(),
           child: MaterialApp(

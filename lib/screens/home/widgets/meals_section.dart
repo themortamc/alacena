@@ -37,7 +37,7 @@ class MealsSection extends StatelessWidget {
             key: ValueKey(state.selectedDay),
             children: [
               for (final m in state.meals) ...[
-                if (Mocks.isDemoMeal(m)) _MealTile(meal: m) else _DeletableMeal(meal: m),
+                _DeletableMeal(meal: m),
                 const SizedBox(height: 8),
               ],
             ],

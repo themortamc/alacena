@@ -24,15 +24,11 @@ class ProfileSettings {
     this.householdSize = 2,
     this.diet = DietType.omnivore,
     this.excludedIngredients = const [],
-    this.demoData = demoDataDefault,
     this.hydrationGoalMl = 2000,
     this.hydrationReminders = false,
     this.hydrationIntervalHours = 2,
   });
 
-  /// Interruptor de compilación: `--dart-define=ALACENA_DEMO=false` hace que
-  /// la app arranque sin datos de ejemplo.
-  static const demoDataDefault = bool.fromEnvironment('ALACENA_DEMO', defaultValue: true);
 
   final Macros goals;
 
@@ -44,8 +40,6 @@ class ProfileSettings {
   final List<String> excludedIngredients;
 
 
-  /// Despensa y comidas de ejemplo (para la demo).
-  final bool demoData;
 
   /// Meta diaria de agua y recordatorios (cada N horas entre 8:00 y 22:00).
   final int hydrationGoalMl;
@@ -59,7 +53,6 @@ class ProfileSettings {
     int? householdSize,
     DietType? diet,
     List<String>? excludedIngredients,
-    bool? demoData,
     int? hydrationGoalMl,
     bool? hydrationReminders,
     int? hydrationIntervalHours,
@@ -69,7 +62,6 @@ class ProfileSettings {
         householdSize: householdSize ?? this.householdSize,
         diet: diet ?? this.diet,
         excludedIngredients: excludedIngredients ?? this.excludedIngredients,
-        demoData: demoData ?? this.demoData,
         hydrationGoalMl: hydrationGoalMl ?? this.hydrationGoalMl,
         hydrationReminders: hydrationReminders ?? this.hydrationReminders,
         hydrationIntervalHours: hydrationIntervalHours ?? this.hydrationIntervalHours,
@@ -85,7 +77,6 @@ class ProfileSettings {
         'householdSize': householdSize,
         'diet': diet.name,
         'excludedIngredients': excludedIngredients,
-        'demoData': demoData,
         'hydrationGoalMl': hydrationGoalMl,
         'hydrationReminders': hydrationReminders,
         'hydrationIntervalHours': hydrationIntervalHours,
@@ -110,7 +101,6 @@ class ProfileSettings {
       ),
       excludedIngredients:
           (json['excludedIngredients'] as List<dynamic>?)?.cast<String>() ?? const [],
-      demoData: json['demoData'] as bool? ?? d.demoData,
       hydrationGoalMl: (json['hydrationGoalMl'] as num?)?.toInt() ?? d.hydrationGoalMl,
       hydrationReminders: json['hydrationReminders'] as bool? ?? d.hydrationReminders,
       hydrationIntervalHours:

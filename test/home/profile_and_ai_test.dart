@@ -19,30 +19,15 @@ Dish dish(String name) => Mocks.dishCatalog.firstWhere((d) => d.name == name);
 void main() {
   final now = DateTime(2026, 12, 10, 9);
 
-  group('Datos de demostración', () {
-    test('se siembran una sola vez y se quitan sin tocar lo del usuario', () async {
-      final repo = InMemoryPantryRepository();
-      final cubit = PantryCubit(repository: repo, clock: () => now);
-      await cubit.load();
-      await cubit.addItems([
-        PantryItem(id: 'mio', name: 'Mango', quantity: 2, unit: MeasureUnit.unit, category: PantryCategory.fruits, source: PantrySource.manual, addedAt: now),
-      ]);
-
-      await cubit.seedDemoIfNeeded();
-      final withDemo = cubit.state.items.length;
-      expect(withDemo, greaterThan(1));
-
-      await cubit.removeDemoData();
-      expect(cubit.state.items.single.id, 'mio');
-
-      // Ya se sembró antes: no vuelve a aparecer sola.
-      await cubit.seedDemoIfNeeded();
-      expect(cubit.state.items, hasLength(1));
-
-      // Pero el interruptor sí la vuelve a agregar.
-      await cubit.addDemoData();
-      expect(cubit.state.items, hasLength(withDemo));
-    });
+  test('al cargar se limpia la despensa de ejemplo de versiones viejas', () async {
+    final repo = InMemoryPantryRepository([
+      PantryItem(id: 'demo_1', name: 'Tallarín', quantity: 500, unit: MeasureUnit.gram, category: PantryCategory.grains, source: PantrySource.catalog, addedAt: now),
+      PantryItem(id: 'mio', name: 'Mango', quantity: 2, unit: MeasureUnit.unit, category: PantryCategory.fruits, source: PantrySource.manual, addedAt: now),
+    ]);
+    final cubit = PantryCubit(repository: repo, clock: () => now);
+    await cubit.load();
+    expect(cubit.state.items.single.id, 'mio');
+    expect((await repo.load()).single.id, 'mio'); // también se guardó limpia
   });
 
   group('Perfil', () {

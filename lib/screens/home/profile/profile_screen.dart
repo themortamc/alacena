@@ -146,24 +146,6 @@ class ProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 280),
-                    child: _Section(
-                      title: 'Demostración',
-                      children: [
-                        _Row(
-                          title: 'Datos de ejemplo',
-                          subtitle: 'Despensa y comidas de prueba. Al apagarlo se quitan '
-                              'solo los insumos de ejemplo; lo que agregaste se queda.',
-                          trailing: CupertinoSwitch(
-                            value: s.demoData,
-                            activeTrackColor: AppColors.primary,
-                            onChanged: cubit.setDemoData,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),

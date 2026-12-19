@@ -8,17 +8,11 @@ import '../../../models/models.dart';
 abstract class PantryRepository {
   Future<List<PantryItem>> load();
   Future<void> save(List<PantryItem> items);
-
-  /// Si ya se cargó la despensa de ejemplo alguna vez (para no volver a
-  /// sembrarla si el usuario la borró).
-  Future<bool> isDemoSeeded();
-  Future<void> setDemoSeeded(bool value);
 }
 
 /// Guarda la despensa en el dispositivo (funciona sin internet).
 class LocalPantryRepository implements PantryRepository {
   static const _itemsKey = 'alacena_pantry_v1';
-  static const _seededKey = 'alacena_pantry_seeded_v1';
 
   @override
   Future<List<PantryItem>> load() async {
@@ -44,14 +38,6 @@ class LocalPantryRepository implements PantryRepository {
       jsonEncode(items.map((e) => e.toJson()).toList()),
     );
   }
-
-  @override
-  Future<bool> isDemoSeeded() async =>
-      (await SharedPreferences.getInstance()).getBool(_seededKey) ?? false;
-
-  @override
-  Future<void> setDemoSeeded(bool value) async =>
-      (await SharedPreferences.getInstance()).setBool(_seededKey, value);
 }
 
 /// Implementación en memoria (tests).
@@ -60,7 +46,6 @@ class InMemoryPantryRepository implements PantryRepository {
       : _items = List.of(initial);
 
   List<PantryItem> _items;
-  bool _seeded = false;
   bool failOnSave = false;
 
   @override
@@ -71,10 +56,4 @@ class InMemoryPantryRepository implements PantryRepository {
     if (failOnSave) throw Exception('save failed');
     _items = List.of(items);
   }
-
-  @override
-  Future<bool> isDemoSeeded() async => _seeded;
-
-  @override
-  Future<void> setDemoSeeded(bool value) async => _seeded = value;
 }

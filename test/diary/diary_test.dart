@@ -22,36 +22,34 @@ void main() {
 
   group('LocalMealLogRepository', () {
     test('guarda, lee por día y borra solo la comida indicada', () async {
-      final repo = LocalMealLogRepository(clock: () => now);
+      final repo = LocalMealLogRepository();
       await repo.add(meal('a', now));
       await repo.add(meal('b', now));
       await repo.add(meal('ayer', now.subtract(const Duration(days: 1))));
 
-      var today = await repo.mealsFor(now, includeDemo: false);
+      var today = await repo.mealsFor(now);
       expect(today.map((m) => m.id), ['a', 'b']);
 
       await repo.remove('a');
-      today = await repo.mealsFor(now, includeDemo: false);
+      today = await repo.mealsFor(now);
       expect(today.map((m) => m.id), ['b']);
 
       // Persiste: otra instancia lee lo mismo y el día anterior queda intacto.
-      final again = LocalMealLogRepository(clock: () => now);
-      expect((await again.mealsFor(now, includeDemo: false)).map((m) => m.id), ['b']);
-      expect(await again.mealsFor(now.subtract(const Duration(days: 1)), includeDemo: false), hasLength(1));
+      final again = LocalMealLogRepository();
+      expect((await again.mealsFor(now)).map((m) => m.id), ['b']);
+      expect(await again.mealsFor(now.subtract(const Duration(days: 1))), hasLength(1));
     });
 
-    test('borrar un id inexistente o de ejemplo no rompe nada', () async {
-      final repo = LocalMealLogRepository(clock: () => now);
+    test('borrar un id inexistente no rompe nada', () async {
+      final repo = LocalMealLogRepository();
       await repo.add(meal('a', now));
       await repo.remove('no-existe');
-      await repo.remove('m_5_1');
-      expect(await repo.mealsFor(now, includeDemo: false), hasLength(1));
+      expect(await repo.mealsFor(now), hasLength(1));
     });
   });
 
   test('DayLogCubit suma lo consumido y lo descuenta al borrar', () async {
-    final cubit = DayLogCubit(repository: LocalMealLogRepository(clock: () => now), clock: () => now);
-    await cubit.setDemoEnabled(false);
+    final cubit = DayLogCubit(repository: LocalMealLogRepository(), clock: () => now);
     await cubit.addMeal(meal('a', now, kcal: 600));
     await cubit.addMeal(meal('b', now, kcal: 400));
     expect(cubit.state.consumed.kcal, 1000);

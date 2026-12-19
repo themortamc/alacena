@@ -148,7 +148,7 @@ void main() {
     await tester.tap(find.text('Guardar en mis comidas'));
     await tester.pumpAndSettle();
     expect(done, isTrue);
-    final saved = await repo.mealsFor(DateTime.now(), includeDemo: false);
+    final saved = await repo.mealsFor(DateTime.now());
     expect(saved.single.name, 'Milanesa con puré (½)');
     expect(saved.single.macros.kcal, 350);
   });
@@ -160,10 +160,10 @@ void main() {
       id: 'a', name: 'Ensalada', type: MealType.lunch, emoji: '🥗',
       eatenAt: now, macros: const Macros(kcal: 300, protein: 10, carbs: 20, fat: 15),
     ));
-    expect((await repo.mealsFor(now, includeDemo: false)).single.name, 'Ensalada');
-    expect(await repo.mealsFor(now.subtract(const Duration(days: 1)), includeDemo: false), isEmpty);
+    expect((await repo.mealsFor(now)).single.name, 'Ensalada');
+    expect(await repo.mealsFor(now.subtract(const Duration(days: 1))), isEmpty);
     // Persistió: otra instancia la ve.
-    expect((await LocalMealLogRepository().mealsFor(now, includeDemo: false)).length, 1);
+    expect((await LocalMealLogRepository().mealsFor(now)).length, 1);
   });
 
   test('paquete: el prompt pide leer la etiqueta y se parsean porciones y avisos', () async {
@@ -209,7 +209,15 @@ void main() {
   });
 
   testWidgets('paquete: las porciones multiplican lo mostrado y lo guardado', (tester) async {
-    final first = AlacenaAnalysisResult.mock(mode: ScanMode.meal, packaged: true);
+    final m = AlacenaAnalysisResult.mock(mode: ScanMode.meal, packaged: true);
+    // Igual al de ejemplo pero como si viniera de la IA (los de ejemplo no se guardan).
+    final first = AlacenaAnalysisResult(
+      mode: m.mode, engineUsed: 'gemini', usedFallback: false, summaryTitle: m.summaryTitle,
+      ingredients: m.ingredients, meals: m.meals, shoppingList: m.shoppingList, tips: m.tips,
+      dailyNutrition: m.dailyNutrition, currency: m.currency, estimatedShoppingCost: 0,
+      confidence: m.confidence, assumptions: m.assumptions, isPackage: m.isPackage,
+      servingSize: m.servingSize, servingsPerPackage: m.servingsPerPackage, warnings: m.warnings,
+    );
     final repo = MockMealLogRepository();
     final log = DayLogCubit(repository: repo);
     await tester.pumpWidget(
@@ -239,8 +247,32 @@ void main() {
     await tester.scrollUntilVisible(find.text('Guardar en mis comidas'), 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Guardar en mis comidas'));
     await tester.pumpAndSettle();
-    final saved = await repo.mealsFor(DateTime.now(), includeDemo: false);
+    final saved = await repo.mealsFor(DateTime.now());
     expect(saved.single.macros.kcal, 260);
     expect(saved.single.name, contains('(x2)'));
+  });
+
+  testWidgets('un resultado de ejemplo (sin clave de IA) no se puede guardar', (tester) async {
+    final log = DayLogCubit(repository: MockMealLogRepository());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AiOrchestratorService>(create: (_) => AiOrchestratorService(config: AiConfigService())),
+            BlocProvider<DayLogCubit>.value(value: log),
+          ],
+          child: MealResultScreen(
+            result: AlacenaAnalysisResult.mock(mode: ScanMode.meal),
+            request: CaptureRequest(mode: ScanMode.meal, imageBytes: Uint8List.fromList([1])),
+            onDone: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.scrollUntilVisible(find.byKey(const Key('meal-demo-badge')), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('no se guarda en tu diario'), findsOneWidget);
+    expect(find.text('Guardar en mis comidas'), findsNothing);
+    await log.close();
   });
 }

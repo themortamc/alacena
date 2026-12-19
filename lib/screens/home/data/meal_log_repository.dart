@@ -6,7 +6,7 @@ import '../../../models/models.dart';
 
 /// Comidas registradas por día.
 abstract class MealLogRepository {
-  Future<List<MealEntry>> mealsFor(DateTime day, {required bool includeDemo});
+  Future<List<MealEntry>> mealsFor(DateTime day);
 
   /// Registra una comida (por ejemplo, un plato escaneado).
   Future<void> add(MealEntry entry);
@@ -17,23 +17,13 @@ abstract class MealLogRepository {
 
 bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// Solo comidas de ejemplo (para pruebas); lo agregado vive en memoria.
+/// Comidas en memoria (pruebas).
 class MockMealLogRepository implements MealLogRepository {
-  MockMealLogRepository({this.clock = DateTime.now});
-
-  final DateTime Function() clock;
   final _added = <MealEntry>[];
 
   @override
-  Future<List<MealEntry>> mealsFor(DateTime day, {required bool includeDemo}) async {
-    final added = _added.where((m) => _sameDay(m.eatenAt, day)).toList();
-    if (!includeDemo) return added;
-    final today = clock();
-    final d = DateTime(day.year, day.month, day.day);
-    final t = DateTime(today.year, today.month, today.day);
-    if (d.isAfter(t)) return added;
-    return [...Mocks.mealsFor(day), ...added];
-  }
+  Future<List<MealEntry>> mealsFor(DateTime day) async =>
+      _added.where((m) => _sameDay(m.eatenAt, day)).toList();
 
   @override
   Future<void> add(MealEntry entry) async => _added.add(entry);
@@ -42,13 +32,9 @@ class MockMealLogRepository implements MealLogRepository {
   Future<void> remove(String id) async => _added.removeWhere((m) => m.id == id);
 }
 
-/// Comidas reales guardadas en el dispositivo, más las de ejemplo si la demo está activa.
+/// Comidas guardadas en el dispositivo.
 class LocalMealLogRepository implements MealLogRepository {
-  LocalMealLogRepository({DateTime Function() clock = DateTime.now})
-      : _demo = MockMealLogRepository(clock: clock);
-
   static const _key = 'alacena_meals_v1';
-  final MockMealLogRepository _demo;
 
   Future<List<MealEntry>> _read() async {
     try {
@@ -63,10 +49,9 @@ class LocalMealLogRepository implements MealLogRepository {
   }
 
   @override
-  Future<List<MealEntry>> mealsFor(DateTime day, {required bool includeDemo}) async {
+  Future<List<MealEntry>> mealsFor(DateTime day) async {
     final saved = (await _read()).where((m) => _sameDay(m.eatenAt, day)).toList();
-    final demo = includeDemo ? await _demo.mealsFor(day, includeDemo: true) : <MealEntry>[];
-    return [...demo, ...saved]..sort((a, b) => a.eatenAt.compareTo(b.eatenAt));
+    return saved..sort((a, b) => a.eatenAt.compareTo(b.eatenAt));
   }
 
   @override
