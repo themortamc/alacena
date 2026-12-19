@@ -98,13 +98,11 @@ class DetectedIngredient {
   const DetectedIngredient({
     required this.name,
     this.quantity = '',
-    this.expiresInDays,
     this.kcal,
   });
 
   final String name;
   final String quantity;
-  final int? expiresInDays;
 
   /// Calorías estimadas de esta porción (solo en el análisis de platos).
   final int? kcal;
@@ -113,7 +111,6 @@ class DetectedIngredient {
     return DetectedIngredient(
       name: json['name'] as String? ?? 'Ingrediente',
       quantity: json['quantity'] as String? ?? defaultQuantity,
-      expiresInDays: (json['expiresInDays'] as num?)?.toInt(),
       kcal: (json['kcal'] as num?)?.toInt(),
     );
   }
@@ -121,7 +118,6 @@ class DetectedIngredient {
   Map<String, dynamic> toJson() => {
         'name': name,
         'quantity': quantity,
-        'expiresInDays': expiresInDays,
         if (kcal != null) 'kcal': kcal,
       };
 }
@@ -537,17 +533,14 @@ class AlacenaAnalysisResult {
         DetectedIngredient(
           name: 'Espinaca fresca',
           quantity: '1 atado',
-          expiresInDays: 2,
         ),
         DetectedIngredient(
           name: 'Huevos',
           quantity: '6 unidades',
-          expiresInDays: 7,
         ),
         DetectedIngredient(
           name: 'Tomates',
           quantity: '4 unidades',
-          expiresInDays: 3,
         ),
         DetectedIngredient(name: 'Arroz', quantity: '1 kg'),
         DetectedIngredient(name: 'Lentejas', quantity: '500 g'),

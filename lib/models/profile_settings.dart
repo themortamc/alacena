@@ -24,7 +24,6 @@ class ProfileSettings {
     this.householdSize = 2,
     this.diet = DietType.omnivore,
     this.excludedIngredients = const [],
-    this.expiryWarningDays = 3,
     this.demoData = demoDataDefault,
     this.hydrationGoalMl = 2000,
     this.hydrationReminders = false,
@@ -44,8 +43,6 @@ class ProfileSettings {
   /// Ingredientes que el usuario evita (alergias o gustos).
   final List<String> excludedIngredients;
 
-  /// Con cuántos días de anticipación avisar que algo vence.
-  final int expiryWarningDays;
 
   /// Despensa y comidas de ejemplo (para la demo).
   final bool demoData;
@@ -62,7 +59,6 @@ class ProfileSettings {
     int? householdSize,
     DietType? diet,
     List<String>? excludedIngredients,
-    int? expiryWarningDays,
     bool? demoData,
     int? hydrationGoalMl,
     bool? hydrationReminders,
@@ -73,7 +69,6 @@ class ProfileSettings {
         householdSize: householdSize ?? this.householdSize,
         diet: diet ?? this.diet,
         excludedIngredients: excludedIngredients ?? this.excludedIngredients,
-        expiryWarningDays: expiryWarningDays ?? this.expiryWarningDays,
         demoData: demoData ?? this.demoData,
         hydrationGoalMl: hydrationGoalMl ?? this.hydrationGoalMl,
         hydrationReminders: hydrationReminders ?? this.hydrationReminders,
@@ -90,7 +85,6 @@ class ProfileSettings {
         'householdSize': householdSize,
         'diet': diet.name,
         'excludedIngredients': excludedIngredients,
-        'expiryWarningDays': expiryWarningDays,
         'demoData': demoData,
         'hydrationGoalMl': hydrationGoalMl,
         'hydrationReminders': hydrationReminders,
@@ -116,7 +110,6 @@ class ProfileSettings {
       ),
       excludedIngredients:
           (json['excludedIngredients'] as List<dynamic>?)?.cast<String>() ?? const [],
-      expiryWarningDays: (json['expiryWarningDays'] as num?)?.toInt() ?? d.expiryWarningDays,
       demoData: json['demoData'] as bool? ?? d.demoData,
       hydrationGoalMl: (json['hydrationGoalMl'] as num?)?.toInt() ?? d.hydrationGoalMl,
       hydrationReminders: json['hydrationReminders'] as bool? ?? d.hydrationReminders,

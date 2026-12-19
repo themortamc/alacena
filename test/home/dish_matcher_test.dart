@@ -3,7 +3,7 @@ import 'package:alacena/screens/home/data/dish_recipe_source.dart';
 import 'package:alacena/screens/home/domain/dish_matcher.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-PantryItem item(String name, double q, MeasureUnit u, {DateTime? expiresAt}) => PantryItem(
+PantryItem item(String name, double q, MeasureUnit u) => PantryItem(
       id: name,
       name: name,
       quantity: q,
@@ -11,11 +11,9 @@ PantryItem item(String name, double q, MeasureUnit u, {DateTime? expiresAt}) => 
       category: PantryCategory.other,
       source: PantrySource.manual,
       addedAt: DateTime(2026, 1, 1),
-      expiresAt: expiresAt,
     );
 
 void main() {
-  final today = DateTime(2026, 12, 10);
   const dish = Dish(
     name: 'Tortilla',
     emoji: '🍳',
@@ -35,7 +33,7 @@ void main() {
       item('Huevos', 2, MeasureUnit.unit), // poco
       item('Espinaca', 0.25, MeasureUnit.kilogram), // 250 g → tengo
     ];
-    final r = DishMatcher.evaluate(dish, pantry, today: today);
+    final r = DishMatcher.evaluate(dish, pantry);
 
     expect(r.items[0].status, AvailabilityStatus.low);
     expect(r.items[0].missingQuantity, 2);
@@ -49,18 +47,9 @@ void main() {
     expect(r.readiness, closeTo(1 / 3, 0.001));
   });
 
-  test('un insumo vencido cuenta como faltante', () {
-    final pantry = [
-      item('Leche', 1, MeasureUnit.liter, expiresAt: today.subtract(const Duration(days: 1))),
-    ];
-    final r = DishMatcher.evaluate(dish, pantry, today: today);
-    expect(r.items[2].status, AvailabilityStatus.missing);
-    expect(r.items[2].note, isNotNull);
-  });
-
   test('unidades no comparables: basta con tenerlo', () {
     final pantry = [item('Espinaca', 1, MeasureUnit.pack)];
-    final r = DishMatcher.evaluate(dish, pantry, today: today);
+    final r = DishMatcher.evaluate(dish, pantry);
     expect(r.items[1].status, AvailabilityStatus.have);
   });
 

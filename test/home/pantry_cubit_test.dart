@@ -31,7 +31,7 @@ void main() {
   test('importa lo detectado por la IA interpretando cantidad y unidad', () async {
     final cubit = await makeCubit();
     await cubit.importDetected(const [
-      DetectedIngredient(name: 'tomates', quantity: '4 unidades', expiresInDays: 5),
+      DetectedIngredient(name: 'tomates', quantity: '4 unidades'),
       DetectedIngredient(name: 'Leche', quantity: '1 litro'),
     ]);
     final items = cubit.state.items;
@@ -87,7 +87,7 @@ void main() {
     await shopping.load();
 
     final dish = Mocks.dishCatalog.firstWhere((d) => d.name == 'Ensalada fresca');
-    final availability = DishMatcher.evaluate(dish, pantry.state.items, today: now);
+    final availability = DishMatcher.evaluate(dish, pantry.state.items);
     final added = await shopping.addMissing(availability);
     expect(added, availability.toBuy.length);
 
@@ -98,7 +98,7 @@ void main() {
     await pantry.addItems(bought);
 
     expect(shopping.state.items, isEmpty);
-    final after = DishMatcher.evaluate(dish, pantry.state.items, today: now);
+    final after = DishMatcher.evaluate(dish, pantry.state.items);
     expect(after.canCookNow, isTrue);
   });
 }

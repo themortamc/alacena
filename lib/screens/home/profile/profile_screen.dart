@@ -76,23 +76,6 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                   FadeSlideIn(
-                    delay: const Duration(milliseconds: 210),
-                    child: _Section(
-                      title: 'Despensa',
-                      children: [
-                        _Row(
-                          title: 'Avisarme antes de vencer',
-                          subtitle: 'Resalta lo que debes usar primero',
-                          trailing: QuantityStepper(
-                            label: s.expiryWarningDays == 1 ? '1 día' : '${s.expiryWarningDays} días',
-                            onDecrement: () => cubit.setExpiryWarningDays(s.expiryWarningDays - 1),
-                            onIncrement: () => cubit.setExpiryWarningDays(s.expiryWarningDays + 1),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  FadeSlideIn(
                     delay: const Duration(milliseconds: 240),
                     child: _Section(
                       title: 'Hidratación',

@@ -6,12 +6,10 @@ import '../../../models/models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../cubit/pantry_cubit.dart';
-import '../cubit/profile_cubit.dart';
 import '../scan_launcher.dart';
 import '../widgets/pantry_visuals.dart';
 
-/// Inventario completo: búsqueda, filtro por categoría, cantidades y
-/// vencimientos.
+/// Inventario completo: búsqueda, filtro por categoría y cantidades.
 class PantryScreen extends StatelessWidget {
   const PantryScreen({super.key});
 
@@ -27,7 +25,6 @@ class PantryScreen extends StatelessWidget {
       builder: (context, state) {
         final cubit = context.read<PantryCubit>();
         final today = cubit.today;
-        final expired = state.expired(today);
         final grouped = state.grouped;
 
         return AppleScaffold(
@@ -58,21 +55,6 @@ class PantryScreen extends StatelessWidget {
                 ),
               ),
             ],
-            if (expired.isNotEmpty)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                sliver: SliverToBoxAdapter(
-                  child: _ExpiredBanner(
-                    count: expired.length,
-                    onClear: () async {
-                      final n = await cubit.removeExpired();
-                      if (context.mounted) {
-                        showToast(context, '$n ${n == 1 ? 'vencido quitado' : 'vencidos quitados'}');
-                      }
-                    },
-                  ),
-                ),
-              ),
             if (state.status != PantryStatus.ready)
               const SliverToBoxAdapter(
                 child: Padding(
@@ -146,8 +128,6 @@ class _PantryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<PantryCubit>();
-    final warningDays = context.select((ProfileCubit c) => c.state.settings.expiryWarningDays);
-    final badge = PantryVisuals.expiryBadge(item, today, warningDays: warningDays);
     return Dismissible(
       key: ValueKey(item.id),
       direction: DismissDirection.endToStart,
@@ -181,10 +161,6 @@ class _PantryTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(item.displayName, style: AppText.body.copyWith(fontWeight: FontWeight.w600)),
-                  if (badge != null) ...[
-                    const SizedBox(height: 4),
-                    StatusPill(label: badge.$1, color: badge.$2),
-                  ],
                 ],
               ),
             ),
@@ -265,34 +241,6 @@ class _FilterChip extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ExpiredBanner extends StatelessWidget {
-  const _ExpiredBanner({required this.count, required this.onClear});
-
-  final int count;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassCard(
-      tint: AppColors.dark ? const Color(0x33E11D48) : const Color(0xCCFFF1F2),
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Icon(CupertinoIcons.exclamationmark_triangle_fill, color: AppColors.missing, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              count == 1 ? 'Tienes 1 insumo vencido' : 'Tienes $count insumos vencidos',
-              style: AppText.body.copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
-          PillButton(label: 'Quitar', color: AppColors.missing, primary: false, onPressed: onClear),
-        ],
       ),
     );
   }

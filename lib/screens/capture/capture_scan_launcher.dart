@@ -137,7 +137,6 @@ Future<void> _openPantry(
               builder: (_) => ReviewScreen(
                 title: receipt ? 'Revisar ticket' : 'Revisar',
                 items: result.ingredients,
-                expiryWarningDays: settings?.expiryWarningDays ?? 3,
                 onRetake: () => navigator.popUntil(
                   (route) =>
                       route.settings.name == _captureRoute || route.isFirst,

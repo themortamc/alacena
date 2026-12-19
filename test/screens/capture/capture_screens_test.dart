@@ -291,7 +291,7 @@ void main() {
         home: ReviewScreen(
           imageBytes: _pngPixel,
           items: const [
-            DetectedIngredient(name: 'Espinaca', quantity: '1 manojo', expiresInDays: 2),
+            DetectedIngredient(name: 'Espinaca', quantity: '1 manojo'),
           ],
           onConfirm: (_) async {},
         ),

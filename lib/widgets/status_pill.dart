@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
-/// Etiqueta pequeña de color (ej. "Vence en 2 días", "Te falta").
+/// Etiqueta pequeña de color (ej. "Tienes 2", "Te falta").
 class StatusPill extends StatelessWidget {
   const StatusPill({super.key, required this.label, required this.color, this.icon});
 

@@ -33,7 +33,7 @@ class PantryState {
       .where((c) => items.any((i) => i.category == c))
       .toList();
 
-  /// Insumos filtrados y ordenados: primero lo que vence antes.
+  /// Insumos filtrados y ordenados por nombre.
   List<PantryItem> get visibleItems {
     final q = IngredientName.normalize(query);
     final filtered = items.where((i) {
@@ -41,7 +41,7 @@ class PantryState {
       final byQuery = q.isEmpty || i.normalizedName.contains(q);
       return byCategory && byQuery;
     }).toList();
-    filtered.sort(_byExpirationThenName);
+    filtered.sort((a, b) => a.normalizedName.compareTo(b.normalizedName));
     return filtered;
   }
 
@@ -55,25 +55,6 @@ class PantryState {
     return map;
   }
 
-  List<PantryItem> expiringSoon(DateTime today, {int withinDays = 3}) =>
-      items.where((i) => i.expiresSoon(today, withinDays: withinDays)).toList()
-        ..sort(_byExpirationThenName);
-
-  List<PantryItem> expired(DateTime today) =>
-      items.where((i) => i.isExpired(today)).toList();
-
-  static int _byExpirationThenName(PantryItem a, PantryItem b) {
-    final ea = a.expiresAt, eb = b.expiresAt;
-    if (ea != null && eb != null) {
-      final c = ea.compareTo(eb);
-      if (c != 0) return c;
-    } else if (ea != null) {
-      return -1;
-    } else if (eb != null) {
-      return 1;
-    }
-    return a.normalizedName.compareTo(b.normalizedName);
-  }
 
   PantryState copyWith({
     PantryStatus? status,
@@ -95,7 +76,7 @@ class PantryState {
 }
 
 /// Inventario de la despensa: alta (catálogo, foto, ticket, lista de compras),
-/// fusión de duplicados, cantidades, vencimientos y "cociné este plato".
+/// fusión de duplicados, cantidades y "cociné este plato".
 class PantryCubit extends Cubit<PantryState> {
   PantryCubit({required this._repository, DateTime Function()? clock})
       :         _clock = clock ?? DateTime.now,
@@ -135,9 +116,6 @@ class PantryCubit extends Cubit<PantryState> {
           category: c.category,
           source: PantrySource.catalog,
           addedAt: now,
-          expiresAt: c.shelfLifeDays == null
-              ? null
-              : now.add(Duration(days: c.shelfLifeDays!)),
         ),
     ]);
   }
@@ -162,7 +140,6 @@ class PantryCubit extends Cubit<PantryState> {
         ? null
         : double.tryParse(number.group(1)!.replaceAll(',', '.'));
     final unit = MeasureUnit.parse(d.quantity) ?? catalog?.defaultUnit ?? MeasureUnit.unit;
-    final shelf = d.expiresInDays ?? catalog?.shelfLifeDays;
     return PantryItem(
       id: IdGenerator.next('pan'),
       name: IngredientName.display(d.name),
@@ -171,13 +148,11 @@ class PantryCubit extends Cubit<PantryState> {
       category: catalog?.category ?? PantryCategory.other,
       source: source,
       addedAt: now,
-      expiresAt: shelf == null ? null : now.add(Duration(days: shelf)),
     );
   }
 
   /// Agrega insumos fusionando duplicados (mismo ingrediente y unidad
-  /// compatible → se suman cantidades y se conserva el vencimiento más
-  /// próximo). Devuelve cuántos insumos nuevos/fusionados se procesaron.
+  /// compatible → se suman cantidades). Devuelve cuántos insumos nuevos/fusionados se procesaron.
   Future<int> addItems(List<PantryItem> incoming) async {
     if (incoming.isEmpty) return 0;
     final next = List<PantryItem>.of(state.items);
@@ -193,7 +168,6 @@ class PantryCubit extends Cubit<PantryState> {
       final merged = current.quantity + item.unit.convert(item.quantity, current.unit);
       next[index] = current.copyWith(
         quantity: merged,
-        expiresAt: _earliest(current.expiresAt, item.expiresAt),
       );
     }
     await _persist(next);
@@ -246,28 +220,16 @@ class PantryCubit extends Cubit<PantryState> {
     await _persist([...state.items, item]);
   }
 
-  Future<int> removeExpired() async {
-    final now = _clock();
-    final next = state.items.where((i) => !i.isExpired(now)).toList();
-    final removed = state.items.length - next.length;
-    if (removed > 0) await _persist(next);
-    return removed;
-  }
-
   /// Descuenta de la despensa lo que usa un plato ("Cociné este plato").
-  /// Se consume primero lo que vence antes (cero desperdicio).
   Future<void> cookDish(Dish dish) async {
-    final now = _clock();
     var next = List<PantryItem>.of(state.items);
     for (final req in dish.requirements) {
       var pending = req.quantity;
       final candidates = next
           .where((p) =>
               IngredientName.sameIngredient(p.name, req.name) &&
-              !p.isExpired(now) &&
               p.unit.isCompatibleWith(req.unit))
-          .toList()
-        ..sort(PantryState._byExpirationThenName);
+          .toList();
       for (final c in candidates) {
         if (pending <= 0) break;
         final have = c.unit.convert(c.quantity, req.unit);
@@ -344,7 +306,6 @@ class PantryCubit extends Cubit<PantryState> {
       DishMatcher.rank(
         servings == null ? dishes : [for (final d in dishes) d.scaledTo(servings)],
         state.items,
-        today: _clock(),
       );
 
   bool contains(String ingredientName) =>
@@ -365,9 +326,4 @@ class PantryCubit extends Cubit<PantryState> {
     }
   }
 
-  static DateTime? _earliest(DateTime? a, DateTime? b) {
-    if (a == null) return b;
-    if (b == null) return a;
-    return a.isBefore(b) ? a : b;
-  }
 }

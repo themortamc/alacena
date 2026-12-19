@@ -59,8 +59,8 @@ void main() {
           theme: AppTheme.light,
           home: ReviewScreen(
             items: const [
-              DetectedIngredient(name: 'Espinca', quantity: '1 manojo', expiresInDays: 2),
-              DetectedIngredient(name: 'Huevos', quantity: '6 piezas', expiresInDays: 14),
+              DetectedIngredient(name: 'Espinca', quantity: '1 manojo'),
+              DetectedIngredient(name: 'Huevos', quantity: '6 piezas'),
             ],
             onConfirm: (items) async => saved = items,
           ),

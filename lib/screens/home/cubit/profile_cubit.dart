@@ -54,9 +54,6 @@ class ProfileCubit extends Cubit<ProfileState> {
 
   Future<void> setDiet(DietType diet) => _update((s) => s.copyWith(diet: diet));
 
-  Future<void> setExpiryWarningDays(int days) =>
-      _update((s) => s.copyWith(expiryWarningDays: days.clamp(1, 7)));
-
   Future<void> toggleExcluded(String ingredient) => _update((s) {
         final list = List<String>.of(s.excludedIngredients);
         final i = list.indexWhere((e) => IngredientName.sameIngredient(e, ingredient));

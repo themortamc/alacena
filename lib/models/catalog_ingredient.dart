@@ -9,7 +9,6 @@ class CatalogIngredient {
     required this.emoji,
     this.defaultQuantity = 1,
     this.defaultUnit = MeasureUnit.unit,
-    this.shelfLifeDays,
   });
 
   final String name;
@@ -18,6 +17,4 @@ class CatalogIngredient {
   final double defaultQuantity;
   final MeasureUnit defaultUnit;
 
-  /// Vida útil típica, para sugerir fecha de vencimiento.
-  final int? shelfLifeDays;
 }

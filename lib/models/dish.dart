@@ -98,7 +98,7 @@ class IngredientAvailability {
   /// Cuánto falta comprar, en la unidad del requerimiento (si aplica).
   final double? missingQuantity;
 
-  /// Explicación corta (ej. "Vencido", "Tienes 1 de 3").
+  /// Explicación corta (ej. "Tienes 1 de 3").
   final String? note;
 }
 

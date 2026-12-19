@@ -15,7 +15,6 @@ class PantryItem {
     required this.category,
     required this.source,
     required this.addedAt,
-    this.expiresAt,
   });
 
   final String id;
@@ -25,27 +24,10 @@ class PantryItem {
   final PantryCategory category;
   final PantrySource source;
   final DateTime addedAt;
-  final DateTime? expiresAt;
 
   String get normalizedName => IngredientName.normalize(name);
   String get displayName => IngredientName.display(name);
   String get quantityLabel => unit.format(quantity);
-
-  /// Días que faltan para vencer (negativo si ya venció).
-  int? daysToExpire(DateTime today) {
-    final exp = expiresAt;
-    if (exp == null) return null;
-    final a = DateTime(today.year, today.month, today.day);
-    final b = DateTime(exp.year, exp.month, exp.day);
-    return b.difference(a).inDays;
-  }
-
-  bool isExpired(DateTime today) => (daysToExpire(today) ?? 1) < 0;
-
-  bool expiresSoon(DateTime today, {int withinDays = 3}) {
-    final d = daysToExpire(today);
-    return d != null && d >= 0 && d <= withinDays;
-  }
 
   PantryItem copyWith({
     String? name,
@@ -53,8 +35,6 @@ class PantryItem {
     MeasureUnit? unit,
     PantryCategory? category,
     PantrySource? source,
-    DateTime? expiresAt,
-    bool clearExpiresAt = false,
   }) {
     return PantryItem(
       id: id,
@@ -64,7 +44,6 @@ class PantryItem {
       category: category ?? this.category,
       source: source ?? this.source,
       addedAt: addedAt,
-      expiresAt: clearExpiresAt ? null : (expiresAt ?? this.expiresAt),
     );
   }
 
@@ -76,7 +55,6 @@ class PantryItem {
         'category': category.name,
         'source': source.name,
         'addedAt': addedAt.toIso8601String(),
-        if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
       };
 
   factory PantryItem.fromJson(Map<String, dynamic> json) {
@@ -92,7 +70,6 @@ class PantryItem {
       ),
       addedAt: DateTime.tryParse(json['addedAt'] as String? ?? '') ??
           DateTime.now(),
-      expiresAt: DateTime.tryParse(json['expiresAt'] as String? ?? ''),
     );
   }
 }

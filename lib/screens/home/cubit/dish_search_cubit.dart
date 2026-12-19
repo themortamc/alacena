@@ -44,17 +44,14 @@ class DishSearchFailure extends DishSearchState {
 
 /// "¿Qué quiero cocinar?" → busca el plato y calcula Tengo / Poco / Me falta.
 class DishSearchCubit extends Cubit<DishSearchState> {
-  DishSearchCubit({required this._source, DateTime Function()? clock})
-      :         _clock = clock ?? DateTime.now,
-        super(const DishSearchIdle());
+  DishSearchCubit({required this._source}) : super(const DishSearchIdle());
 
   final DishRecipeSource _source;
-  final DateTime Function() _clock;
   int _requestId = 0;
 
   DishSearchFound _found(String query, Dish base, List<PantryItem> pantry, int? servings) {
     final dish = servings == null ? base : base.scaledTo(servings);
-    return DishSearchFound(query, DishMatcher.evaluate(dish, pantry, today: _clock()), base);
+    return DishSearchFound(query, DishMatcher.evaluate(dish, pantry), base);
   }
 
   /// Busca un plato por texto. [servings] escala los ingredientes

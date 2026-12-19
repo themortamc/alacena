@@ -97,10 +97,6 @@ class ShoppingListCubit extends Cubit<ShoppingListState> {
           category: b.category,
           source: PantrySource.shoppingList,
           addedAt: now,
-          expiresAt: switch (Mocks.findInCatalog(b.name)?.shelfLifeDays) {
-            final int days => now.add(Duration(days: days)),
-            null => null,
-          },
         ),
     ];
   }

@@ -1,14 +1,11 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../models/models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../cubit/pantry_cubit.dart';
-import '../cubit/profile_cubit.dart';
 import '../pantry/pantry_screen.dart';
 import '../scan_launcher.dart';
-import 'pantry_visuals.dart';
 
 /// Tarjeta principal del inicio: resumen de lo que hay en casa.
 class PantrySummaryCard extends StatelessWidget {
@@ -88,9 +85,6 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final warningDays = context.select((ProfileCubit c) => c.state.settings.expiryWarningDays);
-    final soon = state.expiringSoon(today, withinDays: warningDays);
-    final expired = state.expired(today);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -117,43 +111,6 @@ class _Summary extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: _Stat(
-                label: 'Vencen pronto',
-                value: soon.length,
-                color: AppColors.low,
-                icon: CupertinoIcons.clock_fill,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _Stat(
-                label: 'Vencidos',
-                value: expired.length,
-                color: AppColors.missing,
-                icon: CupertinoIcons.exclamationmark_triangle_fill,
-              ),
-            ),
-          ],
-        ),
-        if (soon.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          Text('Úsalos primero', style: AppText.caption),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 34,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: soon.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (_, i) => _ExpiringChip(item: soon[i], today: today),
-            ),
-          ),
-        ],
         const SizedBox(height: 16),
         Row(
           children: [
@@ -177,60 +134,6 @@ class _Summary extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value, required this.color, required this.icon});
-
-  final String label;
-  final int value;
-  final Color color;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final active = value > 0;
-    final c = active ? color : AppColors.textTertiary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: c),
-          const SizedBox(width: 8),
-          Expanded(child: Text(label, style: AppText.footnote.copyWith(color: AppColors.textPrimary))),
-          Text('$value', style: AppText.headline.copyWith(color: c)),
-        ],
-      ),
-    );
-  }
-}
-
-class _ExpiringChip extends StatelessWidget {
-  const _ExpiringChip({required this.item, required this.today});
-
-  final PantryItem item;
-  final DateTime today;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: AppColors.low.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        '${PantryVisuals.emojiFor(item)} ${item.displayName} · ${PantryVisuals.expiryShort(item, today)}',
-        style: AppText.footnote.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w500),
-      ),
     );
   }
 }

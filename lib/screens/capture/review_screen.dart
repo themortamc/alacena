@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/services.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/status_pill.dart';
 import 'widgets/ui_kit.dart';
 
 /// Revisión de lo que detectó la IA antes de guardarlo en la despensa.
@@ -18,7 +17,6 @@ class ReviewScreen extends StatefulWidget {
     required this.items,
     required this.onConfirm,
     this.imageBytes,
-    this.expiryWarningDays = 3,
     this.onRetake,
     this.title = 'Revisar',
   });
@@ -31,9 +29,6 @@ class ReviewScreen extends StatefulWidget {
 
   final Uint8List? imageBytes;
 
-  /// Días de aviso del Perfil: con menos días, la etiqueta se pone ámbar.
-  final int expiryWarningDays;
-
   /// "Tomar otra foto". Si es `null`, se oculta.
   final VoidCallback? onRetake;
 
@@ -44,7 +39,7 @@ class ReviewScreen extends StatefulWidget {
 }
 
 class _ReviewRow {
-  _ReviewRow({String name = '', String quantity = '', this.expiresInDays})
+  _ReviewRow({String name = '', String quantity = ''})
     : name = TextEditingController(text: name),
       quantity = TextEditingController(text: quantity);
 
@@ -52,14 +47,12 @@ class _ReviewRow {
   final TextEditingController name;
   final TextEditingController quantity;
   final FocusNode focus = FocusNode();
-  final int? expiresInDays;
 
   bool get isValid => name.text.trim().isNotEmpty;
 
   DetectedIngredient toDetected() => DetectedIngredient(
     name: name.text.trim(),
     quantity: quantity.text.trim().isEmpty ? '1 unidad' : quantity.text.trim(),
-    expiresInDays: expiresInDays,
   );
 
   void dispose() {
@@ -75,7 +68,6 @@ class _ReviewScreenState extends State<ReviewScreen> {
       _ReviewRow(
         name: item.name,
         quantity: item.quantity,
-        expiresInDays: item.expiresInDays,
       ),
   ];
 
@@ -231,7 +223,6 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                 key: _rows[i].key,
                                 row: _rows[i],
                                 index: i,
-                                warningDays: widget.expiryWarningDays,
                                 enabled: !_saving,
                                 onRemove: () => _remove(_rows[i]),
                               ),
@@ -377,20 +368,17 @@ class _RowTile extends StatelessWidget {
     super.key,
     required this.row,
     required this.index,
-    required this.warningDays,
     required this.enabled,
     required this.onRemove,
   });
 
   final _ReviewRow row;
   final int index;
-  final int warningDays;
   final bool enabled;
   final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
-    final pill = _expiryPill(row.expiresInDays, warningDays);
     final name = row.name.text.trim();
 
     return Padding(
@@ -440,7 +428,6 @@ class _RowTile extends StatelessWidget {
               ),
             ],
           ),
-          if (pill != null) ...[const SizedBox(height: 8), pill],
         ],
       ),
     );
@@ -453,18 +440,6 @@ class _RowTile extends StatelessWidget {
     );
   }
 
-  /// Etiqueta de vencimiento con los colores de disponibilidad del equipo.
-  static Widget? _expiryPill(int? days, int warningDays) {
-    if (days == null) return null;
-    final (String label, Color color) = switch (days) {
-      < 0 => ('Vencido', AppColors.missing),
-      0 => ('Vence hoy', AppColors.low),
-      1 => ('Vence mañana', AppColors.low),
-      _ when days <= warningDays => ('Vence en $days días', AppColors.low),
-      _ => ('Dura $days días', AppColors.textSecondary),
-    };
-    return StatusPill(label: label, color: color, icon: Icons.schedule_rounded);
-  }
 }
 
 class _EmptyState extends StatelessWidget {

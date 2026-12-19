@@ -5,13 +5,12 @@ import '../../../models/models.dart';
 abstract final class DishMatcher {
   static DishAvailability evaluate(
     Dish dish,
-    List<PantryItem> pantry, {
-    required DateTime today,
-  }) {
+    List<PantryItem> pantry,
+  ) {
     return DishAvailability(
       dish: dish,
       items: [
-        for (final req in dish.requirements) _evaluateOne(req, pantry, today),
+        for (final req in dish.requirements) _evaluateOne(req, pantry),
       ],
     );
   }
@@ -19,19 +18,17 @@ abstract final class DishMatcher {
   static IngredientAvailability _evaluateOne(
     DishRequirement req,
     List<PantryItem> pantry,
-    DateTime today,
   ) {
     final matches = pantry
         .where((p) => IngredientName.sameIngredient(p.name, req.name))
         .toList();
-    final fresh = matches.where((p) => !p.isExpired(today)).toList();
+    final fresh = matches;
 
     if (fresh.isEmpty) {
       return IngredientAvailability(
         requirement: req,
         status: AvailabilityStatus.missing,
         missingQuantity: req.quantity,
-        note: matches.isNotEmpty ? 'El que tienes está vencido' : null,
       );
     }
 
@@ -73,11 +70,10 @@ abstract final class DishMatcher {
   /// Ordena platos del catálogo por qué tan listos están para cocinar.
   static List<DishAvailability> rank(
     List<Dish> dishes,
-    List<PantryItem> pantry, {
-    required DateTime today,
-  }) {
+    List<PantryItem> pantry,
+  ) {
     final result = [
-      for (final d in dishes) evaluate(d, pantry, today: today),
+      for (final d in dishes) evaluate(d, pantry),
     ];
     result.sort((a, b) {
       final byReady = b.readiness.compareTo(a.readiness);
