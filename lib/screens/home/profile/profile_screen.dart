@@ -263,7 +263,7 @@ class _Header extends StatelessWidget {
               color: AppColors.primary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Text('🧑‍🍳', style: TextStyle(fontSize: 28)),
+            child: const Text('🍳', style: TextStyle(fontSize: 28)),
           ),
           const SizedBox(width: 14),
           Expanded(
