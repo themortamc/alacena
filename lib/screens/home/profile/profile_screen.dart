@@ -9,10 +9,11 @@ import '../../../theme/theme_controller.dart';
 import '../../../widgets/widgets.dart';
 import '../cubit/day_log_cubit.dart';
 import '../cubit/profile_cubit.dart';
+import '../diary/diary_cards.dart';
 import '../hydration/hydration_goal.dart';
 import '../hydration/hydration_reminders.dart';
 
-/// Perfil: metas diarias y preferencias que usa el resto de la app.
+/// Perfil: metas, peso y gasto real, agua y ajustes de la app.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -46,6 +47,9 @@ class ProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  const FadeSlideIn(delay: Duration(milliseconds: 160), child: WeightCard()),
+                  const SizedBox(height: 8),
                   FadeSlideIn(
                     delay: const Duration(milliseconds: 240),
                     child: _Section(

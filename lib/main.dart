@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'screens/capture/capture.dart';
 import 'screens/home/app_shell.dart';
 import 'screens/home/home_providers.dart';
-import 'screens/nutrition/nutrition_module.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 
@@ -58,9 +57,7 @@ class _AlacenaAppState extends State<AlacenaApp> {
         title: 'Alacena',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.build(),
-        home: AppShell(
-          nutritionBuilder: nutritionScreenBuilder,
-        ),
+        home: const AppShell(),
       ),
     );
   }

@@ -38,7 +38,8 @@ class DayLogState {
     return weights[last];
   }
 
-  bool get weighedToday => weights.containsKey(today);
+  /// Peso anotado el día elegido en el selector.
+  double? get selectedWeight => weights[selectedDay];
 
   TdeeEstimate? get tdee => AdaptiveTdee.estimate(weights: weights, intake: recentKcal, today: today);
 
@@ -105,8 +106,9 @@ class DayLogCubit extends Cubit<DayLogState> {
   }
 
   /// Anota el peso de hoy (reemplaza el de hoy si ya había uno).
-  Future<void> logWeight(double kg) async {
-    await _repository.setWeight(state.today, kg);
+  /// Anota el peso de [day] (hoy por defecto); uno por día, el nuevo reemplaza.
+  Future<void> logWeight(double kg, {DateTime? day}) async {
+    await _repository.setWeight(day ?? state.today, kg);
     final weights = await _repository.weights();
     if (!isClosed) emit(state.copyWith(weights: weights));
   }

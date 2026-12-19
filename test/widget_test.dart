@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart' show TextField;
-import 'package:flutter/widgets.dart' show CustomScrollView, Key;
+import 'package:flutter/widgets.dart' show CustomScrollView, Key, Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,24 +14,13 @@ Future<void> _pumpAlacena(WidgetTester tester, [Map<String, Object> prefs = cons
 }
 
 void main() {
-  testWidgets('La app abre en el Diario: solo Diario, cámara y Nutrición', (tester) async {
+  testWidgets('Una sola pantalla: el Diario con la cámara flotante, sin pestañas ni botones verdes', (tester) async {
     await _pumpAlacena(tester);
     expect(find.text('Anillos de hoy'), findsOneWidget);
-    for (final gone in ['Inicio', 'Restaurantes', 'Perfil', 'Tips', 'TU DESPENSA', 'Cerrar sesión']) {
+    expect(find.byKey(const Key('camera-button')), findsOneWidget);
+    for (final gone in ['Inicio', 'Restaurantes', 'Nutrición', 'Tips', 'TU DESPENSA', 'Cerrar sesión', 'Gasto real', 'Foto del plato', 'Buscar alimento']) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
-    expect(find.text('Nutrición'), findsOneWidget);
-  });
-
-  testWidgets('Nutrición no es "Próximamente" y solo tiene Alimentos y Beneficios', (tester) async {
-    await _pumpAlacena(tester);
-    await tester.tap(find.text('Nutrición').last);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Próximamente'), findsNothing);
-    expect(find.text('Beneficios'), findsOneWidget);
-    expect(find.text('Heladera'), findsNothing);
-    expect(find.text('Agua'), findsNothing);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Perfil se abre desde el Diario, sin Cocina, y la meta de agua sale del peso', (tester) async {
@@ -42,10 +31,11 @@ void main() {
     for (final gone in ['Cocina', 'Cocino para', 'Dieta', 'Ingredientes que evito', 'Modo preciso']) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
-    await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -600));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('2750 ml'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('2750 ml'), findsOneWidget); // 35 ml × 78,5 kg
-    expect(find.textContaining('78,5 kg'), findsOneWidget);
+    expect(find.textContaining('78,5 kg'), findsWidgets);
+    expect(find.text('Gasto real'), findsWidgets); // el cálculo vive en Perfil
+    await tester.pump(const Duration(seconds: 2)); // animaciones de entrada
   });
 
   testWidgets('Perfil: se carga la clave de Gemini', (tester) async {

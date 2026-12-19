@@ -3,12 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
-import '../../nutrition/nutrition_screen.dart';
 import '../cubit/day_log_cubit.dart';
 import '../hydration/hydration_card.dart';
 import '../profile/profile_screen.dart';
 import 'diary_cards.dart';
-import '../scan_launcher.dart';
 import '../widgets/meals_section.dart';
 
 /// Lo que comiste cada día contra tus metas: el centro de la app para
@@ -24,6 +22,7 @@ class DiaryScreen extends StatelessWidget {
       title: 'Diario',
       trailing: const _ProfileButton(),
       onRefresh: () => context.read<DayLogCubit>().load(),
+      bottomSpacing: 110, // el botón de cámara flota encima
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -35,15 +34,13 @@ class DiaryScreen extends StatelessWidget {
               const SizedBox(height: 12),
               FadeSlideIn(delay: _d(2), child: const MacroPairRow()),
               const SizedBox(height: 12),
-              FadeSlideIn(delay: _d(3), child: const _AddMealRow()),
-              const SizedBox(height: 8),
-              FadeSlideIn(delay: _d(4), child: const MealsSection()),
+              FadeSlideIn(delay: _d(3), child: const MealsSection()),
               const SizedBox(height: 12),
-              FadeSlideIn(delay: _d(5), child: const WeekCard()),
+              FadeSlideIn(delay: _d(4), child: const DayWeightCard()),
               const SizedBox(height: 12),
-              FadeSlideIn(delay: _d(6), child: const WeightCard()),
+              FadeSlideIn(delay: _d(5), child: const HydrationCard()),
               const SizedBox(height: 12),
-              FadeSlideIn(delay: _d(7), child: const HydrationCard()),
+              FadeSlideIn(delay: _d(6), child: const WeekCard()),
             ],
           ),
         ),
@@ -94,40 +91,6 @@ class _WeekSelectorCard extends StatelessWidget {
           onSelected: context.read<DayLogCubit>().selectDay,
         ),
       ),
-    );
-  }
-}
-
-/// Dos formas de registrar: foto del plato (la IA estima) o un alimento de
-/// la base con porciones caseras.
-class _AddMealRow extends StatelessWidget {
-  const _AddMealRow();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: PillButton(
-            label: 'Foto del plato',
-            icon: CupertinoIcons.camera_fill,
-            expand: true,
-            onPressed: () => context.read<ScanLauncher>().launch(context, ScanKind.mealPhoto),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: PillButton(
-            label: 'Buscar alimento',
-            icon: CupertinoIcons.search,
-            primary: false,
-            expand: true,
-            onPressed: () => Navigator.of(context).push(
-              CupertinoPageRoute<void>(builder: (_) => const NutritionScreen()),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -371,7 +371,7 @@ String _liters(int ml) => (ml / 1000).toStringAsFixed(ml % 1000 == 0 ? 0 : (ml %
 
 String _kg(double v) => v.toStringAsFixed(1).replaceAll('.', ',');
 
-/// Peso y gasto real: con 2 semanas de pesadas y comidas registradas,
+/// Gasto real (Perfil): con 2 semanas de pesadas y comidas registradas,
 /// calcula cuánto gastas de verdad y sugiere la meta de definición.
 class WeightCard extends StatelessWidget {
   const WeightCard({super.key});
@@ -389,7 +389,7 @@ class WeightCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _CardTitle('Peso y gasto real'),
+              const _CardTitle('Gasto real'),
               const SizedBox(height: 10),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -406,13 +406,10 @@ class WeightCard extends StatelessWidget {
                       ),
                     ]),
                   ),
-                  const Spacer(),
-                  PillButton(
-                    key: const Key('log-weight'),
-                    label: state.weighedToday ? 'Corregir hoy' : 'Anotar peso',
-                    icon: CupertinoIcons.plus,
-                    tonal: true,
-                    onPressed: () => _askWeight(context, latest),
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Text('último peso', style: AppText.footnote),
                   ),
                 ],
               ),
@@ -470,7 +467,7 @@ class WeightCard extends StatelessWidget {
         null => '',
       };
 
-  static Future<void> _askWeight(BuildContext context, double? last) async {
+  static Future<double?> _askWeight(BuildContext context, double? last) async {
     final controller = TextEditingController(text: last == null ? '' : _kg(last));
     String? error;
     final kg = await showCupertinoDialog<double>(
@@ -488,7 +485,7 @@ class WeightCard extends StatelessWidget {
           }
 
           return CupertinoAlertDialog(
-            title: const Text('Peso de hoy'),
+            title: const Text('Peso del día'),
             content: Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Column(
@@ -518,6 +515,62 @@ class WeightCard extends StatelessWidget {
       ),
     );
     // Sin dispose: el diálogo aún anima su cierre y usaría un controller ya liberado.
-    if (kg != null && context.mounted) await context.read<DayLogCubit>().logWeight(kg);
+    return kg;
+  }
+}
+
+/// Peso del día elegido en el Diario: se anota o corrige día por día, como las comidas.
+class DayWeightCard extends StatelessWidget {
+  const DayWeightCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<DayLogCubit, DayLogState>(
+      buildWhen: (a, b) => a.weights != b.weights || a.selectedDay != b.selectedDay,
+      builder: (context, state) {
+        final kg = state.selectedWeight;
+        final future = state.selectedDay.isAfter(state.today);
+        return GlassCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _CardTitle('Peso'),
+                    const SizedBox(height: 6),
+                    Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                          text: kg == null ? '—' : _kg(kg),
+                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                        ),
+                        TextSpan(
+                          text: ' kg',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                        ),
+                      ]),
+                    ),
+                  ],
+                ),
+              ),
+              if (!future)
+                PillButton(
+                  key: const Key('log-weight'),
+                  label: kg == null ? 'Anotar peso' : 'Corregir',
+                  icon: kg == null ? CupertinoIcons.plus : CupertinoIcons.pencil,
+                  tonal: true,
+                  onPressed: () async {
+                    final day = state.selectedDay;
+                    final v = await WeightCard._askWeight(context, kg ?? state.latestWeight);
+                    if (v != null && context.mounted) await context.read<DayLogCubit>().logWeight(v, day: day);
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

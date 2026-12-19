@@ -84,10 +84,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
 
-    await tester.tap(find.text('Diario').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Foto del plato'), findsOneWidget);
-    expect(find.text('Buscar alimento'), findsOneWidget);
+    expect(find.text('Foto del plato'), findsNothing); // se registra solo con la cámara
+    expect(find.text('Buscar alimento'), findsNothing);
     expect(find.text('Anillos de hoy'), findsOneWidget);
     expect(find.text('Esta semana'), findsOneWidget);
     expect(find.textContaining('610/2.100 KCAL', findRichText: true), findsOneWidget); // anillo de calorías
@@ -142,14 +140,8 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
-      await tester.tap(find.text('Diario').last);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Peso y gasto real'), findsOneWidget);
-      expect(find.text('Gasto real'), findsOneWidget);
-      expect(find.textContaining('kcal como meta'), findsOneWidget);
-
-      // Anotar el peso de hoy con coma decimal.
+      // El peso se anota día por día en el Diario, como las comidas.
+      expect(find.text('Peso'), findsOneWidget);
       await tester.tap(find.byKey(const Key('log-weight')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('weight-field')), '200,5x');
@@ -160,9 +152,21 @@ void main() {
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       expect(find.textContaining('78,6', findRichText: true), findsOneWidget);
-      expect(find.text('Corregir hoy'), findsOneWidget);
+      expect(find.text('Corregir'), findsOneWidget);
       final saved = (await SharedPreferences.getInstance()).getString('alacena_weights_v1')!;
       expect(saved, contains('78.6'));
+
+      // Un día pasado sin pesada: se puede anotar ese día.
+      final ayer = d0.subtract(const Duration(days: 1));
+      await tester.tap(find.text('${ayer.day}').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Anotar peso'), findsOneWidget);
+
+      // El gasto real y la meta sugerida viven en Perfil.
+      await tester.tap(find.byKey(const Key('open-profile')));
+      await tester.pumpAndSettle();
+      expect(find.text('Gasto real'), findsWidgets);
+      expect(find.textContaining('kcal como meta'), findsOneWidget);
 
       // Usar la meta sugerida: cambian las kcal, la proteína queda.
       await tester.tap(find.byKey(const Key('use-cut-goal')));

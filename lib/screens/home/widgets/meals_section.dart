@@ -30,7 +30,7 @@ class MealsSection extends StatelessWidget {
             title: future ? 'Aún no llega este día' : 'Sin comidas registradas',
             message: future
                 ? 'Aquí verás lo que comas ese día.'
-                : 'Saca una foto del plato o busca un alimento para registrarlo.',
+                : 'Toca la cámara para registrar tu plato con una foto.',
           );
         } else {
           content = Column(
