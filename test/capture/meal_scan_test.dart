@@ -67,6 +67,73 @@ Future<(AiOrchestratorService, List<String>)> _ai({int kcal = 700}) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  group('Modo preciso', () {
+    test('elige el Gemini Pro más nuevo y estable', () {
+      expect(
+        CloudAiClient.pickProModel([
+          'gemini-2.5-flash',
+          'gemini-2.5-pro',
+          'gemini-3-pro-preview',
+          'gemini-3-pro-image-preview',
+          'gemini-2.5-pro-preview-tts',
+          'gemini-3-flash',
+        ]),
+        'gemini-3-pro-preview',
+      );
+      expect(CloudAiClient.pickProModel(['gemini-3.1-pro-preview', 'gemini-3.1-pro']), 'gemini-3.1-pro');
+      expect(CloudAiClient.pickProModel(['gemini-2.5-flash']), isNull);
+    });
+
+    Future<(AiOrchestratorService, List<String>)> preciseAi({bool proFails = false, bool listFails = false}) async {
+      final urls = <String>[];
+      final config = AiConfigService();
+      await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k', precise: true);
+      final client = MockClient((req) async {
+        urls.add(req.url.path);
+        if (req.method == 'GET') {
+          if (listFails) return http.Response('', 503);
+          return http.Response(jsonEncode({
+            'models': [
+              {'name': 'models/gemini-2.5-flash', 'supportedGenerationMethods': ['generateContent']},
+              {'name': 'models/gemini-2.5-pro', 'supportedGenerationMethods': ['generateContent']},
+              {'name': 'models/gemini-9-pro', 'supportedGenerationMethods': ['embedContent']},
+            ],
+          }), 200);
+        }
+        if (proFails && req.url.path.contains('-pro')) return http.Response('quota', 429);
+        return http.Response(_geminiReply(700), 200);
+      });
+      return (AiOrchestratorService(config: config, cloudAi: CloudAiClient(httpClient: client)), urls);
+    }
+
+    final photo = Uint8List.fromList([1, 2, 3]);
+
+    test('con foto usa Pro y pide la lista de modelos una sola vez', () async {
+      final (ai, urls) = await preciseAi();
+      final r1 = await ai.analyzeMealPlate(imageBytes: photo);
+      await ai.analyzeMealPlate(imageBytes: photo);
+      expect(r1.engineUsed, 'gemini-2.5-pro');
+      expect(r1.usedFallback, isFalse);
+      expect(urls.where((u) => u.endsWith('/models')), hasLength(1));
+      expect(urls.where((u) => u.contains('gemini-2.5-pro:generateContent')), hasLength(2));
+    });
+
+    test('si Pro falla, el plato se analiza igual con Flash', () async {
+      final (ai, urls) = await preciseAi(proFails: true);
+      final r = await ai.analyzeMealPlate(imageBytes: photo);
+      expect(r.engineUsed, 'Gemini 2.5 Flash');
+      expect(r.usedFallback, isFalse);
+      expect(urls.last, contains('gemini-2.5-flash'));
+    });
+
+    test('sin lista de modelos (red) usa Flash y la vuelve a pedir después', () async {
+      final (ai, urls) = await preciseAi(listFails: true);
+      expect((await ai.analyzeMealPlate(imageBytes: photo)).engineUsed, 'Gemini 2.5 Flash');
+      await ai.analyzeMealPlate(imageBytes: photo);
+      expect(urls.where((u) => u.endsWith('/models')), hasLength(2));
+    });
+  });
+
   test('la descripción del usuario llega al prompt y se parsean las estadísticas completas', () async {
     final (ai, prompts) = await _ai();
     final r = await ai.analyzeMealPlate(
@@ -74,6 +141,9 @@ void main() {
       notes: 'son 200 g de puré con manteca',
     );
     expect(prompts.single, contains('son 200 g de puré con manteca'));
+    // Reglas contra los errores típicos: porciones grandes y grasas ocultas.
+    expect(prompts.single, contains('elige el mayor'));
+    expect(prompts.single, contains('grasas que no se ven'));
     expect(r.dailyNutrition.fiberGrams, 4);
     expect(r.dailyNutrition.sodiumMg, 900);
     expect(r.dailyNutrition.cholesterolMg, 120);

@@ -515,7 +515,7 @@ class WeightCard extends StatelessWidget {
         },
       ),
     );
-    controller.dispose();
+    // Sin dispose: el diálogo aún anima su cierre y usaría un controller ya liberado.
     if (kg != null && context.mounted) await context.read<DayLogCubit>().logWeight(kg);
   }
 }

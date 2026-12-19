@@ -143,6 +143,7 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         const _AiKeyRow(label: 'Clave de Gemini', provider: _KeyProvider.gemini),
                         const _AiKeyRow(label: 'Clave de Groq', provider: _KeyProvider.groq),
+                        const _PreciseRow(),
                       ],
                     ),
                   ),
@@ -388,6 +389,26 @@ class _GoalRow extends StatelessWidget {
 enum _KeyProvider { gemini, groq }
 
 /// Fila para cargar la clave de IA del usuario (queda guardada solo en este dispositivo).
+/// Gemini Pro para las fotos: estima mejor porciones y grasas, tarda más.
+class _PreciseRow extends StatelessWidget {
+  const _PreciseRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final config = context.watch<AiConfigService>();
+    return _Row(
+      title: 'Modo preciso',
+      subtitle: 'Fotos con Gemini Pro: más exacto, tarda unos segundos más',
+      trailing: CupertinoSwitch(
+        key: const Key('precise-switch'),
+        value: config.precise,
+        activeTrackColor: AppColors.primary,
+        onChanged: (v) => config.update(precise: v),
+      ),
+    );
+  }
+}
+
 class _AiKeyRow extends StatelessWidget {
   const _AiKeyRow({required this.label, required this.provider});
 

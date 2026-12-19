@@ -260,6 +260,23 @@ class AiOrchestratorService extends ChangeNotifier {
     Uint8List? imageBytes,
   ) async {
     if (config.geminiApiKey.isEmpty) return null;
+    if (config.precise && imageBytes != null) {
+      final pro = await _proModel();
+      if (pro != null) {
+        try {
+          final text = await _cloudAi.analyzeWithGemini(
+            apiKey: config.geminiApiKey,
+            prompt: prompt,
+            imageBytes: imageBytes,
+            model: pro,
+            timeout: const Duration(seconds: 90),
+          );
+          return (text, pro);
+        } catch (e) {
+          _lastError = 'Gemini Pro falló, se usó Flash: $e';
+        }
+      }
+    }
     try {
       final text = await _cloudAi.analyzeWithGemini(
         apiKey: config.geminiApiKey,
@@ -270,6 +287,22 @@ class AiOrchestratorService extends ChangeNotifier {
     } catch (e) {
       _lastError = 'Gemini falló: $e';
       return null;
+    }
+  }
+
+  /// Gemini Pro más nuevo disponible para la clave (se pregunta una vez).
+  String? _proFor;
+  String? _proCached;
+
+  Future<String?> _proModel() async {
+    final key = config.geminiApiKey;
+    if (_proFor == key) return _proCached;
+    try {
+      _proCached = CloudAiClient.pickProModel(await _cloudAi.listGeminiModels(key));
+      _proFor = key;
+      return _proCached;
+    } catch (_) {
+      return null; // sin lista (red): esta vez Flash, se reintenta en la próxima
     }
   }
 
@@ -414,7 +447,13 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
 Eres un nutricionista experto en estimar comidas a partir de fotos.
 $description
 
-Pasos: 1) identifica cada alimento del plato; 2) estima su porción en gramos (usa el plato, los cubiertos o la mano como referencia de tamaño); 3) calcula calorías y nutrientes de CADA alimento y suma el total; 4) considera aceites, salsas y aderezos aunque no se vean; 5) anota tus supuestos.
+Pasos:
+1) Identifica cada alimento del plato, incluida la forma de cocción (frito, a la plancha, hervido, al horno).
+2) Estima su porción en gramos con referencias de tamaño: un plato llano mide unos 26 cm, un tenedor unos 19 cm, una cuchara sopera unos 15 cm; la palma de una mano adulta equivale a unos 100 g de carne y un puño a 1 taza (unos 150 g de arroz o pasta cocidos).
+3) Las porciones grandes se suelen subestimar: si dudas entre dos tamaños, elige el mayor. Un plato lleno de pasta o arroz rara vez tiene menos de 250 g.
+4) Cuenta las grasas que no se ven: frito, milanesa, salteado o a la plancha lleva aceite (al menos 1 cucharada, unas 120 kcal, por porción), salvo que el usuario diga lo contrario. Suma salsas, aderezos, queso y manteca visibles.
+5) Calcula calorías y nutrientes de CADA alimento con valores de tablas estándar (como USDA) por gramo y suma el total. Comprueba que kcal ≈ 4×proteína + 4×carbohidratos + 9×grasa.
+6) Anota tus supuestos (porciones en gramos y el aceite que sumaste).
 Todos los números son para el plato completo tal como se ve, no por 100 g. Usa enteros.
 
 Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
