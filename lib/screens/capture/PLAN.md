@@ -8,9 +8,10 @@ Estas pantallas no importan nada de `home/`, `nutrition/` ni `tips/`. Para salir
 ```
 Abrir app
   └─ AuthGate ── ¿sesión guardada? ── sí ──► signedInBuilder (app de Natanael)
-        └─ no ─► LoginScreen ─┬─ Entrar como invitado ──┐
-                              ├─ Correo + contraseña ───┤──► app
-                              └─ Crear cuenta ──────────┘   (RegisterScreen)
+        └─ no ─► LoginScreen ─┬─ Google (solo si hay onGoogleSignIn real) ─┐
+                              ├─ Correo + contraseña ──────────────────────┤──► app
+                              ├─ Crear cuenta (RegisterScreen) ────────────┤
+                              └─ Entrar como invitado ─────────────────────┘
 
 
 Botón de cámara de Natanael → showScanActions (hoja de iOS de Natanael)
@@ -36,7 +37,7 @@ openMealCapture(context) (Plato, para cuando Natanael agregue la opción)
 | # | Decisión |
 |---|---|
 | Q1 | Un solo plan con auth y captura. La prioridad es captura/progreso (se ve en la demo). |
-| Q2 | La primera pantalla es Login. **Entrar como invitado** es el botón principal; correo y contraseña van debajo; Registro tiene su propia pantalla. |
+| Q2 | La primera pantalla es Login: correo y contraseña con **Entrar**, enlace a **Crear cuenta** (su propia pantalla) y **Entrar como invitado** debajo. Las cuentas son locales (viven en el dispositivo, como `AuthService` hoy). El botón de Google solo aparece si `AuthGate` recibe un `onGoogleSignIn` con OAuth real; ya no existe el selector local con cuentas de ejemplo porque dejaba entrar con cualquier correo. |
 | Q3 | `AuthGate` lee la sesión guardada y salta el login si ya existe. Al hacer `logout()` vuelve solo al login. |
 | Q4 | Los servicios se leen con `provider` (`context.read/watch`). |
 | Q5 | Salida por callbacks: `LoginScreen(onLoggedIn)` y `CaptureScreen(onResult)`. |
@@ -44,7 +45,7 @@ openMealCapture(context) (Plato, para cuando Natanael agregue la opción)
 | Q7 | Cámara y Galería (en web, "Cámara" abre el selector de archivos). Para analizar hace falta foto **o** nota. |
 | Q8 | "Ajustar mi plan" empieza cerrado: se analiza con un toque. Personas y dieta vienen del Perfil; los ingredientes excluidos van a la IA como nota oculta ("Evitar: …"). |
 | Q9 | El progreso muestra los agentes con su estado real; el ritmo visual (700 ms por agente) solo retrasa el "Listo" para que se vea el trabajo. No hay cancelar porque el servicio no lo permite. |
-| Q10 | Si el resultado es de demostración (`usedFallback`), se ve la etiqueta *"Resultado de ejemplo · configura la IA para un análisis real"*. |
+| Q10 | Si el resultado es de demostración (`usedFallback`), se ve la etiqueta *"Resultado de ejemplo · configura la IA para un análisis real"*. En Alacena/Ticket, `ReviewScreen(isDemoResult: true)` avisa y **no deja guardar**: solo ofrece "Tomar otra foto". La despensa real nunca recibe ingredientes de ejemplo. |
 | Q11 | Hay pruebas en `test/screens/auth/` y `test/screens/capture/`. |
 | Q12 | La documentación es este archivo. |
 | Q13 | Se usa el botón y la hoja de cámara de Natanael (`showScanActions`). Anne implementa su contrato `ScanLauncher` con `CaptureScanLauncher`; ya no existe `ScanFab`. |
@@ -71,7 +72,8 @@ openMealCapture(context) (Plato, para cuando Natanael agregue la opción)
 |---|---|
 | `auth/auth.dart` | Export único: `import 'package:alacena/screens/auth/auth.dart';` |
 | `auth/auth_gate.dart` | `AuthGate(signedInBuilder: ...)`: carga, login o app. |
-| `auth/login_screen.dart` | `LoginScreen({onLoggedIn})`: invitado, correo y contraseña, link a registro. |
+| `auth/login_screen.dart` | `LoginScreen({onLoggedIn, onGoogleSignIn})`: correo y contraseña, link a registro, invitado y Google solo con OAuth real. |
+| `auth/google_sign_in_sheet.dart` | Solo el contrato `GoogleSignInHandler` para conectar Google real desde `AuthService`. |
 | `auth/register_screen.dart` | `RegisterScreen()`: nombre, correo y contraseña. Termina con `pop(true)`. |
 | `capture/capture.dart` | Export único: `import 'package:alacena/screens/capture/capture.dart';` |
 | `capture/capture_scan_launcher.dart` | `CaptureScanLauncher` (contrato `ScanLauncher` de Natanael) y `openMealCapture(context)`. |
@@ -127,9 +129,9 @@ runApp(
 
 ## Pruebas
 
-- `test/screens/auth/auth_screens_test.dart`: el invitado entra, se muestra el error del servicio, el registro crea la cuenta, y `AuthGate` muestra el login o salta a la app.
+- `test/screens/auth/auth_screens_test.dart`: sin Google real no hay botón de Google; el invitado entra; correo y contraseña inician sesión y una contraseña incorrecta muestra el error; "Crear cuenta" entra directo a la app; Google inyectado funciona, se puede cancelar y muestra sus errores; `AuthGate` muestra el login o salta a la app.
 - `test/screens/capture/capture_screens_test.dart`: "Analizar" se activa solo con foto o nota; cancelar la galería no lo activa; la foto se puede quitar; el modo Plato oculta el formulario; el presupuesto vacío bloquea; el progreso llega al resultado demo y entrega `onResult`.
-- `test/screens/capture/review_and_launcher_test.dart`: la revisión corrige, quita y confirma solo lo que quedó; sin ingredientes no deja confirmar; `CaptureScanLauncher` va de la foto a la despensa, vuelve a la pantalla de origen y avisa.
+- `test/screens/capture/review_and_launcher_test.dart`: la revisión corrige, quita y confirma solo lo que quedó; sin ingredientes no deja confirmar; un resultado de ejemplo avisa y no deja guardar; `CaptureScanLauncher` va de la foto a la despensa con la respuesta de la IA, vuelve a la pantalla de origen y avisa; sin IA el ejemplo no llega a la despensa.
 
 ## Antes de hacer push
 

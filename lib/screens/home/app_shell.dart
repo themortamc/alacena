@@ -70,7 +70,7 @@ class _AppShellState extends State<AppShell> {
       widget.nutritionBuilder ??
           (_) => const ComingSoonScreen(
                 title: 'Nutrición',
-                emoji: '🥗',
+                icon: CupertinoIcons.chart_pie,
                 message: 'Aquí verás el detalle nutricional de tus platos: '
                     'calorías, macros y porciones.',
               ),

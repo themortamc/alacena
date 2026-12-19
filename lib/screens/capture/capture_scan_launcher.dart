@@ -137,6 +137,7 @@ Future<void> _openPantry(
               builder: (_) => ReviewScreen(
                 title: receipt ? 'Revisar ticket' : 'Revisar',
                 items: result.ingredients,
+                isDemoResult: result.usedFallback,
                 onRetake: () => navigator.popUntil(
                   (route) =>
                       route.settings.name == _captureRoute || route.isFirst,

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSlidingSegmentedControl;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../models/models.dart';
 import '../../services/services.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/expandable.dart';
 import '../home/cubit/day_log_cubit.dart';
 import 'capture_request.dart';
 import 'widgets/ui_kit.dart';
@@ -255,7 +257,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
                 ],
               ),
             ),
-          if (_result.ingredients.isNotEmpty) ...[
+          if (_result.ingredients.isNotEmpty || _result.assumptions.isNotEmpty) ...[
             const SizedBox(height: 12),
             AnneCard(
               padding: const EdgeInsets.all(18),
@@ -268,51 +270,39 @@ class _MealResultScreenState extends State<MealResultScreen> {
                       label: i.quantity.isEmpty ? i.name : '${i.name} · ${i.quantity}',
                       value: i.kcal == null ? '' : '${i.kcal} kcal',
                     ),
-                ],
-              ),
-            ),
-          ],
-          if (_result.assumptions.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            AnneCard(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SectionLabel('Supuestos'),
-                  for (final a in _result.assumptions)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text('• $a', style: TextStyle(color: AppColors.textSecondary)),
+                  if (_result.assumptions.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Supusimos: ${_result.assumptions.join(' · ')}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: AppColors.textTertiary,
+                      ),
                     ),
+                  ],
                 ],
               ),
             ),
           ],
           const SizedBox(height: 12),
-          AnneCard(
-            padding: const EdgeInsets.all(18),
+          ExpandableTile(
+            title: '¿Algo no cuadra?',
+            subtitle: pkg ? 'Dinos qué producto es y recalculamos' : 'Agrega detalles y recalculamos',
+            icon: Icons.tune,
+            initiallyExpanded: _error != null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionLabel('¿Algo no cuadra?'),
-                const SizedBox(height: 4),
-                Text(
-                  pkg
-                      ? 'Si la etiqueta no se leyó bien, dinos qué producto es o qué ves y recalculamos.'
-                      : 'Cuéntanos qué más tenía (cantidades, aceite, salsas) y recalculamos.',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                ),
-                const SizedBox(height: 10),
                 TextField(
                   key: const Key('meal-extra'),
                   controller: _extra,
-                  minLines: 2,
-                  maxLines: 4,
+                  minLines: 1,
+                  maxLines: 3,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: alacenaInputDecoration(
                     label: 'Más detalles',
-                    hint: 'Ej.: eran 200 g de arroz y lo freí con 2 cucharadas de aceite',
+                    hint: 'Ej.: 200 g de arroz, frito con aceite',
                   ),
                 ),
                 if (_error != null) ...[
@@ -330,26 +320,24 @@ class _MealResultScreenState extends State<MealResultScreen> {
               ],
             ),
           ),
-          if (_result.usedFallback) ...[
-            const SizedBox(height: 12),
-            Text(
-              'Resultado de ejemplo: no se guarda en tu diario. Carga tu clave de IA en Perfil para un análisis real.',
-              key: Key('meal-demo-badge'),
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-            ),
-          ],
           const SizedBox(height: 16),
           if (hasLog) ...[
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final t in MealType.values)
-                  ChoiceChip(
-                    label: Text('${t.emoji} ${t.label}'),
-                    selected: t == _type,
-                    onSelected: (_) => setState(() => _type = t),
-                  ),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: CupertinoSlidingSegmentedControl<MealType>(
+                key: const Key('meal-type'),
+                groupValue: _type,
+                children: {
+                  for (final t in MealType.values)
+                    t: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(t.label, style: const TextStyle(fontSize: 13)),
+                    ),
+                },
+                onValueChanged: (t) {
+                  if (t != null) setState(() => _type = t);
+                },
+              ),
             ),
             const SizedBox(height: 12),
           ],
@@ -362,7 +350,10 @@ class _MealResultScreenState extends State<MealResultScreen> {
             TextButton(onPressed: widget.onDone, child: const Text('Descartar')),
           const SizedBox(height: 8),
           Text(
-            'Es una estimación a partir de la foto: puede variar según la porción y la preparación.',
+            _result.usedFallback
+                ? 'Resultado de ejemplo: no se guarda en tu diario. Agrega tu clave de IA en Perfil.'
+                : 'Estimación a partir de la foto; puede variar.',
+            key: _result.usedFallback ? const Key('meal-demo-badge') : null,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textTertiary, fontSize: 12),
           ),

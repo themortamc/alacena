@@ -51,7 +51,7 @@ class DayRingsCard extends StatelessWidget {
           _RingData('Proteína', '${eaten.protein}/${goal.protein}', 'G', p(eaten.protein, goal.protein), AppColors.protein),
           if (state.isToday)
             _RingData('Agua', '${(water / 1000).toStringAsFixed(1)}/${(waterGoal / 1000).toStringAsFixed(1)}', 'L',
-                p(water, waterGoal), AppColors.water),
+                p(water, waterGoal), AppColors.ringWater),
         ];
 
         return GlassCard(
@@ -246,7 +246,7 @@ class WeekCard extends StatelessWidget {
                       label: diff > 0 ? 'Sobre la meta' : 'Bajo la meta',
                       value: '${_thousands(diff.abs())} kcal/día',
                       up: diff > 0,
-                      color: diff > 0 ? AppColors.missing : AppColors.water,
+                      color: diff > 0 ? AppColors.missing : AppColors.ringWater,
                     ),
                   ],
                 ),

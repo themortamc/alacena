@@ -1,9 +1,11 @@
 /// Widgets base compartidos de Alacena (estilo vidrio + iOS).
 library;
 
+export 'app_card.dart';
 export 'apple_scaffold.dart';
 export 'calorie_ring.dart';
 export 'empty_state.dart';
+export 'expandable.dart';
 export 'fade_slide_in.dart';
 export 'glass_background.dart';
 export 'glass_card.dart';

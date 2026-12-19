@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../widgets/widgets.dart';
 
@@ -7,12 +7,12 @@ class ComingSoonScreen extends StatelessWidget {
   const ComingSoonScreen({
     super.key,
     required this.title,
-    required this.emoji,
+    this.icon = CupertinoIcons.hourglass,
     required this.message,
   });
 
   final String title;
-  final String emoji;
+  final IconData icon;
   final String message;
 
   @override
@@ -24,7 +24,7 @@ class ComingSoonScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
           sliver: SliverToBoxAdapter(
             child: EmptyState(
-              emoji: emoji,
+              icon: icon,
               title: 'Próximamente',
               message: message,
             ),

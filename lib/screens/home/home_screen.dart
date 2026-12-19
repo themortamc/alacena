@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
 import '../../widgets/widgets.dart';
@@ -20,12 +19,13 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppleScaffold(
+      eyebrow: 'Alacena',
       title: 'Inicio',
       trailing: const _ShoppingCartButton(),
       onRefresh: () => context.read<PantryCubit>().load(),
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
           sliver: SliverList.list(
             children: [
               FadeSlideIn(delay: _d(0), child: const PantrySummaryCard()),
@@ -47,45 +47,15 @@ class _ShoppingCartButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = context.select((ShoppingListCubit c) => c.state.pendingCount);
-    return Semantics(
-      button: true,
-      label: 'Lista de compras, $count pendientes',
-      child: CupertinoButton(
-        padding: EdgeInsets.zero,
-        minimumSize: const Size(44, 44),
-        onPressed: () => pushApple(
-          context,
-          title: 'Lista de compras',
-          builder: (_) => const ShoppingListScreen(),
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            const Icon(CupertinoIcons.cart, size: 26),
-            Positioned(
-              right: -6,
-              top: -4,
-              child: AnimatedScale(
-                scale: count > 0 ? 1 : 0,
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutBack,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  constraints: const BoxConstraints(minWidth: 18),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE11D48),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '$count',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+    return IconCircleButton(
+      icon: CupertinoIcons.cart,
+      iconSize: 21,
+      badge: count,
+      semanticLabel: 'Lista de compras, $count pendientes',
+      onPressed: () => pushApple(
+        context,
+        title: 'Lista de compras',
+        builder: (_) => const ShoppingListScreen(),
       ),
     );
   }
@@ -97,24 +67,42 @@ class _RestaurantsEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
+    return AppCard(
+      padding: const EdgeInsets.all(14),
       onTap: () => Navigator.of(context).push(
         CupertinoPageRoute<void>(builder: (_) => const RestaurantsScreen()),
       ),
       child: Row(
         children: [
-          const Text('📍', style: TextStyle(fontSize: 22)),
-          const SizedBox(width: 10),
+          IconTile(
+            icon: CupertinoIcons.location_solid,
+            color: AppColors.accent,
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Restaurantes cerca', style: AppText.headline),
-                Text('Mapa con opciones según tu dieta', style: AppText.footnote),
+                Text(
+                  'Restaurantes cerca',
+                  style: AppText.headline.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Opciones filtradas según tu dieta',
+                  style: AppText.footnote.copyWith(fontSize: 12.5),
+                ),
               ],
             ),
           ),
-          Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
+          Icon(
+            CupertinoIcons.chevron_right,
+            size: 17,
+            color: AppColors.textTertiary,
+          ),
         ],
       ),
     );

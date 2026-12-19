@@ -4,9 +4,13 @@ import 'macro_calculator_screen.dart';
 import 'nutrition_screen.dart';
 
 export 'data/food_repository.dart';
+export 'data/nutrition_profile_store.dart';
 export 'domain/benefit_engine.dart';
 export 'domain/calorie_calculator.dart';
 export 'domain/food_item.dart';
+export 'domain/nutrition_target.dart';
+export 'domain/food_matcher.dart';
+export 'domain/personalization_engine.dart';
 export 'food_detail_screen.dart';
 export 'macro_calculator_screen.dart';
 export 'nutrition_screen.dart' show NutritionScreen;

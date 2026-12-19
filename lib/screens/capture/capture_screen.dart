@@ -382,13 +382,14 @@ class _CaptureScreenState extends State<CaptureScreen> {
             : widget.packaged
                 ? 'Ej.: galletitas de avena, voy a comer 4'
                 : 'Ej.: pollo a la plancha (150 g) con arroz y 1 cda de aceite',
+        // Sin foto, el motivo ya aparece junto a "Analizar con IA".
         helper: _imageBytes == null
-            ? 'Sin foto, escribe al menos una nota para analizar.'
+            ? null
             : isPantry
                 ? 'Opcional: ayuda a la IA a ser más precisa.'
                 : widget.packaged
-                    ? 'Opcional: si la etiqueta no se ve bien, di qué producto es y cuánto vas a comer.'
-                    : 'Opcional, pero mejora la estimación: ingredientes, porción, aceite o salsas.',
+                    ? 'Opcional: di qué producto es y cuánto vas a comer.'
+                    : 'Opcional: porción, aceite o salsas.',
       ),
     );
   }
@@ -475,15 +476,12 @@ class _PlanToggle extends StatelessWidget {
                 padding: const EdgeInsets.all(kCardInnerPadding),
                 child: Row(
                   children: [
-                    Container(
+                    SizedBox(
                       width: 40,
                       height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(kCardInnerRadius),
-                      ),
                       child: Icon(
                         Icons.tune_rounded,
+                        size: 28,
                         color: AppColors.primary,
                       ),
                     ),
@@ -845,24 +843,12 @@ class _PhotoCard extends StatelessWidget {
                                   : Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        AnimatedContainer(
-                                          duration: duration,
+                                        SizedBox(
                                           width: 68,
                                           height: 68,
-                                          decoration: BoxDecoration(
-                                            color: accent.withValues(
-                                              alpha: 0.14,
-                                            ),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: accent.withValues(
-                                                alpha: 0.24,
-                                              ),
-                                            ),
-                                          ),
                                           child: Icon(
                                             Icons.add_a_photo_outlined,
-                                            size: 30,
+                                            size: 38,
                                             color: accent,
                                           ),
                                         ),

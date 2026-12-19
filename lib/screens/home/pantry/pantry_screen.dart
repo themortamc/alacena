@@ -72,7 +72,7 @@ class PantryScreen extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
                 sliver: SliverToBoxAdapter(
                   child: EmptyState(
-                    emoji: '🔍',
+                    icon: CupertinoIcons.search,
                     title: 'Nada coincide',
                     message: 'Prueba con otro nombre o quita el filtro.',
                   ),
@@ -86,7 +86,7 @@ class PantryScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SectionHeader(title: '${entry.key.emoji} ${entry.key.label}'),
+                        SectionHeader(title: '${entry.key.label} · ${entry.value.length}'),
                         GlassCard(
                           blur: false,
                           strong: true,
@@ -149,11 +149,7 @@ class _PantryTile extends StatelessWidget {
               width: 40,
               height: 40,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(PantryVisuals.emojiFor(item), style: const TextStyle(fontSize: 20)),
+              child: Text(PantryVisuals.emojiFor(item), style: const TextStyle(fontSize: 26)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -200,7 +196,7 @@ class _CategoryFilter extends StatelessWidget {
           _FilterChip(label: 'Todas', selected: selected == null, onTap: () => onSelected(null)),
           for (final c in categories)
             _FilterChip(
-              label: '${c.emoji} ${c.label}',
+              label: c.label,
               selected: selected == c,
               onTap: () => onSelected(selected == c ? null : c),
             ),
@@ -229,14 +225,14 @@ class _FilterChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? AppColors.textPrimary : AppColors.surface.withValues(alpha: 0.75),
+            color: selected ? AppColors.inverse : AppColors.surface.withValues(alpha: 0.75),
             borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(color: selected ? AppColors.textPrimary : AppColors.border),
+            border: Border.all(color: selected ? AppColors.inverse : AppColors.border),
           ),
           child: Text(
             label,
             style: AppText.footnote.copyWith(
-              color: selected ? Colors.white : AppColors.textPrimary,
+              color: selected ? AppColors.onInverse : AppColors.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -251,9 +247,9 @@ class _EmptyPantry extends StatelessWidget {
   Widget build(BuildContext context) {
     final launcher = context.read<ScanLauncher>();
     return EmptyState(
-      emoji: '🧺',
+      icon: CupertinoIcons.cube_box,
       title: 'Tu despensa está vacía',
-      message: 'Carga lo que tienes en casa para saber qué puedes cocinar.',
+      message: 'Agrega lo que tienes en casa para ver qué cocinar.',
       actions: [
         PillButton(
           label: 'Escanear alacena',

@@ -12,17 +12,16 @@ class PantrySummaryCard extends StatelessWidget {
   const PantrySummaryCard({super.key});
 
   void _openPantry(BuildContext context) => pushApple(
-        context,
-        title: 'Despensa',
-        builder: (_) => const PantryScreen(),
-      );
+    context,
+    title: 'Despensa',
+    builder: (_) => const PantryScreen(),
+  );
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<PantryCubit, PantryState>(
       builder: (context, state) {
-        return GlassCard(
-          strong: true,
+        return AppCard(
           padding: const EdgeInsets.all(18),
           onTap: state.items.isEmpty ? null : () => _openPantry(context),
           child: AnimatedSize(
@@ -31,16 +30,18 @@ class PantrySummaryCard extends StatelessWidget {
             alignment: Alignment.topCenter,
             child: switch (state.status) {
               PantryStatus.initial || PantryStatus.loading => const SizedBox(
-                  height: 140,
-                  child: Center(child: CupertinoActivityIndicator()),
-                ),
-              PantryStatus.failure => _Failure(onRetry: context.read<PantryCubit>().load),
+                height: 140,
+                child: Center(child: CupertinoActivityIndicator()),
+              ),
+              PantryStatus.failure => _Failure(
+                onRetry: context.read<PantryCubit>().load,
+              ),
               PantryStatus.ready when state.items.isEmpty => const _Empty(),
               PantryStatus.ready => _Summary(
-                  state: state,
-                  today: context.read<PantryCubit>().today,
-                  onOpen: () => _openPantry(context),
-                ),
+                state: state,
+                today: context.read<PantryCubit>().today,
+                onOpen: () => _openPantry(context),
+              ),
             },
           ),
         );
@@ -50,34 +51,19 @@ class PantrySummaryCard extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({this.trailing});
-
-  final Widget? trailing;
+  const _Header();
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Text('🧺', style: TextStyle(fontSize: 18)),
-        ),
-        const SizedBox(width: 10),
-        Expanded(child: Text('Tu despensa', style: AppText.headline)),
-        ?trailing,
-      ],
-    );
-  }
+  Widget build(BuildContext context) =>
+      Text('TU DESPENSA', style: AppType.eyebrow);
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({required this.state, required this.today, required this.onOpen});
+  const _Summary({
+    required this.state,
+    required this.today,
+    required this.onOpen,
+  });
 
   final PantryState state;
   final DateTime today;
@@ -88,26 +74,43 @@ class _Summary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Header(
-          trailing: Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
-        ),
-        const SizedBox(height: 14),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TweenAnimationBuilder<int>(
-              tween: IntTween(begin: 0, end: state.items.length),
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeOutCubic,
-              builder: (_, v, _) => Text('$v', style: AppText.largeTitle.copyWith(fontSize: 40, height: 1)),
-            ),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                'insumos en ${state.presentCategories.length} categorías',
-                style: AppText.footnote,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _Header(),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      TweenAnimationBuilder<int>(
+                        tween: IntTween(begin: 0, end: state.items.length),
+                        duration: const Duration(milliseconds: 700),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, v, _) =>
+                            Text('$v', style: AppType.bigNumber),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'insumos en ${state.presentCategories.length} categorías',
+                          style: AppType.support,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
+            ),
+            IconCircleButton(
+              icon: CupertinoIcons.chevron_right,
+              iconSize: 17,
+              semanticLabel: 'Abrir despensa',
+              onPressed: onOpen,
             ),
           ],
         ),
@@ -118,6 +121,8 @@ class _Summary extends StatelessWidget {
               child: PillButton(
                 label: 'Agregar',
                 icon: CupertinoIcons.plus,
+                color: AppColors.buttonPrimary,
+                elevated: true,
                 expand: true,
                 onPressed: () => showScanActions(context),
               ),
@@ -127,6 +132,7 @@ class _Summary extends StatelessWidget {
               child: PillButton(
                 label: 'Ver despensa',
                 primary: false,
+                tonal: true,
                 expand: true,
                 onPressed: onOpen,
               ),
@@ -153,7 +159,7 @@ class _Empty extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Carga lo que tienes en casa y te diré qué puedes cocinar.',
-          style: AppText.footnote,
+          style: AppType.support,
         ),
         const SizedBox(height: 16),
         Wrap(
@@ -163,18 +169,22 @@ class _Empty extends StatelessWidget {
             PillButton(
               label: 'Escanear alacena',
               icon: CupertinoIcons.camera_fill,
+              color: AppColors.buttonPrimary,
+              elevated: true,
               onPressed: () => launcher.launch(context, ScanKind.pantryPhoto),
             ),
             PillButton(
               label: 'Escanear ticket',
               icon: CupertinoIcons.doc_text_fill,
               primary: false,
+              tonal: true,
               onPressed: () => launcher.launch(context, ScanKind.receiptPhoto),
             ),
             PillButton(
               label: 'Elegir del catálogo',
               icon: CupertinoIcons.square_grid_2x2_fill,
               primary: false,
+              tonal: true,
               onPressed: () => launcher.launch(context, ScanKind.catalog),
             ),
           ],
@@ -198,7 +208,11 @@ class _Failure extends StatelessWidget {
         const SizedBox(height: 14),
         Text('No pudimos leer tu despensa', style: AppText.headline),
         const SizedBox(height: 12),
-        PillButton(label: 'Reintentar', icon: CupertinoIcons.refresh, onPressed: onRetry),
+        PillButton(
+          label: 'Reintentar',
+          icon: CupertinoIcons.refresh,
+          onPressed: onRetry,
+        ),
       ],
     );
   }

@@ -129,7 +129,9 @@ void main() {
     expect(find.textContaining('Milanesa frita en aceite'), findsOneWidget);
 
     // Recalcular con más detalles: el texto nuevo viaja a la IA.
-    await tester.scrollUntilVisible(find.byKey(const Key('meal-extra')), 200);
+    await tester.scrollUntilVisible(find.text('¿Algo no cuadra?'), 200);
+    await tester.tap(find.text('¿Algo no cuadra?'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('meal-extra')), 'con 2 cucharadas de aceite');
     await tester.tap(find.text('Recalcular'));
     await tester.pumpAndSettle();
@@ -138,13 +140,17 @@ void main() {
     expect(prompts.last, contains('milanesa')); // conserva la descripción original
 
     // Comió la mitad del plato: se guarda la mitad de todo.
-    await tester.scrollUntilVisible(find.byKey(const Key('eaten-0.5')), -200, scrollable: find.byType(Scrollable).first);
+    // Hasta el total (arriba de los chips) para que la barra de título no los tape.
+    await tester.scrollUntilVisible(find.byKey(const Key('meal-kcal')), -200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('eaten-0.5')));
     await tester.pump();
-    expect(find.text('350'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('meal-kcal'))).data, '350');
 
     // Guardar en mis comidas.
-    await tester.scrollUntilVisible(find.text('Guardar en mis comidas'), 200, scrollable: find.byType(Scrollable).first);
+    // Hasta "Descartar" (debajo del botón) para que el botón no quede al borde.
+    await tester.scrollUntilVisible(find.text('Descartar'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Guardar en mis comidas'));
     await tester.pumpAndSettle();
     expect(done, isTrue);

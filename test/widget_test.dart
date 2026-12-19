@@ -29,7 +29,7 @@ void main() {
     await _pumpAlacena(tester);
 
     expect(find.text('Inicio'), findsWidgets);
-    expect(find.text('Tu despensa'), findsOneWidget);
+    expect(find.text('TU DESPENSA'), findsOneWidget);
     expect(find.text('¿Qué quieres cocinar?'), findsOneWidget);
   });
 
@@ -68,7 +68,7 @@ void main() {
 
   testWidgets('Sin sesión guardada la app abre directo en Inicio, sin login', (tester) async {
     await _pumpAlacena(tester);
-    expect(find.text('Tu despensa'), findsOneWidget);
+    expect(find.text('TU DESPENSA'), findsOneWidget);
     expect(find.text('Cerrar sesión'), findsNothing);
   });
 

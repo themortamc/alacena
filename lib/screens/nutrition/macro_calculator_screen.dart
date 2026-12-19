@@ -8,17 +8,23 @@ import '../home/cubit/profile_cubit.dart';
 
 import '../../theme/app_theme.dart';
 import '../../widgets/apple_scaffold.dart';
+import '../../widgets/expandable.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/pill_button.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/responsive_shell.dart';
-import '../../widgets/section_header.dart';
+import 'data/nutrition_profile_store.dart';
 import 'domain/calorie_calculator.dart';
 import 'utils/nutrition_format.dart';
 
 /// Formulario que estima calorías y macros diarios con Mifflin-St Jeor.
+///
+/// Cuando se abre como hoja modal, [closeOnSave] hace que se cierre al guardar
+/// el plan; la portada de Nutrición muestra el resumen guardado.
 class MacroCalculatorScreen extends StatefulWidget {
-  const MacroCalculatorScreen({super.key});
+  const MacroCalculatorScreen({super.key, this.closeOnSave = false});
+
+  final bool closeOnSave;
 
   @override
   State<MacroCalculatorScreen> createState() => _MacroCalculatorScreenState();
@@ -29,11 +35,14 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
   final _heightController = TextEditingController(text: '170');
   final _weightController = TextEditingController(text: '70');
 
+  final _store = const LocalNutritionProfileStore();
+
   Sex _sex = Sex.male;
   ActivityLevel _activity = ActivityLevel.moderate;
   FitnessGoal _goal = FitnessGoal.maintain;
   MacroPlan? _plan;
   String? _error;
+  bool _saved = false;
 
   @override
   void dispose() {
@@ -43,7 +52,7 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
     super.dispose();
   }
 
-  void _calculate() {
+  Future<void> _calculate() async {
     FocusScope.of(context).unfocus();
     final age = int.tryParse(_ageController.text.trim());
     final height = double.tryParse(_heightController.text.trim().replaceAll(',', '.'));
@@ -66,17 +75,32 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
       return;
     }
 
+    final plan = CalorieCalculator.calculate(CalculatorInput(
+      sex: _sex,
+      age: age!,
+      heightCm: height!,
+      weightKg: weight!,
+      activity: _activity,
+      goal: _goal,
+    ));
+
     setState(() {
       _error = null;
-      _plan = CalorieCalculator.calculate(CalculatorInput(
-        sex: _sex,
-        age: age!,
-        heightCm: height!,
-        weightKg: weight!,
-        activity: _activity,
-        goal: _goal,
-      ));
+      _plan = plan;
+      _saved = false;
     });
+
+    // El plan alimenta las recomendaciones de "Aprovecha tu despensa".
+    try {
+      await _store.savePlan(plan);
+      if (mounted) setState(() => _saved = true);
+    } catch (_) {
+      // Sin almacenamiento disponible: el plan sigue visible en esta visita.
+    }
+
+    if (widget.closeOnSave && mounted) {
+      Navigator.of(context).pop(true);
+    }
   }
 
   @override
@@ -92,11 +116,8 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Tus números, tu plan.', style: AppText.title.copyWith(fontSize: 24)),
-                  const SizedBox(height: 6),
                   Text(
-                    'Estimamos tus calorías y macros con la fórmula Mifflin-St Jeor, '
-                    'la misma base que usan nutricionistas y calculadoras profesionales.',
+                    'Calorías y macros según tu cuerpo y tu objetivo.',
                     style: AppText.footnote.copyWith(height: 1.4),
                   ),
                 ],
@@ -121,9 +142,8 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
             sliver: SliverToBoxAdapter(
               child: Text(
-                'Estimación para adultos sanos. No sustituye la valoración de un '
-                'profesional de la salud; si tienes una condición médica, embarazo '
-                'o entrenas a alto nivel, consulta antes de cambiar tu alimentación.',
+                'Estimación para adultos sanos. No sustituye a un profesional '
+                'de la salud.',
                 style: AppText.caption.copyWith(color: AppColors.textTertiary, height: 1.4),
               ),
             ),
@@ -224,7 +244,7 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
           ],
           const SizedBox(height: 8),
           PillButton(
-            label: 'Calcular mis macros',
+            label: widget.closeOnSave ? 'Guardar mi plan' : 'Calcular mis macros',
             icon: CupertinoIcons.flame,
             expand: true,
             onPressed: _calculate,
@@ -318,20 +338,34 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
               },
             ),
           ],
+          if (_saved) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(CupertinoIcons.check_mark_circled_solid,
+                    size: 16, color: AppColors.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Plan guardado',
+                    style: AppText.caption.copyWith(color: AppColors.primary),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 
   Widget _buildMethod() {
-    return GlassCard(
-      blur: false,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+    return ExpandableTile(
+      title: '¿Cómo lo calculamos?',
+      icon: CupertinoIcons.info_circle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionHeader(title: 'Cómo lo calculamos'),
-          const SizedBox(height: 2),
           Text(
             'Mifflin-St Jeor: 10 × peso + 6,25 × altura − 5 × edad + 5 (hombre) '
             'o −161 (mujer). Después multiplicamos por tu actividad (1,2–1,9) y '
@@ -448,10 +482,10 @@ class _GoalOption extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  String get _emoji => switch (goal) {
-        FitnessGoal.lose => '🔥',
-        FitnessGoal.maintain => '⚖️',
-        FitnessGoal.gain => '💪',
+  IconData get _icon => switch (goal) {
+        FitnessGoal.lose => CupertinoIcons.arrow_down_right,
+        FitnessGoal.maintain => CupertinoIcons.equal,
+        FitnessGoal.gain => CupertinoIcons.arrow_up_right,
       };
 
   @override
@@ -470,7 +504,11 @@ class _GoalOption extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Text(_emoji, style: const TextStyle(fontSize: 18)),
+            Icon(
+              _icon,
+              size: 18,
+              color: selected ? AppColors.primary : AppColors.textSecondary,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(

@@ -19,6 +19,7 @@ class ReviewScreen extends StatefulWidget {
     this.imageBytes,
     this.onRetake,
     this.title = 'Revisar',
+    this.isDemoResult = false,
   });
 
   final List<DetectedIngredient> items;
@@ -33,6 +34,11 @@ class ReviewScreen extends StatefulWidget {
   final VoidCallback? onRetake;
 
   final String title;
+
+  /// `true` si la IA no respondió y el servicio entregó ingredientes de
+  /// ejemplo (`AlacenaAnalysisResult.usedFallback`). En ese caso no se deja
+  /// guardar: la despensa real nunca recibe datos inventados.
+  final bool isDemoResult;
 
   @override
   State<ReviewScreen> createState() => _ReviewScreenState();
@@ -139,7 +145,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       for (final row in _rows)
         if (row.isValid) row.toDetected(),
     ];
-    if (items.isEmpty || _saving) return;
+    if (items.isEmpty || _saving || widget.isDemoResult) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _saving = true;
@@ -169,16 +175,33 @@ class _ReviewScreenState extends State<ReviewScreen> {
             InlineError(error),
             const SizedBox(height: 8),
           ],
-          PrimaryActionButton(
-            key: const Key('review-confirm'),
-            label: count == 1
-                ? 'Agregar 1 a mi despensa'
-                : 'Agregar $count a mi despensa',
-            icon: Icons.inventory_2_outlined,
-            busy: _saving,
-            onPressed: count == 0 ? null : _confirm,
-          ),
-          if (count == 0 && _rows.isNotEmpty) ...[
+          if (widget.isDemoResult) ...[
+            const InlineError(
+              'La IA no respondió y estos ingredientes son de ejemplo, '
+              'así que no se guardan. Toma otra foto o carga tu clave de IA '
+              'en Perfil.',
+              key: Key('review-demo-warning'),
+            ),
+            if (widget.onRetake != null) ...[
+              const SizedBox(height: 8),
+              PrimaryActionButton(
+                key: const Key('review-demo-retake'),
+                label: 'Tomar otra foto',
+                icon: Icons.photo_camera_outlined,
+                onPressed: widget.onRetake,
+              ),
+            ],
+          ] else
+            PrimaryActionButton(
+              key: const Key('review-confirm'),
+              label: count == 1
+                  ? 'Agregar 1 a mi despensa'
+                  : 'Agregar $count a mi despensa',
+              icon: Icons.inventory_2_outlined,
+              busy: _saving,
+              onPressed: count == 0 ? null : _confirm,
+            ),
+          if (!widget.isDemoResult && count == 0 && _rows.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               'Escribe al menos un nombre para continuar.',
@@ -454,16 +477,12 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          Container(
+          SizedBox(
             width: 64,
             height: 64,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
             child: Icon(
               Icons.search_off_rounded,
-              size: 30,
+              size: 40,
               color: AppColors.primary,
             ),
           ),

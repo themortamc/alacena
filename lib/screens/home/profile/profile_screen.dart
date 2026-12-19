@@ -91,8 +91,8 @@ class ProfileScreen extends StatelessWidget {
                         _Row(
                           title: 'Recordatorios',
                           subtitle: HydrationReminders.supported
-                              ? 'Un aviso para tomar agua entre las 8:00 y las 22:00'
-                              : 'Disponibles en la app de celular',
+                              ? 'Entre las 8:00 y las 22:00'
+                              : 'Solo en la app de celular',
                           trailing: CupertinoSwitch(
                             value: s.hydrationReminders,
                             activeTrackColor: AppColors.primary,
