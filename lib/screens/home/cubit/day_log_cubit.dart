@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../models/models.dart';
 import '../data/meal_log_repository.dart';
+import '../domain/adaptive_tdee.dart';
 
 class DayLogState {
   const DayLogState({
@@ -10,6 +11,8 @@ class DayLogState {
     required this.week,
     this.meals = const [],
     this.weekTotals = const [],
+    this.weights = const {},
+    this.recentKcal = const {},
     this.loading = true,
   });
 
@@ -22,7 +25,22 @@ class DayLogState {
 
   /// Totales de cada día de [week] (null = sin comidas o día futuro).
   final List<Macros?> weekTotals;
+
+  /// Pesadas por día y kcal registradas de las últimas 4 semanas: alimentan
+  /// el gasto real ([AdaptiveTdee]).
+  final Map<DateTime, double> weights;
+  final Map<DateTime, int> recentKcal;
   final bool loading;
+
+  double? get latestWeight {
+    if (weights.isEmpty) return null;
+    final last = weights.keys.reduce((a, b) => a.isAfter(b) ? a : b);
+    return weights[last];
+  }
+
+  bool get weighedToday => weights.containsKey(today);
+
+  TdeeEstimate? get tdee => AdaptiveTdee.estimate(weights: weights, intake: recentKcal, today: today);
 
   Macros get consumed => meals.fold(Macros.zero, (sum, m) => sum + m.macros);
 
@@ -35,6 +53,8 @@ class DayLogState {
     DateTime? selectedDay,
     List<MealEntry>? meals,
     List<Macros?>? weekTotals,
+    Map<DateTime, double>? weights,
+    Map<DateTime, int>? recentKcal,
     bool? loading,
   }) =>
       DayLogState(
@@ -43,6 +63,8 @@ class DayLogState {
         week: week,
         meals: meals ?? this.meals,
         weekTotals: weekTotals ?? this.weekTotals,
+        weights: weights ?? this.weights,
+        recentKcal: recentKcal ?? this.recentKcal,
         loading: loading ?? this.loading,
       );
 }
@@ -76,7 +98,17 @@ class DayLogCubit extends Cubit<DayLogState> {
       final meals = d.isAfter(state.today) ? const <MealEntry>[] : await _repository.mealsFor(d);
       totals.add(meals.isEmpty ? null : meals.fold<Macros>(Macros.zero, (s, m) => s + m.macros));
     }
-    if (!isClosed) emit(state.copyWith(weekTotals: totals));
+    final from = state.today.subtract(const Duration(days: AdaptiveTdee.window - 1));
+    final recent = await _repository.dailyKcal(from, state.today);
+    final weights = await _repository.weights();
+    if (!isClosed) emit(state.copyWith(weekTotals: totals, weights: weights, recentKcal: recent));
+  }
+
+  /// Anota el peso de hoy (reemplaza el de hoy si ya había uno).
+  Future<void> logWeight(double kg) async {
+    await _repository.setWeight(state.today, kg);
+    final weights = await _repository.weights();
+    if (!isClosed) emit(state.copyWith(weights: weights));
   }
 
   Future<void> selectDay(DateTime day) async {

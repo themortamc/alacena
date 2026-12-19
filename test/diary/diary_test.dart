@@ -104,4 +104,78 @@ void main() {
     expect(saved, isNot(contains('Pollo con arroz')));
     expect(tester.takeException(), isNull);
   });
+
+  group('Peso y gasto real', () {
+    test('las pesadas persisten, una por día, y las kcal se agrupan por día', () async {
+      final repo = LocalMealLogRepository();
+      await repo.setWeight(now, 80.4);
+      await repo.setWeight(now, 80.1); // corrige la de hoy
+      await repo.setWeight(now.subtract(const Duration(days: 3)), 81);
+      final w = await LocalMealLogRepository().weights();
+      expect(w, {DateTime(2026, 12, 19): 80.1, DateTime(2026, 12, 16): 81.0});
+
+      await repo.add(meal('a', now, kcal: 400));
+      await repo.add(meal('b', now, kcal: 700));
+      await repo.add(meal('viejo', now.subtract(const Duration(days: 40))));
+      expect(await repo.dailyKcal(now.subtract(const Duration(days: 27)), now), {DateTime(2026, 12, 19): 1100});
+    });
+
+    testWidgets('anotar el peso y usar la meta sugerida por el gasto real', (tester) async {
+      // 3 semanas: come 2.000 kcal y baja ~0,45 kg/semana => gasto ≈ 2.500.
+      final today = DateTime.now();
+      final d0 = DateTime(today.year, today.month, today.day);
+      final meals = <String>[];
+      final weights = <String, double>{};
+      for (var i = 21; i >= 1; i--) {
+        final d = d0.subtract(Duration(days: i)).add(const Duration(hours: 13));
+        meals.add('{"id":"m$i","name":"Plato","type":"lunch","emoji":"🍽️","eatenAt":"${d.toIso8601String()}","kcal":2000,"protein":150,"carbs":200,"fat":60}');
+        if (i % 3 == 0) weights[d.toIso8601String().substring(0, 10)] = 80 - (21 - i) * 500 / 7700;
+      }
+      SharedPreferences.setMockInitialValues({
+        'alacena_meals_v1': '[${meals.join(',')}]',
+        'alacena_weights_v1': '{${weights.entries.map((e) => '"${e.key}":${e.value}').join(',')}}',
+      });
+      tester.view.physicalSize = const Size(800, 3600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const AlacenaApp());
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.tap(find.text('Diario').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Peso y gasto real'), findsOneWidget);
+      expect(find.text('Gasto real'), findsOneWidget);
+      expect(find.textContaining('kcal como meta'), findsOneWidget);
+
+      // Anotar el peso de hoy con coma decimal.
+      await tester.tap(find.byKey(const Key('log-weight')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('weight-field')), '200,5x');
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('entre 30 y 300'), findsOneWidget); // valida
+      await tester.enterText(find.byKey(const Key('weight-field')), '78,6');
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('78,6', findRichText: true), findsOneWidget);
+      expect(find.text('Corregir hoy'), findsOneWidget);
+      final saved = (await SharedPreferences.getInstance()).getString('alacena_weights_v1')!;
+      expect(saved, contains('78.6'));
+
+      // Usar la meta sugerida: cambian las kcal, la proteína queda.
+      await tester.tap(find.byKey(const Key('use-cut-goal')));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      final profile = (await SharedPreferences.getInstance()).getString('alacena_profile_v1') ?? '';
+      expect(profile, isNot(contains('"kcal":2100')));
+      final def = ProfileSettings.defaultGoals;
+      expect(profile, contains('"protein":${def.protein}')); // la proteína no se toca
+      expect(profile, contains('"fat":${def.fat}'));
+      expect(find.textContaining('kcal como meta'), findsNothing); // ya está aplicada
+      expect(find.textContaining('20 % por debajo'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

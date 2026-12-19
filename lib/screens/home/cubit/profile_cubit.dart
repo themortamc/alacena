@@ -50,6 +50,14 @@ class ProfileCubit extends Cubit<ProfileState> {
   /// Reemplaza las metas (por ejemplo, con el resultado de la calculadora).
   Future<void> setGoals(Macros goals) => _update((s) => s.copyWith(goals: goals));
 
+  /// Cambia solo las kcal: la proteína y la grasa se mantienen (en definición
+  /// la proteína no se toca) y los carbohidratos absorben la diferencia.
+  Future<void> setKcalGoal(int kcal) => _update((s) {
+        final g = s.goals;
+        final carbs = ((kcal - g.protein * 4 - g.fat * 9) / 4).round().clamp(50, 800);
+        return s.copyWith(goals: Macros(kcal: kcal, protein: g.protein, carbs: carbs, fat: g.fat));
+      });
+
   Future<void> resetGoals() => _update((s) => s.copyWith(goals: ProfileSettings.defaultGoals));
 
   Future<void> setHouseholdSize(int value) =>

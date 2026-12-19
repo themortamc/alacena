@@ -7,6 +7,7 @@ import '../../../theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../cubit/day_log_cubit.dart';
 import '../cubit/profile_cubit.dart';
+import '../domain/adaptive_tdee.dart';
 import '../domain/week_summary.dart';
 import '../hydration/hydration_cubit.dart';
 
@@ -362,5 +363,159 @@ class _WeekBars extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+
+String _kg(double v) => v.toStringAsFixed(1).replaceAll('.', ',');
+
+/// Peso y gasto real: con 2 semanas de pesadas y comidas registradas,
+/// calcula cuánto gastas de verdad y sugiere la meta de definición.
+class WeightCard extends StatelessWidget {
+  const WeightCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<DayLogCubit, DayLogState>(
+      buildWhen: (a, b) => a.weights != b.weights || a.recentKcal != b.recentKcal,
+      builder: (context, state) {
+        final latest = state.latestWeight;
+        final tdee = state.tdee;
+        final goal = context.select((ProfileCubit c) => c.state.settings.goals.kcal);
+        return GlassCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _CardTitle('Peso y gasto real'),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                        text: latest == null ? '—' : _kg(latest),
+                        style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                      ),
+                      TextSpan(
+                        text: ' kg',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                      ),
+                    ]),
+                  ),
+                  const Spacer(),
+                  PillButton(
+                    key: const Key('log-weight'),
+                    label: state.weighedToday ? 'Corregir hoy' : 'Anotar peso',
+                    icon: CupertinoIcons.plus,
+                    tonal: true,
+                    onPressed: () => _askWeight(context, latest),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              if (tdee != null) ...[
+                Wrap(
+                  runSpacing: 14,
+                  children: [
+                    _Trend(
+                      label: 'Gasto real',
+                      value: '${_thousands(tdee.kcal)} kcal/día',
+                      up: true,
+                      color: AppColors.calories,
+                    ),
+                    _Trend(
+                      label: 'Tendencia',
+                      value: '${tdee.weeklyChangeKg < 0 ? '−' : '+'}${_kg(tdee.weeklyChangeKg.abs())} kg/sem',
+                      up: tdee.weeklyChangeKg > 0,
+                      color: tdee.weeklyChangeKg <= 0 ? AppColors.primary : AppColors.missing,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                if ((tdee.cutKcal - goal).abs() >= 50)
+                  PillButton(
+                    key: const Key('use-cut-goal'),
+                    label: 'Usar ${_thousands(tdee.cutKcal)} kcal como meta',
+                    icon: CupertinoIcons.checkmark_circle_fill,
+                    expand: true,
+                    onPressed: () async {
+                      await context.read<ProfileCubit>().setKcalGoal(tdee.cutKcal);
+                      if (context.mounted) showToast(context, 'Meta actualizada: ${_thousands(tdee.cutKcal)} kcal');
+                    },
+                  )
+                else
+                  Text('Tu meta ya está en un 20 % por debajo de tu gasto real.', style: AppText.footnote),
+              ] else
+                Text(_missingText(state), style: AppText.footnote),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static String _missingText(DayLogState s) =>
+      switch (AdaptiveTdee.missing(weights: s.weights, intake: s.recentKcal, today: s.today)) {
+        TdeeMissing.weighIns =>
+          'Pésate en ayunas 2 o 3 veces por semana. Con 2 semanas de pesadas y comidas registradas, '
+              'calculo tu gasto real y corrijo tu meta, aunque las fotos no sean exactas.',
+        TdeeMissing.span =>
+          'Llevas ${AdaptiveTdee.spanDays(s.weights, s.today)} de ${AdaptiveTdee.minSpanDays} días de datos para calcular tu gasto real.',
+        TdeeMissing.loggedDays =>
+          'Registra tus comidas casi todos los días: con días sin registrar no puedo calcular tu gasto real.',
+        null => '',
+      };
+
+  static Future<void> _askWeight(BuildContext context, double? last) async {
+    final controller = TextEditingController(text: last == null ? '' : _kg(last));
+    String? error;
+    final kg = await showCupertinoDialog<double>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) {
+          void submit() {
+            final v = double.tryParse(controller.text.trim().replaceAll(',', '.'));
+            if (v == null || v < 30 || v > 300) {
+              setState(() => error = 'Ingresa un peso entre 30 y 300 kg');
+              return;
+            }
+            Navigator.pop(ctx, v);
+          }
+
+          return CupertinoAlertDialog(
+            title: const Text('Peso de hoy'),
+            content: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Column(
+                children: [
+                  CupertinoTextField(
+                    key: const Key('weight-field'),
+                    controller: controller,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    placeholder: 'Ej. 78,5',
+                    suffix: const Padding(padding: EdgeInsets.only(right: 8), child: Text('kg')),
+                    onSubmitted: (_) => submit(),
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: 6),
+                    Text(error!, style: TextStyle(color: AppColors.missing, fontSize: 12)),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              CupertinoDialogAction(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+              CupertinoDialogAction(isDefaultAction: true, onPressed: submit, child: const Text('Guardar')),
+            ],
+          );
+        },
+      ),
+    );
+    controller.dispose();
+    if (kg != null && context.mounted) await context.read<DayLogCubit>().logWeight(kg);
   }
 }
