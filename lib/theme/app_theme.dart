@@ -19,7 +19,7 @@ abstract final class AppColors {
   static Color get textSecondary => _p(const Color(0xFF71717A), const Color(0xFFA1A1AA));
   static Color get textTertiary => _p(const Color(0xFFA1A1AA), const Color(0xFF71717A));
 
-  /// Verde fresco / cero desperdicio.
+  /// Verde fresco.
   static Color get primary => _p(const Color(0xFF16A34A), const Color(0xFF22C55E));
 
   /// Botón flotante de escaneo.

@@ -5,7 +5,6 @@ import 'screens/capture/capture.dart';
 import 'screens/home/app_shell.dart';
 import 'screens/home/home_providers.dart';
 import 'screens/nutrition/nutrition_module.dart';
-import 'screens/tips/tips.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 
@@ -61,7 +60,6 @@ class _AlacenaAppState extends State<AlacenaApp> {
         theme: AppTheme.build(),
         home: AppShell(
           nutritionBuilder: nutritionScreenBuilder,
-          tipsBuilder: (_) => const TipsScreen(),
         ),
       ),
     );

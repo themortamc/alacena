@@ -63,15 +63,16 @@ void main() {
     expect(find.text('Cerrar sesión'), findsNothing);
   });
 
-  testWidgets('Las pestañas Nutrición y Tips ya no son "Próximamente"', (
+  testWidgets('Nutrición no es "Próximamente" y ya no hay pestaña Tips', (
     tester,
   ) async {
     await _pumpAlacena(tester);
-    for (final tab in ['Nutrición', 'Tips']) {
+    for (final tab in ['Nutrición']) {
       await tester.tap(find.text(tab).last);
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Próximamente'), findsNothing);
     }
+    expect(find.text('Tips'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

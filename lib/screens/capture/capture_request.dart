@@ -15,7 +15,7 @@ abstract final class CaptureDefaults {
   static const Map<String, double> weeklyBudget = {'MXN': 500, 'ARS': 60000};
 
   static const List<String> goals = [
-    'Comer sano y evitar desperdicio',
+    'Comer sano',
     'Bajar de peso',
     'Ganar músculo',
     'Ahorrar',
@@ -39,7 +39,7 @@ class CaptureRequest {
     this.people = CaptureDefaults.people,
     this.weeklyBudget = 500,
     this.currency = CaptureDefaults.currency,
-    this.goal = 'Comer sano y evitar desperdicio',
+    this.goal = 'Comer sano',
     this.restrictions = const [],
     this.packaged = false,
   });

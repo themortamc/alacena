@@ -106,7 +106,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     PipelineStep(
       id: 'vision',
       title: mode == ScanMode.pantry
-          ? 'Agente Cero Desperdicio'
+          ? 'Agente Alacena'
           : 'Agente Visión Nutricional',
       subtitle: 'En espera',
     ),
@@ -573,15 +573,6 @@ class _ResultCard extends StatelessWidget {
                     ? 'ingrediente'
                     : 'ingredientes',
               ),
-              if (result.mode == ScanMode.pantry && result.wasteAvoidedKg > 0)
-                _StatTile(
-                  icon: Icons.recycling_outlined,
-                  color: AppColors.primary,
-                  value: result.wasteAvoidedKg,
-                  decimals: 1,
-                  suffix: ' kg',
-                  label: 'salvados',
-                ),
               // Agente Cazador de Precios: costo del carrito más barato.
               if (hasCart)
                 _StatTile(
@@ -657,7 +648,6 @@ class _StatTile extends StatelessWidget {
     required this.color,
     required this.value,
     required this.label,
-    this.decimals = 0,
     this.prefix = '',
     this.suffix = '',
   });
@@ -666,7 +656,6 @@ class _StatTile extends StatelessWidget {
   final Color color;
   final double value;
   final String label;
-  final int decimals;
   final String prefix;
   final String suffix;
 
@@ -692,7 +681,7 @@ class _StatTile extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: CountUpText(
                   value: value,
-                  decimals: decimals,
+                  decimals: 0,
                   prefix: prefix,
                   suffix: suffix,
                   style: TextStyle(

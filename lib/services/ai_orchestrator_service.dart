@@ -90,7 +90,7 @@ class AiOrchestratorService extends ChangeNotifier {
     int people = 2,
     double weeklyBudget = 500,
     String currency = 'MXN',
-    String goal = 'Comer sano y evitar desperdicio',
+    String goal = 'Comer sano',
     List<String> restrictions = const [],
   }) {
     final prompt = _buildPantryPrompt(
@@ -140,7 +140,7 @@ class AiOrchestratorService extends ChangeNotifier {
       PipelineStep(
         id: 'vision',
         title: mode == ScanMode.pantry
-            ? 'Agente Cero Desperdicio'
+            ? 'Agente Alacena'
             : 'Agente Visión Nutricional',
         subtitle: mode == ScanMode.pantry
             ? 'Detectando ingredientes de tu alacena...'
@@ -157,7 +157,7 @@ class AiOrchestratorService extends ChangeNotifier {
       const PipelineStep(
         id: 'shopping',
         title: 'Agente Compras y Hábitos',
-        subtitle: 'Armando lista inteligente y consejos cero desperdicio',
+        subtitle: 'Armando lista de compras y consejos',
       ),
     ];
     notifyListeners();
@@ -327,9 +327,8 @@ class AiOrchestratorService extends ChangeNotifier {
       'ingredients': result.ingredients.map((e) => e.toJson()).toList(),
       'meals': result.meals.map((e) => e.toJson()).toList(),
       'shoppingList': result.shoppingList.map((e) => e.toJson()).toList(),
-      'zeroWasteTips': result.zeroWasteTips,
+      'tips': result.tips,
       'dailyNutrition': result.dailyNutrition.toJson(),
-      'wasteAvoidedKg': result.wasteAvoidedKg,
       'currency': result.currency,
       'estimatedShoppingCost': result.estimatedShoppingCost,
       if (result.confidence != null) 'confidence': result.confidence,
@@ -347,13 +346,13 @@ class AiOrchestratorService extends ChangeNotifier {
     required List<String> restrictions,
   }) {
     return '''
-Eres un equipo experto en nutrición y cocina cero desperdicio.
+Eres un equipo experto en nutrición y cocina casera.
 Analiza la foto de la alacena/heladera (y las notas: "$notes") para $people personas, presupuesto semanal $weeklyBudget $currency, objetivo "$goal", restricciones: ${restrictions.isEmpty ? 'ninguna' : restrictions.join(', ')}.
 
 Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
 {
   "summaryTitle": "Resumen corto del plan",
-  "ingredients": [{"name": "Tomate", "quantity": "3 unidades", "expiresInDays": 3}],
+  "ingredients": [{"name": "Tomate", "quantity": "3 unidades"}],
   "meals": [
     {
       "day": "Día 1",
@@ -367,9 +366,8 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
     }
   ],
   "shoppingList": [{"name": "Cebolla", "quantity": "2 unidades", "aisle": "Verdulería", "estimatedPrice": 20}],
-  "zeroWasteTips": ["Consejo práctico 1"],
+  "tips": ["Consejo práctico 1"],
   "dailyNutrition": {"kcal": 1850, "proteinGrams": 110, "carbsGrams": 200, "fatGrams": 60, "utilizationScore": 90, "grade": "A"},
-  "wasteAvoidedKg": 1.4,
   "currency": "$currency",
   "estimatedShoppingCost": 120
 }
@@ -398,9 +396,8 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
   "ingredients": [{"name": "Harina de trigo"}, {"name": "Azúcar"}],
   "meals": [],
   "shoppingList": [],
-  "zeroWasteTips": ["Consejo breve sobre conservar el producto o una alternativa más saludable"],
+  "tips": ["Consejo breve sobre conservar el producto o una alternativa más saludable"],
   "dailyNutrition": {"kcal": 130, "proteinGrams": 2, "carbsGrams": 20, "fatGrams": 5, "fiberGrams": 1, "sugarGrams": 7, "saturatedFatGrams": 2, "sodiumMg": 95, "cholesterolMg": 0, "utilizationScore": 60, "grade": "C"},
-  "wasteAvoidedKg": 0,
   "currency": "MXN",
   "estimatedShoppingCost": 0
 }
@@ -425,7 +422,7 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
   "summaryTitle": "Nombre del plato detectado",
   "confidence": "alta | media | baja",
   "assumptions": ["Porción de arroz: 1 taza (180 g)", "Se usó 1 cucharada de aceite para cocinar"],
-  "ingredients": [{"name": "Pollo", "quantity": "150 g", "kcal": 248, "expiresInDays": null}],
+  "ingredients": [{"name": "Pollo", "quantity": "150 g", "kcal": 248}],
   "meals": [
     {
       "day": "Hoy",
@@ -439,9 +436,8 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
     }
   ],
   "shoppingList": [],
-  "zeroWasteTips": ["Consejo para mejorar o aprovechar este plato"],
+  "tips": ["Consejo para mejorar este plato"],
   "dailyNutrition": {"kcal": 540, "proteinGrams": 38, "carbsGrams": 52, "fatGrams": 16, "fiberGrams": 6, "sugarGrams": 5, "saturatedFatGrams": 3, "sodiumMg": 420, "cholesterolMg": 90, "utilizationScore": 90, "grade": "A"},
-  "wasteAvoidedKg": 0,
   "currency": "MXN",
   "estimatedShoppingCost": 0
 }

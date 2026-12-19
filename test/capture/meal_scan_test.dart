@@ -31,7 +31,7 @@ String _geminiReply(int kcal) => jsonEncode({
                   ],
                   'meals': [],
                   'shoppingList': [],
-                  'zeroWasteTips': [],
+                  'tips': [],
                   'dailyNutrition': {
                     'kcal': kcal,
                     'proteinGrams': 35,

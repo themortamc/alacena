@@ -17,7 +17,6 @@ class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
     this.nutritionBuilder,
-    this.tipsBuilder,
     this.profileBuilder,
   });
 
@@ -25,7 +24,6 @@ class AppShell extends StatefulWidget {
   // queda por si más adelante se separa a otro módulo.
 
   final WidgetBuilder? nutritionBuilder;
-  final WidgetBuilder? tipsBuilder;
   final WidgetBuilder? profileBuilder;
 
   @override
@@ -34,15 +32,15 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _index = 0;
-  final _navigatorKeys = List.generate(4, (_) => GlobalKey<NavigatorState>());
+  final _navigatorKeys = List.generate(_items.length, (_) => GlobalKey<NavigatorState>());
 
   static const _wideBreakpoint = 900.0;
   static const _contentMaxWidth = 760.0;
 
   static const _items = [
     GlassTabItem(label: 'Inicio', icon: CupertinoIcons.house, activeIcon: CupertinoIcons.house_fill),
+    GlassTabItem(label: 'Diario', icon: CupertinoIcons.book, activeIcon: CupertinoIcons.book_fill),
     GlassTabItem(label: 'Nutrición', icon: CupertinoIcons.chart_pie, activeIcon: CupertinoIcons.chart_pie_fill),
-    GlassTabItem(label: 'Tips', icon: CupertinoIcons.leaf_arrow_circlepath, activeIcon: CupertinoIcons.leaf_arrow_circlepath),
     GlassTabItem(label: 'Perfil', icon: CupertinoIcons.person_crop_circle, activeIcon: CupertinoIcons.person_crop_circle_fill),
   ];
 
@@ -67,19 +65,17 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final tabs = <WidgetBuilder>[
       (_) => const HomeScreen(),
+      (_) => const ComingSoonScreen(
+            title: 'Diario',
+            emoji: '📒',
+            message: 'Lo que comiste hoy contra tu meta de calorías y proteína.',
+          ),
       widget.nutritionBuilder ??
           (_) => const ComingSoonScreen(
                 title: 'Nutrición',
                 emoji: '🥗',
                 message: 'Aquí verás el detalle nutricional de tus platos: '
                     'calorías, macros y porciones.',
-              ),
-      widget.tipsBuilder ??
-          (_) => const ComingSoonScreen(
-                title: 'Tips',
-                emoji: '♻️',
-                message: 'Retos y consejos para aprovechar todo lo que '
-                    'tienes y no desperdiciar comida.',
               ),
       widget.profileBuilder ?? (_) => const ProfileScreen(),
     ];
@@ -101,7 +97,7 @@ class _AppShellState extends State<AppShell> {
         builder: (context, constraints) {
           final stack = IndexedStack(
             index: _index,
-            children: [for (var i = 0; i < 4; i++) _tab(i, tabs[i])],
+            children: [for (var i = 0; i < tabs.length; i++) _tab(i, tabs[i])],
           );
           // PC / tablet horizontal: barra lateral y contenido en columna centrada.
           if (constraints.maxWidth >= _wideBreakpoint) {

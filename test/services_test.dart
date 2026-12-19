@@ -75,9 +75,8 @@ void main() {
   "ingredients": [{"name": "Palta", "quantity": "1/2"}],
   "meals": [],
   "shoppingList": [],
-  "zeroWasteTips": ["Usa limón para que no se oxide la palta."],
+  "tips": ["Usa limón para que no se oxide la palta."],
   "dailyNutrition": {"kcal": 320, "proteinGrams": 12, "carbsGrams": 18, "fatGrams": 22, "utilizationScore": 95, "grade": "A+"},
-  "wasteAvoidedKg": 0.5,
   "currency": "MXN",
   "estimatedShoppingCost": 0
 }
