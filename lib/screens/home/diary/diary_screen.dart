@@ -16,9 +16,17 @@ class DiaryScreen extends StatelessWidget {
 
   Duration _d(int i) => Duration(milliseconds: 70 * i);
 
+  static String _today() {
+    const dias = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+    const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+    final d = DateTime.now();
+    return '${dias[d.weekday - 1]}, ${d.day} de ${meses[d.month - 1]}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppleScaffold(
+      eyebrow: _today(),
       title: 'Diario',
       trailing: const _ProfileButton(),
       onRefresh: () => context.read<DayLogCubit>().load(),
@@ -67,7 +75,7 @@ class _ProfileButton extends StatelessWidget {
           width: 36,
           height: 36,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.surfaceMuted, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: AppColors.glassFillStrong, shape: BoxShape.circle, border: Border.all(color: AppColors.glassRim, width: 0.8)),
           child: Icon(CupertinoIcons.person_fill, size: 20, color: AppColors.textPrimary),
         ),
       ),

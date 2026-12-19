@@ -87,9 +87,9 @@ abstract final class AppColors {
 
   // Macros y métricas
   static Color get calories =>
-      _p(const Color(0xFFF97316), const Color(0xFFFB923C));
+      _p(const Color(0xFFF97316), const Color(0xFFFF9F0A));
   static Color get protein =>
-      _p(const Color(0xFFE11D48), const Color(0xFFFB7185));
+      _p(const Color(0xFFE11D48), const Color(0xFFFF375F));
   static Color get carbs =>
       _p(const Color(0xFFF59E0B), const Color(0xFFFBBF24));
   static Color get fat => _p(const Color(0xFF3B82F6), const Color(0xFF60A5FA));
@@ -100,9 +100,11 @@ abstract final class AppColors {
   static Color get missing => protein;
 
   // Vidrio (glassmorphism)
-  static Color get glassFill => _p(const Color(0xB3FFFFFF), const Color(0xE6141414)); // claro 70 %, oscuro 90 %
-  static Color get glassFillStrong => _p(const Color(0xD9FFFFFF), const Color(0xF2141414)); // claro 85 %, oscuro 95 %
+  static Color get glassFill => _p(const Color(0xB3FFFFFF), const Color(0x1FFFFFFF)); // claro 70 %; oscuro: vidrio 12 % sobre negro
+  static Color get glassFillStrong => _p(const Color(0xD9FFFFFF), const Color(0x29FFFFFF)); // claro 85 %; oscuro 16 %
   static Color get glassStroke => _p(const Color(0x99FFFFFF), const Color(0x14FFFFFF));
+  /// Borde de vidrio líquido: brillo arriba a la izquierda que se apaga hacia abajo.
+  static Color get glassRim => _p(const Color(0xCCFFFFFF), const Color(0x59FFFFFF));
   static Color get glassShadow => _p(const Color(0x14000000), const Color(0x66000000));
 
   /// Línea fina (bordes de barras y separadores).
@@ -178,7 +180,7 @@ abstract final class AppType {
     fontWeight: FontWeight.w700,
     letterSpacing: 0.9,
     height: 1.2,
-    color: AppColors.accent,
+    color: AppColors.textSecondary,
   );
 
   /// Título de pantalla: 30 px, 700, tracking -0.035 em.

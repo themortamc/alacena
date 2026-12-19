@@ -75,9 +75,9 @@ class DayRingsCard extends StatelessWidget {
                             ProgressRing(
                               progress: rings[i].progress,
                               color: rings[i].color,
-                              trackColor: rings[i].color.withValues(alpha: 0.18),
+                              trackColor: rings[i].color.withValues(alpha: 0.22),
                               size: 148 - i * 40.0,
-                              strokeWidth: 17,
+                              strokeWidth: 18,
                             ),
                         ],
                       ),
