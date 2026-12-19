@@ -20,7 +20,10 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
+    // Ancho completo: dentro de un AnimatedSwitcher la tarjeta se encogía al texto.
+    return SizedBox(
+      width: double.infinity,
+      child: GlassCard(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
       child: Column(
         children: [
@@ -40,6 +43,7 @@ class EmptyState extends StatelessWidget {
           ],
         ],
       ),
+    ),
     );
   }
 }

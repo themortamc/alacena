@@ -7,15 +7,18 @@ import '../cubit/day_log_cubit.dart';
 import 'hydration_cubit.dart';
 import 'hydration_goal.dart';
 
-/// Tarjeta de Inicio: agua de hoy contra la meta, con +/- de un vaso.
+/// Agua del día elegido contra la meta, con +/- de un vaso.
 class HydrationCard extends StatelessWidget {
   const HydrationCard({super.key});
 
   @override
   Widget build(BuildContext context) {
     final goal = context.select((DayLogCubit c) => HydrationGoal.forWeight(c.state.latestWeight));
-    final ml = context.watch<HydrationCubit>().state;
+    // El día elegido en el selector: se puede corregir el agua de días pasados.
+    final day = context.select((DayLogCubit c) => c.state.selectedDay);
+    final future = context.select((DayLogCubit c) => c.state.selectedDay.isAfter(c.state.today));
     final cubit = context.read<HydrationCubit>();
+    final ml = context.select((HydrationCubit c) => c.on(day));
     final progress = goal == 0 ? 0.0 : (ml / goal).clamp(0.0, 1.0);
     final glasses = (ml / HydrationCubit.glassMl).toStringAsFixed(
       ml % HydrationCubit.glassMl == 0 ? 0 : 1,
@@ -59,7 +62,7 @@ class HydrationCard extends StatelessWidget {
                 color: AppColors.water,
                 onPressed: ml == 0
                     ? null
-                    : () => cubit.add(-HydrationCubit.glassMl),
+                    : () => cubit.add(-HydrationCubit.glassMl, day: day),
               ),
               const SizedBox(width: 8),
               _RoundButton(
@@ -67,7 +70,7 @@ class HydrationCard extends StatelessWidget {
                 label: 'Agregar un vaso de ${HydrationCubit.glassMl} ml',
                 color: AppColors.waterButton,
                 filled: true,
-                onPressed: () => cubit.add(HydrationCubit.glassMl),
+                onPressed: future ? null : () => cubit.add(HydrationCubit.glassMl, day: day),
               ),
             ],
           ),

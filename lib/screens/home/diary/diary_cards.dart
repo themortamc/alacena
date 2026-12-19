@@ -43,7 +43,7 @@ class DayRingsCard extends StatelessWidget {
       builder: (context, state) {
         final goal = context.select((ProfileCubit c) => c.state.settings.goals);
         final waterGoal = HydrationGoal.forWeight(state.latestWeight);
-        final water = context.watch<HydrationCubit>().state;
+        final water = context.select((HydrationCubit c) => c.on(state.selectedDay));
         final eaten = state.consumed;
         double p(int v, int g) => g <= 0 ? 0 : v / g;
 
@@ -51,8 +51,7 @@ class DayRingsCard extends StatelessWidget {
           _RingData('Calorías', '${_thousands(eaten.kcal)}/${_thousands(goal.kcal)}', 'KCAL',
               p(eaten.kcal, goal.kcal), AppColors.calories, over: eaten.kcal > goal.kcal),
           _RingData('Proteína', '${eaten.protein}/${goal.protein}', 'G', p(eaten.protein, goal.protein), AppColors.protein),
-          if (state.isToday)
-            _RingData('Agua', '${_liters(water)}/${_liters(waterGoal)}', 'L',
+          _RingData('Agua', '${_liters(water)}/${_liters(waterGoal)}', 'L',
                 p(water, waterGoal), AppColors.ringWater),
         ];
 
