@@ -12,47 +12,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('AuthService', () {
-    test('permite registrar, cerrar sesión, loguear y restaurar sesión', () async {
-      final auth = AuthService();
-      final user = await auth.register(
-        name: 'Ana',
-        email: 'ana@example.com',
-        password: 'secreta123',
-      );
-
-      expect(user.name, 'Ana');
-      expect(auth.isAuthenticated, isTrue);
-      expect(auth.isGuest, isFalse);
-
-      await auth.logout();
-      expect(auth.isAuthenticated, isFalse);
-
-      await expectLater(
-        auth.login(email: 'ana@example.com', password: 'mal'),
-        throwsA(isA<AuthException>()),
-      );
-
-      final logged = await auth.login(
-        email: 'ana@example.com',
-        password: 'secreta123',
-      );
-      expect(logged.email, 'ana@example.com');
-
-      final restored = AuthService();
-      await restored.restoreSession();
-      expect(restored.currentUser?.email, 'ana@example.com');
-    });
-
-    test('permite entrar en modo invitado en 1 clic', () async {
-      final auth = AuthService();
-      final guest = await auth.continueAsGuest();
-      expect(guest.isGuest, isTrue);
-      expect(auth.isAuthenticated, isTrue);
-      expect(auth.isGuest, isTrue);
-    });
-  });
-
   group('AiConfigService', () {
     test('guarda y recupera configuración y expone modelos de gama baja', () async {
       expect(

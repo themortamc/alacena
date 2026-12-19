@@ -164,20 +164,6 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                   FadeSlideIn(
-                    delay: const Duration(milliseconds: 260),
-                    child: _Section(
-                      title: 'Cuenta',
-                      children: [
-                        _Row(
-                          title: context.watch<AuthService>().currentUser?.name ?? 'Cuenta',
-                          subtitle: 'Cerrar sesión',
-                          trailing: const Icon(CupertinoIcons.square_arrow_right, size: 20),
-                          onTap: () => context.read<AuthService>().logout(),
-                        ),
-                      ],
-                    ),
-                  ),
-                  FadeSlideIn(
                     delay: const Duration(milliseconds: 280),
                     child: _Section(
                       title: 'Demostración',

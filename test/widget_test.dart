@@ -6,11 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:alacena/main.dart';
 
 Future<void> _pumpAlacena(WidgetTester tester) async {
-  // Sesión de invitado ya guardada: la app arranca directo en Inicio.
-  SharedPreferences.setMockInitialValues({
-    'alacena_auth_session_v1':
-        '{"id":"guest","name":"Invitado","email":"","isGuest":true}',
-  });
+  SharedPreferences.setMockInitialValues({});
   await tester.pumpWidget(const AlacenaApp());
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 200));
@@ -61,13 +57,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('Sin sesión la app muestra el login', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const AlacenaApp());
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 200));
-    }
-    expect(find.text('Tu despensa'), findsNothing);
+  testWidgets('Sin sesión guardada la app abre directo en Inicio, sin login', (tester) async {
+    await _pumpAlacena(tester);
+    expect(find.text('Tu despensa'), findsOneWidget);
+    expect(find.text('Cerrar sesión'), findsNothing);
   });
 
   testWidgets('Las pestañas Nutrición y Tips ya no son "Próximamente"', (
@@ -82,7 +75,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Perfil: se carga la clave de Gemini y se puede cerrar sesión', (
+  testWidgets('Perfil: se carga la clave de Gemini', (
     tester,
   ) async {
     await _pumpAlacena(tester);
@@ -101,10 +94,5 @@ void main() {
     final ex = tester.takeException();
     expect(ex, isNull);
     expect(find.text('Configurada'), findsOneWidget);
-
-    await tester.tap(find.text('Cerrar sesión'));
-    await tester.pumpAndSettle();
-    expect(find.text('Tu despensa'), findsNothing);
-    expect(tester.takeException(), isNull);
   });
 }

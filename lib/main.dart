@@ -1,14 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
-import 'screens/auth/auth.dart';
 import 'screens/capture/capture.dart';
 import 'screens/home/app_shell.dart';
 import 'screens/home/home_providers.dart';
 import 'screens/nutrition/nutrition_module.dart';
 import 'screens/tips/tips.dart';
-import 'services/services.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 
@@ -56,20 +53,15 @@ class _AlacenaAppState extends State<AlacenaApp> {
   Widget _app() {
     // Los providers van por encima de MaterialApp para que las hojas y
     // diálogos (Navigator raíz) también accedan a los cubits.
-    return ChangeNotifierProvider<AuthService>(
-      create: (_) => AuthService(),
-      child: HomeProviders(
-        scanLauncher: const CaptureScanLauncher(),
-        child: MaterialApp(
-          title: 'Alacena',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.build(),
-          home: AuthGate(
-            signedInBuilder: (_) => AppShell(
-              nutritionBuilder: nutritionScreenBuilder,
-              tipsBuilder: (_) => const TipsScreen(),
-            ),
-          ),
+    return HomeProviders(
+      scanLauncher: const CaptureScanLauncher(),
+      child: MaterialApp(
+        title: 'Alacena',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.build(),
+        home: AppShell(
+          nutritionBuilder: nutritionScreenBuilder,
+          tipsBuilder: (_) => const TipsScreen(),
         ),
       ),
     );
