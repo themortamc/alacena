@@ -11,11 +11,12 @@ class ThemeController extends ChangeNotifier {
   static const _key = 'alacena_theme_v1';
 
   /// 'system' | 'light' | 'dark'
-  String mode = 'system';
+  // Oscuro por defecto: el Diario está pensado con anillos de color sobre negro.
+  String mode = 'dark';
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
-    mode = p.getString(_key) ?? 'system';
+    mode = p.getString(_key) ?? 'dark';
     notifyListeners();
   }
 

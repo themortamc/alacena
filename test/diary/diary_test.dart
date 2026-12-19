@@ -66,6 +66,10 @@ void main() {
       'alacena_meals_v1':
           '[{"id":"scan_1","name":"Pollo con arroz","type":"lunch","emoji":"🍗","eatenAt":"${at.toIso8601String()}","kcal":610,"protein":45,"carbs":70,"fat":14}]',
     });
+    // Pantalla alta: todo el Diario entra sin scroll.
+    tester.view.physicalSize = const Size(800, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const AlacenaApp());
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -75,16 +79,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Foto del plato'), findsOneWidget);
     expect(find.text('Buscar alimento'), findsOneWidget);
+    expect(find.text('Anillos de hoy'), findsOneWidget);
+    expect(find.text('Esta semana'), findsOneWidget);
+    expect(find.textContaining('610/2.100 KCAL', findRichText: true), findsOneWidget); // anillo de calorías
+    expect(find.text('1 de 1'), findsOneWidget); // días en déficit
 
-    final tile = find.text('Pollo con arroz');
-    await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).last);
-    await tester.drag(find.byType(Scrollable).last, const Offset(0, -200)); // que no quede bajo la barra
-    await tester.pumpAndSettle();
+    expect(find.text('Pollo con arroz'), findsOneWidget);
     await tester.fling(find.byType(Dismissible).last, const Offset(-500, 0), 1500);
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 3));
 
     expect(find.text('Pollo con arroz'), findsNothing);
+    expect(find.textContaining('0/2.100 KCAL', findRichText: true), findsOneWidget); // el anillo se descuenta
     final saved = (await SharedPreferences.getInstance()).getString('alacena_meals_v1');
     expect(saved, isNot(contains('Pollo con arroz')));
     expect(tester.takeException(), isNull);

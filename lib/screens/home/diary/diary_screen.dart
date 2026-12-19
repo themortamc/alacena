@@ -5,8 +5,8 @@ import '../../../widgets/widgets.dart';
 import '../../nutrition/nutrition_screen.dart';
 import '../cubit/day_log_cubit.dart';
 import '../hydration/hydration_card.dart';
+import 'diary_cards.dart';
 import '../scan_launcher.dart';
-import '../widgets/health_summary_card.dart';
 import '../widgets/meals_section.dart';
 
 /// Lo que comiste cada día contra tus metas: el centro de la app para
@@ -27,14 +27,18 @@ class DiaryScreen extends StatelessWidget {
           sliver: SliverList.list(
             children: [
               FadeSlideIn(delay: _d(0), child: const _WeekSelectorCard()),
-              const SizedBox(height: 16),
-              FadeSlideIn(delay: _d(1), child: const HealthSummaryCard()),
-              const SizedBox(height: 16),
-              FadeSlideIn(delay: _d(2), child: const _AddMealRow()),
+              const SizedBox(height: 12),
+              FadeSlideIn(delay: _d(1), child: const DayRingsCard()),
+              const SizedBox(height: 12),
+              FadeSlideIn(delay: _d(2), child: const MacroPairRow()),
+              const SizedBox(height: 12),
+              FadeSlideIn(delay: _d(3), child: const _AddMealRow()),
               const SizedBox(height: 8),
-              FadeSlideIn(delay: _d(3), child: const MealsSection()),
-              const SizedBox(height: 16),
-              FadeSlideIn(delay: _d(4), child: const HydrationCard()),
+              FadeSlideIn(delay: _d(4), child: const MealsSection()),
+              const SizedBox(height: 12),
+              FadeSlideIn(delay: _d(5), child: const WeekCard()),
+              const SizedBox(height: 12),
+              FadeSlideIn(delay: _d(6), child: const HydrationCard()),
             ],
           ),
         ),

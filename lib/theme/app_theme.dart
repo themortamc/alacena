@@ -10,10 +10,10 @@ abstract final class AppColors {
 
   static Color _p(Color light, Color darkColor) => dark ? darkColor : light;
 
-  static Color get background => _p(const Color(0xFFF7F5F0), const Color(0xFF111412));
-  static Color get surface => _p(const Color(0xFFFFFFFF), const Color(0xFF1C201D));
-  static Color get surfaceMuted => _p(const Color(0xFFEFECE4), const Color(0xFF272C28));
-  static Color get border => _p(const Color(0xFFE6E1D6), const Color(0xFF353B36));
+  static Color get background => _p(const Color(0xFFF7F5F0), const Color(0xFF000000)); // oscuro = AMOLED, negro puro
+  static Color get surface => _p(const Color(0xFFFFFFFF), const Color(0xFF141414));
+  static Color get surfaceMuted => _p(const Color(0xFFEFECE4), const Color(0xFF222222));
+  static Color get border => _p(const Color(0xFFE6E1D6), const Color(0xFF262626));
 
   static Color get textPrimary => _p(const Color(0xFF18181B), const Color(0xFFF4F4F5));
   static Color get textSecondary => _p(const Color(0xFF71717A), const Color(0xFFA1A1AA));
@@ -30,6 +30,7 @@ abstract final class AppColors {
   static Color get protein => _p(const Color(0xFFE11D48), const Color(0xFFFB7185));
   static Color get carbs => _p(const Color(0xFFF59E0B), const Color(0xFFFBBF24));
   static Color get fat => _p(const Color(0xFF3B82F6), const Color(0xFF60A5FA));
+  static Color get water => _p(const Color(0xFF0891B2), const Color(0xFF22D3EE));
 
   // Disponibilidad de ingredientes
   static Color get have => primary;
@@ -37,9 +38,9 @@ abstract final class AppColors {
   static Color get missing => protein;
 
   // Vidrio (glassmorphism)
-  static Color get glassFill => _p(const Color(0xB3FFFFFF), const Color(0xB31C201D)); // 70 %
-  static Color get glassFillStrong => _p(const Color(0xD9FFFFFF), const Color(0xD91C201D)); // 85 %
-  static Color get glassStroke => _p(const Color(0x99FFFFFF), const Color(0x22FFFFFF));
+  static Color get glassFill => _p(const Color(0xB3FFFFFF), const Color(0xE6141414)); // claro 70 %, oscuro 90 %
+  static Color get glassFillStrong => _p(const Color(0xD9FFFFFF), const Color(0xF2141414)); // claro 85 %, oscuro 95 %
+  static Color get glassStroke => _p(const Color(0x99FFFFFF), const Color(0x14FFFFFF));
   static Color get glassShadow => _p(const Color(0x14000000), const Color(0x66000000));
 
   /// Línea fina (bordes de barras y separadores).
@@ -48,10 +49,11 @@ abstract final class AppColors {
   /// Pista de anillos y barras de progreso.
   static Color get track => _p(const Color(0x14000000), const Color(0x26FFFFFF));
 
-  // Manchas de color detrás del vidrio (para que el blur se note)
-  static Color get blobGreen => _p(const Color(0x5586EFAC), const Color(0x3322C55E));
-  static Color get blobOrange => _p(const Color(0x55FDBA74), const Color(0x22FB923C));
-  static Color get blobBlue => _p(const Color(0x4493C5FD), const Color(0x2260A5FA));
+  // Manchas de color detrás del vidrio (para que el blur se note). En oscuro
+  // no hay: el fondo AMOLED queda negro puro.
+  static Color get blobGreen => _p(const Color(0x5586EFAC), const Color(0x00000000));
+  static Color get blobOrange => _p(const Color(0x55FDBA74), const Color(0x00000000));
+  static Color get blobBlue => _p(const Color(0x4493C5FD), const Color(0x00000000));
 }
 
 /// Medidas compartidas.

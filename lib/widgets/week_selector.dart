@@ -62,8 +62,9 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // El fondo del elegido es textPrimary (negro o blanco según el tema).
     final fg = selected
-        ? Colors.white
+        ? AppColors.background
         : isFuture
             ? AppColors.textTertiary
             : AppColors.textPrimary;
@@ -82,7 +83,7 @@ class _DayCell extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(initial, style: AppText.caption.copyWith(color: selected ? Colors.white70 : AppColors.textSecondary)),
+          Text(initial, style: AppText.caption.copyWith(color: selected ? AppColors.background.withValues(alpha: 0.7) : AppColors.textSecondary)),
           const SizedBox(height: 4),
           Text('$number', style: AppText.headline.copyWith(color: fg, fontSize: 16)),
         ],
