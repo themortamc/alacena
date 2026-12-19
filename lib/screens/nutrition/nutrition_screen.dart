@@ -11,18 +11,13 @@ import '../../widgets/glass_card.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/responsive_shell.dart';
 import '../../widgets/section_header.dart';
-import '../capture/capture_scan_launcher.dart';
-import '../home/cubit/pantry_cubit.dart';
 import '../home/cubit/profile_cubit.dart';
-import '../home/scan_launcher.dart';
 import 'benefit_foods_view.dart';
 import 'data/food_repository.dart';
 import 'data/nutrition_profile_store.dart';
 import 'domain/food_item.dart';
 import 'domain/nutrition_target.dart';
 import 'food_detail_screen.dart';
-import 'fridge_view.dart';
-import 'hydration_view.dart';
 import 'macro_calculator_screen.dart';
 import 'utils/nutrition_format.dart';
 
@@ -35,7 +30,7 @@ class NutritionScreen extends StatefulWidget {
   State<NutritionScreen> createState() => _NutritionScreenState();
 }
 
-enum _NutritionTab { foods, benefits, fridge, water }
+enum _NutritionTab { foods, benefits }
 
 class _NutritionScreenState extends State<NutritionScreen> {
   static const _suggestions = [
@@ -107,11 +102,6 @@ class _NutritionScreenState extends State<NutritionScreen> {
       ),
     );
     if (saved == true) await _loadTarget();
-  }
-
-  Future<void> _scanFridge() async {
-    await const CaptureScanLauncher().launch(context, ScanKind.pantryPhoto);
-    if (mounted) setState(() {});
   }
 
   ProfileSettings get _profile =>
@@ -255,29 +245,10 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   },
                 ),
               ),
-          ] else if (_tab == _NutritionTab.benefits)
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              sliver: SliverToBoxAdapter(
-                child: BenefitFoodsView(profile: profile),
-              ),
-            )
-          else if (_tab == _NutritionTab.fridge)
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              sliver: SliverToBoxAdapter(
-                child: FridgeView(
-                  onScan: _scanFridge,
-                  target: _effectiveTarget(profile),
-                  pantry: _read<PantryCubit>(context),
-                  profile: profile,
-                ),
-              ),
-            )
-          else
+          ] else
             const SliverPadding(
               padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
-              sliver: SliverToBoxAdapter(child: HydrationView()),
+              sliver: SliverToBoxAdapter(child: BenefitFoodsView()),
             ),
         ],
       ),
@@ -419,8 +390,6 @@ class _NutritionTabBar extends StatelessWidget {
   static const _labels = {
     _NutritionTab.foods: 'Alimentos',
     _NutritionTab.benefits: 'Beneficios',
-    _NutritionTab.fridge: 'Heladera',
-    _NutritionTab.water: 'Agua',
   };
 
   @override

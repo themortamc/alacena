@@ -60,21 +60,6 @@ class ProfileCubit extends Cubit<ProfileState> {
 
   Future<void> resetGoals() => _update((s) => s.copyWith(goals: ProfileSettings.defaultGoals));
 
-  Future<void> setHouseholdSize(int value) =>
-      _update((s) => s.copyWith(householdSize: value.clamp(1, 12)));
-
-  Future<void> setDiet(DietType diet) => _update((s) => s.copyWith(diet: diet));
-
-  Future<void> toggleExcluded(String ingredient) => _update((s) {
-        final list = List<String>.of(s.excludedIngredients);
-        final i = list.indexWhere((e) => IngredientName.sameIngredient(e, ingredient));
-        i == -1 ? list.add(ingredient) : list.removeAt(i);
-        return s.copyWith(excludedIngredients: list);
-      });
-
-  Future<void> stepHydrationGoal(int steps) =>
-      _update((s) => s.copyWith(hydrationGoalMl: (s.hydrationGoalMl + steps * 250).clamp(1000, 5000)));
-
   Future<void> setHydrationReminders(bool enabled) =>
       _update((s) => s.copyWith(hydrationReminders: enabled));
 

@@ -1,21 +1,12 @@
 import 'package:material_ui/material_ui.dart' show TextField;
-import 'package:flutter/widgets.dart' show CustomScrollView;
+import 'package:flutter/widgets.dart' show CustomScrollView, Key;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:alacena/main.dart';
 
-// Despensa con lo justo para que "Tortilla de verduras" se pueda cocinar.
-const _pantry = '['
-    '{"id":"1","name":"Huevo","quantity":6,"unit":"unit","category":"dairy","source":"manual","addedAt":"2026-12-19T10:00:00"},'
-    '{"id":"2","name":"Espinaca","quantity":250,"unit":"gram","category":"vegetables","source":"manual","addedAt":"2026-12-19T10:00:00"},'
-    '{"id":"3","name":"Tomate","quantity":3,"unit":"unit","category":"vegetables","source":"manual","addedAt":"2026-12-19T10:00:00"},'
-    '{"id":"4","name":"Cebolla","quantity":2,"unit":"unit","category":"vegetables","source":"manual","addedAt":"2026-12-19T10:00:00"},'
-    '{"id":"5","name":"Sal","quantity":1,"unit":"kilogram","category":"condiments","source":"manual","addedAt":"2026-12-19T10:00:00"}'
-    ']';
-
-Future<void> _pumpAlacena(WidgetTester tester) async {
-  SharedPreferences.setMockInitialValues({'alacena_pantry_v1': _pantry});
+Future<void> _pumpAlacena(WidgetTester tester, [Map<String, Object> prefs = const {}]) async {
+  SharedPreferences.setMockInitialValues(prefs);
   await tester.pumpWidget(const AlacenaApp());
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 200));
@@ -23,74 +14,44 @@ Future<void> _pumpAlacena(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('La app arranca en Inicio con la despensa de ejemplo', (
-    tester,
-  ) async {
+  testWidgets('La app abre en el Diario: solo Diario, cámara y Nutrición', (tester) async {
     await _pumpAlacena(tester);
-
-    expect(find.text('Inicio'), findsWidgets);
-    expect(find.text('TU DESPENSA'), findsOneWidget);
-    expect(find.text('¿Qué quieres cocinar?'), findsOneWidget);
-  });
-
-  testWidgets('Abrir el carrito no falla al interpolar estilos de navegación', (
-    tester,
-  ) async {
-    await _pumpAlacena(tester);
-
-    await tester.tap(find.bySemanticsLabel(RegExp('Lista de compras')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('Lista de compras'), findsWidgets);
-  });
-
-  testWidgets('Abrir una receta no falla al interpolar estilos de navegación', (
-    tester,
-  ) async {
-    await _pumpAlacena(tester);
-
-    await tester.drag(
-      find.byType(CustomScrollView).first,
-      const Offset(0, -250),
-    );
-    await tester.pumpAndSettle();
-    final dish = find.text('Tortilla de verduras').first;
-    await tester.tap(dish);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('Tortilla de verduras'), findsWidgets);
-    await tester.pump(const Duration(seconds: 1));
-  });
-
-  testWidgets('Sin sesión guardada la app abre directo en Inicio, sin login', (tester) async {
-    await _pumpAlacena(tester);
-    expect(find.text('TU DESPENSA'), findsOneWidget);
-    expect(find.text('Cerrar sesión'), findsNothing);
-  });
-
-  testWidgets('Nutrición no es "Próximamente" y ya no hay pestaña Tips', (
-    tester,
-  ) async {
-    await _pumpAlacena(tester);
-    for (final tab in ['Nutrición']) {
-      await tester.tap(find.text(tab).last);
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Próximamente'), findsNothing);
+    expect(find.text('Anillos de hoy'), findsOneWidget);
+    for (final gone in ['Inicio', 'Restaurantes', 'Perfil', 'Tips', 'TU DESPENSA', 'Cerrar sesión']) {
+      expect(find.text(gone), findsNothing, reason: gone);
     }
-    expect(find.text('Tips'), findsNothing);
+    expect(find.text('Nutrición'), findsOneWidget);
+  });
+
+  testWidgets('Nutrición no es "Próximamente" y solo tiene Alimentos y Beneficios', (tester) async {
+    await _pumpAlacena(tester);
+    await tester.tap(find.text('Nutrición').last);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Próximamente'), findsNothing);
+    expect(find.text('Beneficios'), findsOneWidget);
+    expect(find.text('Heladera'), findsNothing);
+    expect(find.text('Agua'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Perfil: se carga la clave de Gemini', (
-    tester,
-  ) async {
+  testWidgets('Perfil se abre desde el Diario, sin Cocina, y la meta de agua sale del peso', (tester) async {
+    await _pumpAlacena(tester, {'alacena_weights_v1': '{"2026-12-01":78.5}'});
+    await tester.tap(find.byKey(const Key('open-profile')));
+    await tester.pumpAndSettle();
+    expect(find.text('Perfil'), findsWidgets);
+    for (final gone in ['Cocina', 'Cocino para', 'Dieta', 'Ingredientes que evito', 'Modo preciso']) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
+    await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('2750 ml'), findsOneWidget); // 35 ml × 78,5 kg
+    expect(find.textContaining('78,5 kg'), findsOneWidget);
+  });
+
+  testWidgets('Perfil: se carga la clave de Gemini', (tester) async {
     await _pumpAlacena(tester);
-    await tester.tap(find.text('Perfil').last);
-    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('open-profile')));
+    await tester.pumpAndSettle();
     await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
 
@@ -101,8 +62,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
-    final ex = tester.takeException();
-    expect(ex, isNull);
+    expect(tester.takeException(), isNull);
     expect(find.text('Configurada'), findsOneWidget);
   });
 }

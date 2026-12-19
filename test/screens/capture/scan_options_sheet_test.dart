@@ -39,19 +39,16 @@ Future<List<ScanKind?>> _open(WidgetTester tester) async {
 const _expected = {
   'Foto de lo que vas a comer': ScanKind.mealPhoto,
   'Foto de un envoltorio o paquete': ScanKind.packagePhoto,
-  'Foto de la alacena': ScanKind.pantryPhoto,
-  'Foto del ticket de compra': ScanKind.receiptPhoto,
-  'Elegir del catálogo': ScanKind.catalog,
 };
 
 void main() {
   tearDown(() => AppColors.dark = false);
 
-  testWidgets('muestra título, las 5 opciones y Cancelar', (tester) async {
+  testWidgets('muestra título, las 2 opciones y Cancelar', (tester) async {
     await _open(tester);
 
     expect(find.text('¿Qué quieres escanear?'), findsOneWidget);
-    expect(find.text('Tu comida o los insumos de tu despensa'), findsOneWidget);
+    expect(find.text('Tu plato o la etiqueta de un paquete'), findsOneWidget);
     for (final label in _expected.keys) {
       expect(find.text(label), findsOneWidget);
     }
@@ -88,7 +85,7 @@ void main() {
   testWidgets('cada opción se anuncia como botón', (tester) async {
     final semantics = tester.ensureSemantics();
     await _open(tester);
-    expect(find.bySemanticsLabel('Foto de la alacena'), findsOneWidget);
+    expect(find.bySemanticsLabel('Foto de lo que vas a comer'), findsOneWidget);
     expect(find.bySemanticsLabel('Cancelar'), findsOneWidget);
     semantics.dispose();
   });

@@ -260,7 +260,8 @@ class AiOrchestratorService extends ChangeNotifier {
     Uint8List? imageBytes,
   ) async {
     if (config.geminiApiKey.isEmpty) return null;
-    if (config.precise && imageBytes != null) {
+    // Fotos: el Gemini Pro más nuevo (estima mejor porciones y grasas); si falla, Flash.
+    if (imageBytes != null) {
       final pro = await _proModel();
       if (pro != null) {
         try {

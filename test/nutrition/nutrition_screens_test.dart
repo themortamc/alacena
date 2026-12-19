@@ -38,18 +38,6 @@ void main() {
     expect(find.text('Mejores fuentes'), findsOneWidget);
   });
 
-  testWidgets('la pestaña de agua muestra la hidratación personalizada',
-      (tester) async {
-    await tester.pumpWidget(_app(const NutritionScreen()));
-    await tester.pump(const Duration(milliseconds: 300));
-
-    await tester.tap(find.text('Agua'));
-    await tester.pump();
-
-    expect(find.text('Tu agua, calculada'), findsOneWidget);
-    expect(find.text('Calcular mi agua'), findsOneWidget);
-  });
-
   testWidgets('buscar un alimento muestra resultados', (tester) async {
     await tester.pumpWidget(_app(const NutritionScreen()));
     await tester.pump(const Duration(milliseconds: 300));

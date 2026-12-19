@@ -261,7 +261,7 @@ void main() {
     expect(sources, [ImageSource.camera, ImageSource.gallery]);
   });
 
-  testWidgets('CaptureScreen y ReviewScreen se renderizan limpios en modo oscuro',
+  testWidgets('CaptureScreen se renderiza limpia en modo oscuro',
       (tester) async {
     _phoneSize(tester);
     AppColors.dark = true;
@@ -285,20 +285,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Foto lista'), findsOneWidget);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.build(),
-        home: ReviewScreen(
-          imageBytes: _pngPixel,
-          items: const [
-            DetectedIngredient(name: 'Espinaca', quantity: '1 manojo'),
-          ],
-          onConfirm: (_) async {},
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.textContaining('1 ingrediente ·'), findsOneWidget);
   });
 
   testWidgets('ProgressScreen en modo Plato muestra % con miniatura aparte y auto-avanza',

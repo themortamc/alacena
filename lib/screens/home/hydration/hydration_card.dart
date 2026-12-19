@@ -3,8 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
-import '../cubit/profile_cubit.dart';
+import '../cubit/day_log_cubit.dart';
 import 'hydration_cubit.dart';
+import 'hydration_goal.dart';
 
 /// Tarjeta de Inicio: agua de hoy contra la meta, con +/- de un vaso.
 class HydrationCard extends StatelessWidget {
@@ -12,9 +13,7 @@ class HydrationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final goal = context.select(
-      (ProfileCubit c) => c.state.settings.hydrationGoalMl,
-    );
+    final goal = context.select((DayLogCubit c) => HydrationGoal.forWeight(c.state.latestWeight));
     final ml = context.watch<HydrationCubit>().state;
     final cubit = context.read<HydrationCubit>();
     final progress = goal == 0 ? 0.0 : (ml / goal).clamp(0.0, 1.0);

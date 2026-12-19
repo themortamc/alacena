@@ -2,13 +2,14 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-
 import '../../../models/models.dart';
 import '../../../services/services.dart';
 import '../../../theme/app_theme.dart';
 import '../../../theme/theme_controller.dart';
 import '../../../widgets/widgets.dart';
+import '../cubit/day_log_cubit.dart';
 import '../cubit/profile_cubit.dart';
+import '../hydration/hydration_goal.dart';
 import '../hydration/hydration_reminders.dart';
 
 /// Perfil: metas diarias y preferencias que usa el resto de la app.
@@ -23,6 +24,7 @@ class ProfileScreen extends StatelessWidget {
         final cubit = context.read<ProfileCubit>();
         return AppleScaffold(
           title: 'Perfil',
+          previousPageTitle: 'Diario',
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -45,49 +47,11 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                   FadeSlideIn(
-                    delay: const Duration(milliseconds: 140),
-                    child: _Section(
-                      title: 'Cocina',
-                      children: [
-                        _Row(
-                          title: 'Cocino para',
-                          subtitle: 'Ajusta las cantidades de cada plato',
-                          trailing: QuantityStepper(
-                            label: s.householdSize == 1 ? '1 persona' : '${s.householdSize} personas',
-                            onDecrement: () => cubit.setHouseholdSize(s.householdSize - 1),
-                            onIncrement: () => cubit.setHouseholdSize(s.householdSize + 1),
-                          ),
-                        ),
-                        _Row(
-                          title: 'Dieta',
-                          subtitle: s.diet.label,
-                          trailing: Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
-                          onTap: () => _showDietSheet(context),
-                        ),
-                        _Row(
-                          title: 'Ingredientes que evito',
-                          subtitle: s.excludedIngredients.isEmpty
-                              ? 'Ninguno'
-                              : s.excludedIngredients.join(', '),
-                          trailing: Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
-                          onTap: () => _showExcludedSheet(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                  FadeSlideIn(
                     delay: const Duration(milliseconds: 240),
                     child: _Section(
                       title: 'Hidratación',
                       children: [
-                        _Row(
-                          title: 'Meta diaria de agua',
-                          trailing: QuantityStepper(
-                            label: '${s.hydrationGoalMl} ml',
-                            onDecrement: () => cubit.stepHydrationGoal(-1),
-                            onIncrement: () => cubit.stepHydrationGoal(1),
-                          ),
-                        ),
+                        const _WaterGoalRow(),
                         _Row(
                           title: 'Recordatorios',
                           subtitle: HydrationReminders.supported
@@ -143,7 +107,6 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         const _AiKeyRow(label: 'Clave de Gemini', provider: _KeyProvider.gemini),
                         const _AiKeyRow(label: 'Clave de Groq', provider: _KeyProvider.groq),
-                        const _PreciseRow(),
                       ],
                     ),
                   ),
@@ -155,93 +118,6 @@ class ProfileScreen extends StatelessWidget {
       },
     );
   }
-}
-
-Future<void> _showDietSheet(BuildContext context) {
-  return showAppleSheet<void>(
-    context: context,
-    builder: (context, controller) => BlocBuilder<ProfileCubit, ProfileState>(
-      builder: (context, state) => ListView(
-        controller: controller,
-        padding: const EdgeInsets.fromLTRB(16, 28, 16, 40),
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
-            child: Text('Tu dieta', style: AppText.title),
-          ),
-          for (final d in DietType.values)
-            _Row(
-              title: d.label,
-              subtitle: d.aiNote.isEmpty ? 'Sin restricciones' : d.aiNote.replaceFirst(RegExp(r'^Dieta [^:]+: '), ''),
-              trailing: Icon(
-                d == state.settings.diet ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
-                size: 22,
-                color: d == state.settings.diet ? AppColors.primary : AppColors.textTertiary,
-              ),
-              onTap: () {
-                context.read<ProfileCubit>().setDiet(d);
-                Navigator.of(context).pop();
-              },
-            ),
-        ],
-      ),
-    ),
-  );
-}
-
-Future<void> _showExcludedSheet(BuildContext context) {
-  return showAppleSheet<void>(
-    context: context,
-    builder: (context, controller) => BlocBuilder<ProfileCubit, ProfileState>(
-      builder: (context, state) {
-        final excluded = state.settings.excludedIngredients;
-        bool isOn(String name) => excluded.any((e) => IngredientName.sameIngredient(e, name));
-        return ListView(
-          controller: controller,
-          padding: const EdgeInsets.fromLTRB(16, 28, 16, 40),
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Text('Ingredientes que evito', style: AppText.title),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(4, 4, 4, 16),
-              child: Text(
-                'No te sugeriremos platos que los lleven y te avisaremos si un plato los contiene.',
-                style: AppText.footnote,
-              ),
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final c in Mocks.ingredientCatalog)
-                  Pressable(
-                    onTap: () => context.read<ProfileCubit>().toggleExcluded(c.name),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                      decoration: BoxDecoration(
-                        color: isOn(c.name) ? AppColors.missing : AppColors.surface,
-                        borderRadius: BorderRadius.circular(AppRadii.pill),
-                        border: Border.all(color: isOn(c.name) ? AppColors.missing : AppColors.border),
-                      ),
-                      child: Text(
-                        '${c.emoji} ${c.name}',
-                        style: AppText.footnote.copyWith(
-                          color: isOn(c.name) ? Colors.white : AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        );
-      },
-    ),
-  );
 }
 
 class _Header extends StatelessWidget {
@@ -271,11 +147,10 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Tu cocina', style: AppText.headline),
+                Text('Tu plan', style: AppText.headline),
                 const SizedBox(height: 4),
                 Text(
-                  '${settings.householdSize == 1 ? '1 persona' : '${settings.householdSize} personas'} · '
-                  'Dieta ${settings.diet.label.toLowerCase()} · ${settings.goals.kcal} kcal/día',
+                  '${settings.goals.kcal} kcal · ${settings.goals.protein} g de proteína al día',
                   style: AppText.footnote,
                 ),
               ],
@@ -389,21 +264,21 @@ class _GoalRow extends StatelessWidget {
 enum _KeyProvider { gemini, groq }
 
 /// Fila para cargar la clave de IA del usuario (queda guardada solo en este dispositivo).
-/// Gemini Pro para las fotos: estima mejor porciones y grasas, tarda más.
-class _PreciseRow extends StatelessWidget {
-  const _PreciseRow();
+/// Meta de agua calculada con el último peso del Diario.
+class _WaterGoalRow extends StatelessWidget {
+  const _WaterGoalRow();
 
   @override
   Widget build(BuildContext context) {
-    final config = context.watch<AiConfigService>();
+    final kg = context.select((DayLogCubit c) => c.state.latestWeight);
     return _Row(
-      title: 'Modo preciso',
-      subtitle: 'Fotos con Gemini Pro: más exacto, tarda unos segundos más',
-      trailing: CupertinoSwitch(
-        key: const Key('precise-switch'),
-        value: config.precise,
-        activeTrackColor: AppColors.primary,
-        onChanged: (v) => config.update(precise: v),
+      title: 'Meta diaria de agua',
+      subtitle: kg == null
+          ? 'Anota tu peso en el Diario para calcularla'
+          : '${HydrationGoal.mlPerKg} ml por kg de tu peso (${kg.toStringAsFixed(1).replaceAll('.', ',')} kg)',
+      trailing: Text(
+        '${HydrationGoal.forWeight(kg)} ml',
+        style: AppText.headline.copyWith(fontSize: 16, color: AppColors.ringWater),
       ),
     );
   }

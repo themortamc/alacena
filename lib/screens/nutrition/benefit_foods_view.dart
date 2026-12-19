@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 
-import '../../../models/models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/expandable.dart';
 import '../../../widgets/glass_card.dart';
@@ -15,9 +14,7 @@ import 'food_detail_screen.dart';
 /// El beneficio se elige con chips; al cambiar se recalcula la lista con los
 /// nutrientes reales de la base y se respeta la dieta y las exclusiones.
 class BenefitFoodsView extends StatefulWidget {
-  const BenefitFoodsView({super.key, this.profile = const ProfileSettings()});
-
-  final ProfileSettings profile;
+  const BenefitFoodsView({super.key});
 
   @override
   State<BenefitFoodsView> createState() => _BenefitFoodsViewState();
@@ -28,24 +25,13 @@ class _BenefitFoodsViewState extends State<BenefitFoodsView> {
 
   String _selectedId = BenefitCatalog.all.first.id;
   final Map<String, List<BenefitFoodMatch>> _cache = {};
-  String _profileKey = '';
-
-  String get _currentProfileKey {
-    final p = widget.profile;
-    return '${p.diet.name}|${p.excludedIngredients.join(',')}';
-  }
 
   List<BenefitFoodMatch> _matchesFor(BenefitFocus focus) {
-    if (_profileKey != _currentProfileKey) {
-      _cache.clear();
-      _profileKey = _currentProfileKey;
-    }
     return _cache.putIfAbsent(
       focus.id,
       () => BenefitCatalog.foodsFor(
         focus,
         repository: _repository,
-        profile: widget.profile,
       ),
     );
   }

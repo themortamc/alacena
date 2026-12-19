@@ -1,10 +1,12 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../nutrition/nutrition_screen.dart';
 import '../cubit/day_log_cubit.dart';
 import '../hydration/hydration_card.dart';
+import '../profile/profile_screen.dart';
 import 'diary_cards.dart';
 import '../scan_launcher.dart';
 import '../widgets/meals_section.dart';
@@ -20,6 +22,7 @@ class DiaryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppleScaffold(
       title: 'Diario',
+      trailing: const _ProfileButton(),
       onRefresh: () => context.read<DayLogCubit>().load(),
       slivers: [
         SliverPadding(
@@ -45,6 +48,32 @@ class DiaryScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Perfil (metas, agua, IA) como el avatar de las apps de salud.
+class _ProfileButton extends StatelessWidget {
+  const _ProfileButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Perfil',
+      child: Pressable(
+        onTap: () => Navigator.of(context).push(
+          CupertinoPageRoute<void>(builder: (_) => const ProfileScreen()),
+        ),
+        child: Container(
+          key: const Key('open-profile'),
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: AppColors.surfaceMuted, shape: BoxShape.circle),
+          child: Icon(CupertinoIcons.person_fill, size: 20, color: AppColors.textPrimary),
+        ),
+      ),
     );
   }
 }

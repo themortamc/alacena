@@ -5,7 +5,7 @@ import '../../theme/app_theme.dart';
 import '../home/scan_launcher.dart';
 import 'widgets/ui_kit.dart';
 
-/// Hoja "¿Qué quieres escanear?" con el estilo de Alacena.
+/// Hoja "¿Qué quieres escanear?": el plato o la etiqueta de un paquete.
 ///
 /// Reemplaza la `CupertinoActionSheet` con emojis: una tarjeta con título,
 /// filas con ícono de color de la paleta y una tarjeta aparte para
@@ -46,24 +46,6 @@ List<_ScanOption> _options() => [
         label: 'Foto de un envoltorio o paquete',
         icon: Icons.subtitles_outlined,
         color: AppColors.carbs,
-      ),
-      _ScanOption(
-        kind: ScanKind.pantryPhoto,
-        label: 'Foto de la alacena',
-        icon: Icons.crop_free_rounded,
-        color: AppColors.primary,
-      ),
-      _ScanOption(
-        kind: ScanKind.receiptPhoto,
-        label: 'Foto del ticket de compra',
-        icon: Icons.receipt_long_outlined,
-        color: AppColors.fat,
-      ),
-      _ScanOption(
-        kind: ScanKind.catalog,
-        label: 'Elegir del catálogo',
-        icon: Icons.grid_view_outlined,
-        color: AppColors.textSecondary,
       ),
     ];
 
@@ -211,7 +193,7 @@ class _Header extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text('Tu comida o los insumos de tu despensa', style: AppText.footnote),
+          Text('Tu plato o la etiqueta de un paquete', style: AppText.footnote),
         ],
       ),
     );

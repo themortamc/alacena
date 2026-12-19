@@ -57,6 +57,8 @@ Future<(AiOrchestratorService, List<String>)> _ai({int kcal = 700}) async {
   final config = AiConfigService();
   await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k');
   final client = MockClient((req) async {
+    // Lista de modelos sin Pro: las fotos van directo a Flash.
+    if (req.method == 'GET') return http.Response(jsonEncode({'models': []}), 200);
     final body = jsonDecode(req.body) as Map<String, dynamic>;
     prompts.add(jsonEncode(body));
     return http.Response(_geminiReply(kcal), 200);
@@ -67,7 +69,7 @@ Future<(AiOrchestratorService, List<String>)> _ai({int kcal = 700}) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('Modo preciso', () {
+  group('Fotos con Gemini Pro (siempre)', () {
     test('elige el Gemini Pro más nuevo y estable', () {
       expect(
         CloudAiClient.pickProModel([
@@ -87,7 +89,7 @@ void main() {
     Future<(AiOrchestratorService, List<String>)> preciseAi({bool proFails = false, bool listFails = false}) async {
       final urls = <String>[];
       final config = AiConfigService();
-      await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k', precise: true);
+      await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k');
       final client = MockClient((req) async {
         urls.add(req.url.path);
         if (req.method == 'GET') {
@@ -247,6 +249,7 @@ void main() {
     final config = AiConfigService();
     await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k');
     final client = MockClient((req) async {
+      if (req.method == 'GET') return http.Response(jsonEncode({'models': []}), 200);
       prompts.add(req.body);
       return http.Response(
         jsonEncode({

@@ -1,4 +1,3 @@
-import '../../../models/models.dart';
 import '../data/food_repository.dart';
 import 'food_item.dart';
 
@@ -201,21 +200,17 @@ abstract final class BenefitCatalog {
     return null;
   }
 
-  /// Ordena los alimentos de la base para un beneficio y el perfil dado.
-  ///
-  /// Se descartan especias (se consumen en gramos), alimentos que la dieta no
-  /// permite y los ingredientes excluidos. El puntaje suma el porcentaje de
+  /// Ordena los alimentos de la base para un beneficio. Se descartan las
+  /// especias (se consumen en gramos). El puntaje suma el porcentaje de
   /// referencia diaria de cada nutriente del beneficio.
   static List<BenefitFoodMatch> foodsFor(
     BenefitFocus focus, {
     required FoodRepository repository,
-    ProfileSettings profile = const ProfileSettings(),
     int limit = 24,
   }) {
     final matches = <BenefitFoodMatch>[];
     for (final food in repository.all) {
       if (food.isSpice) continue;
-      if (dietFilterReason(food, profile) != null) continue;
 
       final highlights = <BenefitHighlight>[];
       var score = 0.0;
@@ -252,108 +247,5 @@ abstract final class BenefitCatalog {
       return a.food.nameEs.compareTo(b.food.nameEs);
     });
     return matches.take(limit).toList();
-  }
-
-  /// Motivo por el que un alimento no entra en la dieta, o `null` si entra.
-  /// Respeta dieta y exclusiones del perfil; no filtra por objetivos.
-  static String? dietFilterReason(FoodItem food, ProfileSettings profile) {
-    final normalizedName = normalizeFoodText(food.nameEs);
-    for (final excluded in profile.excludedIngredients) {
-      final target = normalizeFoodText(excluded);
-      if (target.isEmpty) continue;
-      if (normalizedName == target ||
-          normalizedName.startsWith('$target ') ||
-          normalizedName.contains(' $target ') ||
-          normalizedName.endsWith(' $target')) {
-        return 'Evitas este ingrediente';
-      }
-    }
-
-    final diet = profile.diet;
-    if (diet == DietType.omnivore) return null;
-
-    final isEgg = normalizedName.contains('huevo');
-    final isFish = food.category == FoodCategory.fish;
-    final isMeat = food.category == FoodCategory.poultry ||
-        food.category == FoodCategory.beef ||
-        food.category == FoodCategory.pork ||
-        food.category == FoodCategory.lamb;
-
-    switch (diet) {
-      case DietType.omnivore:
-        return null;
-      case DietType.vegetarian:
-        if (isMeat || isFish) return 'No entra en tu dieta vegetariana';
-        return null;
-      case DietType.vegan:
-        if (isMeat || isFish || food.category == FoodCategory.dairy) {
-          return 'No entra en tu dieta vegana';
-        }
-        return null;
-      case DietType.pescatarian:
-        if (isMeat) return 'No entra en tu dieta pescetariana';
-        return null;
-      case DietType.carnivore:
-        if (food.category == FoodCategory.vegetable ||
-            food.category == FoodCategory.fruit ||
-            food.category == FoodCategory.grain ||
-            food.category == FoodCategory.legume ||
-            food.category == FoodCategory.nut ||
-            food.category == FoodCategory.drink) {
-          return 'No entra en tu dieta carnívora';
-        }
-        if (food.category == FoodCategory.fat &&
-            !normalizedName.contains('mantequilla')) {
-          return 'No entra en tu dieta carnívora';
-        }
-        return null;
-      case DietType.keto:
-        if (food.category == FoodCategory.grain ||
-            food.category == FoodCategory.legume) {
-          return 'No compatible con keto';
-        }
-        if (food.category == FoodCategory.fruit && food.carbs > 10) {
-          return 'Fruta con demasiados carbohidratos para keto';
-        }
-        if (food.category == FoodCategory.vegetable && food.carbs > 15) {
-          return 'Verdura con demasiados carbohidratos para keto';
-        }
-        if (food.category == FoodCategory.dairy && (food.sugar ?? 0) > 5) {
-          return 'Lácteo con azúcar para keto';
-        }
-        return null;
-      case DietType.paleo:
-        if (food.category == FoodCategory.grain ||
-            food.category == FoodCategory.legume) {
-          return 'No entra en tu dieta paleo';
-        }
-        if (food.category == FoodCategory.dairy && !isEgg) {
-          return 'No entra en tu dieta paleo';
-        }
-        if (normalizedName.contains('azucar')) {
-          return 'No entra en tu dieta paleo';
-        }
-        return null;
-      case DietType.glutenFree:
-        if (food.category == FoodCategory.grain &&
-            !_isGlutenFreeGrain(normalizedName)) {
-          return 'Puede contener gluten';
-        }
-        return null;
-    }
-  }
-
-  static bool _isGlutenFreeGrain(String name) {
-    const safe = [
-      'arroz',
-      'maiz',
-      'quinoa',
-      'polenta',
-      'amaranto',
-      'trigo sarraceno',
-      'alforfon',
-      'mijo',
-    ];
-    return safe.any(name.contains);
   }
 }

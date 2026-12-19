@@ -6,11 +6,10 @@ import '../../theme/app_theme.dart';
 import '../../widgets/widgets.dart';
 import 'coming_soon_screen.dart';
 import 'diary/diary_screen.dart';
-import 'home_screen.dart';
-import 'profile/profile_screen.dart';
 import 'scan_launcher.dart';
 
-/// Raíz de navegación: 4 tabs con su propia pila (como iOS) + botón de cámara.
+/// Raíz de navegación: Diario y Nutrición, cada uno con su propia pila
+/// (como iOS), y el botón de cámara al medio. Perfil se abre desde el Diario.
 ///
 /// Las pantallas de otros módulos se conectan pasando sus builders; mientras
 /// no existan se muestra "Próximamente".
@@ -18,14 +17,10 @@ class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
     this.nutritionBuilder,
-    this.profileBuilder,
   });
 
-  // Perfil lo implementa Natanael (lib/screens/home/profile/); el parámetro
-  // queda por si más adelante se separa a otro módulo.
 
   final WidgetBuilder? nutritionBuilder;
-  final WidgetBuilder? profileBuilder;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -39,10 +34,8 @@ class _AppShellState extends State<AppShell> {
   static const _contentMaxWidth = 760.0;
 
   static const _items = [
-    GlassTabItem(label: 'Inicio', icon: CupertinoIcons.house, activeIcon: CupertinoIcons.house_fill),
     GlassTabItem(label: 'Diario', icon: CupertinoIcons.book, activeIcon: CupertinoIcons.book_fill),
     GlassTabItem(label: 'Nutrición', icon: CupertinoIcons.chart_pie, activeIcon: CupertinoIcons.chart_pie_fill),
-    GlassTabItem(label: 'Perfil', icon: CupertinoIcons.person_crop_circle, activeIcon: CupertinoIcons.person_crop_circle_fill),
   ];
 
   void _onTab(int i) {
@@ -65,7 +58,6 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final tabs = <WidgetBuilder>[
-      (_) => const HomeScreen(),
       (_) => const DiaryScreen(),
       widget.nutritionBuilder ??
           (_) => const ComingSoonScreen(
@@ -74,7 +66,6 @@ class _AppShellState extends State<AppShell> {
                 message: 'Aquí verás el detalle nutricional de tus platos: '
                     'calorías, macros y porciones.',
               ),
-      widget.profileBuilder ?? (_) => const ProfileScreen(),
     ];
 
     return PopScope(

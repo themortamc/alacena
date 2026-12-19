@@ -15,7 +15,7 @@ class GlassTabItem {
   final IconData activeIcon;
 }
 
-/// Barra inferior de vidrio con 4 tabs y botón central de cámara.
+/// Barra inferior de vidrio: tabs a los lados y botón de cámara al medio.
 class GlassTabBar extends StatelessWidget {
   const GlassTabBar({
     super.key,
@@ -23,7 +23,7 @@ class GlassTabBar extends StatelessWidget {
     required this.currentIndex,
     required this.onTap,
     required this.onCameraTap,
-  }) : assert(items.length == 4, 'La barra usa exactamente 4 tabs.');
+  }) : assert(items.length % 2 == 0, 'La cámara va al medio: tabs en cantidad par.');
 
   final List<GlassTabItem> items;
   final int currentIndex;
@@ -57,11 +57,9 @@ class GlassTabBar extends StatelessWidget {
               height: 64,
               child: Row(
                 children: [
-                  tab(0),
-                  tab(1),
+                  for (var i = 0; i < items.length ~/ 2; i++) tab(i),
                   _CameraButton(onTap: onCameraTap),
-                  tab(2),
-                  tab(3),
+                  for (var i = items.length ~/ 2; i < items.length; i++) tab(i),
                 ],
               ),
             ),

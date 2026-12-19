@@ -10,6 +10,7 @@ import '../cubit/profile_cubit.dart';
 import '../domain/adaptive_tdee.dart';
 import '../domain/week_summary.dart';
 import '../hydration/hydration_cubit.dart';
+import '../hydration/hydration_goal.dart';
 
 String _thousands(int v) {
   final s = v.abs().toString();
@@ -41,7 +42,7 @@ class DayRingsCard extends StatelessWidget {
     return BlocBuilder<DayLogCubit, DayLogState>(
       builder: (context, state) {
         final goal = context.select((ProfileCubit c) => c.state.settings.goals);
-        final waterGoal = context.select((ProfileCubit c) => c.state.settings.hydrationGoalMl);
+        final waterGoal = HydrationGoal.forWeight(state.latestWeight);
         final water = context.watch<HydrationCubit>().state;
         final eaten = state.consumed;
         double p(int v, int g) => g <= 0 ? 0 : v / g;
@@ -51,7 +52,7 @@ class DayRingsCard extends StatelessWidget {
               p(eaten.kcal, goal.kcal), AppColors.calories, over: eaten.kcal > goal.kcal),
           _RingData('Proteína', '${eaten.protein}/${goal.protein}', 'G', p(eaten.protein, goal.protein), AppColors.protein),
           if (state.isToday)
-            _RingData('Agua', '${(water / 1000).toStringAsFixed(1)}/${(waterGoal / 1000).toStringAsFixed(1)}', 'L',
+            _RingData('Agua', '${_liters(water)}/${_liters(waterGoal)}', 'L',
                 p(water, waterGoal), AppColors.ringWater),
         ];
 
@@ -366,6 +367,8 @@ class _WeekBars extends StatelessWidget {
   }
 }
 
+
+String _liters(int ml) => (ml / 1000).toStringAsFixed(ml % 1000 == 0 ? 0 : (ml % 100 == 0 ? 1 : 2)).replaceAll('.', ',');
 
 String _kg(double v) => v.toStringAsFixed(1).replaceAll('.', ',');
 

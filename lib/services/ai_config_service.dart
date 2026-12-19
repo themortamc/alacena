@@ -8,7 +8,6 @@ class AiConfigService extends ChangeNotifier {
   static const _modeKey = 'alacena_ai_mode';
   static const _geminiKey = 'alacena_gemini_key';
   static const _groqKey = 'alacena_groq_key';
-  static const _preciseKey = 'alacena_gemini_precise';
   static const _ollamaUrlKey = 'alacena_ollama_url';
   static const _ollamaModelKey = 'alacena_ollama_model';
   static const _cactusModelKey = 'alacena_cactus_model';
@@ -52,12 +51,8 @@ class AiConfigService extends ChangeNotifier {
   String _ollamaModel = 'qwen3.5:4b';
   String _cactusModelSlug = 'lfm2-vl-450m';
 
-  bool _precise = false;
-
   AiMode get mode => _mode;
 
-  /// Modo preciso: Gemini Pro para las fotos (más exacto, tarda más).
-  bool get precise => _precise;
   String get geminiApiKey => _geminiApiKey;
   String get groqApiKey => _groqApiKey;
   String get ollamaBaseUrl => _ollamaBaseUrl;
@@ -77,7 +72,6 @@ class AiConfigService extends ChangeNotifier {
       );
     }
 
-    _precise = prefs.getBool(_preciseKey) ?? false;
     final savedGemini = prefs.getString(_geminiKey);
     if (savedGemini != null && savedGemini.isNotEmpty) {
       _geminiApiKey = savedGemini;
@@ -101,13 +95,8 @@ class AiConfigService extends ChangeNotifier {
     String? ollamaBaseUrl,
     String? ollamaModel,
     String? cactusModelSlug,
-    bool? precise,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    if (precise != null) {
-      _precise = precise;
-      await prefs.setBool(_preciseKey, precise);
-    }
     if (mode != null) {
       _mode = mode;
       await prefs.setString(_modeKey, mode.name);
