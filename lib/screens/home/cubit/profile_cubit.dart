@@ -47,6 +47,9 @@ class ProfileCubit extends Cubit<ProfileState> {
         return s.copyWith(goals: next);
       });
 
+  /// Reemplaza las metas (por ejemplo, con el resultado de la calculadora).
+  Future<void> setGoals(Macros goals) => _update((s) => s.copyWith(goals: goals));
+
   Future<void> resetGoals() => _update((s) => s.copyWith(goals: ProfileSettings.defaultGoals));
 
   Future<void> setHouseholdSize(int value) =>

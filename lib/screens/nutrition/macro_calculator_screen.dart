@@ -1,5 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../models/nutrition.dart';
+import '../../widgets/glass_sheet.dart';
+import '../home/cubit/profile_cubit.dart';
 
 import '../../theme/app_theme.dart';
 import '../../widgets/apple_scaffold.dart';
@@ -229,6 +234,14 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
     );
   }
 
+  ProfileCubit? _readProfile() {
+    try {
+      return context.read<ProfileCubit>();
+    } catch (_) {
+      return null; // calculadora abierta sin perfil (pruebas)
+    }
+  }
+
   Widget _buildPlan(MacroPlan plan) {
     final adjustment = plan.adjustment;
     final adjustmentLabel = adjustment == 0
@@ -291,6 +304,20 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
           _MetricRow(label: 'Gasto diario total', value: '${formatThousands(plan.tdee)} kcal'),
           _MetricRow(label: 'Ajuste por objetivo', value: adjustmentLabel),
           _MetricRow(label: 'Objetivo antes de redondear', value: '${formatThousands(plan.targetKcal)} kcal'),
+          if (_readProfile() case final profile?) ...[
+            const SizedBox(height: 14),
+            PillButton(
+              label: 'Usar como mis metas',
+              icon: CupertinoIcons.checkmark_circle_fill,
+              expand: true,
+              onPressed: () async {
+                await profile.setGoals(
+                  Macros(kcal: plan.kcal, protein: plan.proteinG, carbs: plan.carbsG, fat: plan.fatG),
+                );
+                if (mounted) showToast(context, 'Metas actualizadas en tu diario');
+              },
+            ),
+          ],
         ],
       ),
     );
