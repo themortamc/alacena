@@ -37,23 +37,19 @@ class _MealResultScreenState extends State<MealResultScreen> {
   final _extra = TextEditingController();
   bool _busy = false;
   String? _error;
-  MealType _type = _guessType(DateTime.now());
+  MealType _type = MealType.forTime(DateTime.now());
 
   /// Cuántas porciones de la etiqueta se comen (solo paquetes).
   int _portions = 1;
+
+  /// Qué parte del plato de la foto se comió (solo platos).
+  double _eaten = 1;
+  static final _eatenOptions = {0.5: '½', 0.75: '¾', 1.0: 'Todo', 1.5: '1½'};
 
   @override
   void dispose() {
     _extra.dispose();
     super.dispose();
-  }
-
-  static MealType _guessType(DateTime now) {
-    final h = now.hour;
-    if (h < 11) return MealType.breakfast;
-    if (h < 16) return MealType.lunch;
-    if (h < 19) return MealType.snack;
-    return MealType.dinner;
   }
 
   Future<void> _refine() async {
@@ -82,6 +78,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
       setState(() {
         _result = next;
         _portions = 1;
+        _eaten = 1;
       });
     } catch (_) {
       if (mounted) setState(() => _error = 'No pudimos recalcular. Intenta de nuevo.');
@@ -98,7 +95,9 @@ class _MealResultScreenState extends State<MealResultScreen> {
       await log.addMeal(
         MealEntry(
           id: 'scan_${now.microsecondsSinceEpoch}',
-          name: _result.isPackage && _portions > 1 ? '${_result.summaryTitle} (x$_portions)' : _result.summaryTitle,
+          name: _result.isPackage
+              ? (_portions > 1 ? '${_result.summaryTitle} (x$_portions)' : _result.summaryTitle)
+              : (_eaten != 1 ? '${_result.summaryTitle} (${_eatenOptions[_eaten]})' : _result.summaryTitle),
           type: _type,
           emoji: _type.emoji,
           eatenAt: now,
@@ -115,10 +114,11 @@ class _MealResultScreenState extends State<MealResultScreen> {
     widget.onDone();
   }
 
-  /// Valores a mostrar y guardar: en paquetes, por las porciones elegidas.
-  NutritionSummary get _shown => _result.isPackage
-      ? _result.dailyNutrition.scaled(_portions.toDouble())
-      : _result.dailyNutrition;
+  /// Valores a mostrar y guardar: por las porciones (paquete) o por la
+  /// parte del plato que se comió.
+  NutritionSummary get _shown => _result.dailyNutrition.scaled(
+        _result.isPackage ? _portions.toDouble() : _eaten,
+      );
 
   DayLogCubit? _readLog() {
     try {
@@ -166,6 +166,24 @@ class _MealResultScreenState extends State<MealResultScreen> {
                     _Macro('Grasas', '${n.fatGrams} g', AppColors.fat),
                   ],
                 ),
+                if (!pkg) ...[
+                  const SizedBox(height: 14),
+                  Text('¿Cuánto comiste del plato?',
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final e in _eatenOptions.entries)
+                        ChoiceChip(
+                          key: Key('eaten-${e.key}'),
+                          label: Text(e.value),
+                          selected: _eaten == e.key,
+                          onSelected: (_) => setState(() => _eaten = e.key),
+                        ),
+                    ],
+                  ),
+                ],
                 if (pkg) ...[
                   const SizedBox(height: 14),
                   Row(

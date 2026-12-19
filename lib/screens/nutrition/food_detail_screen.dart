@@ -1,7 +1,11 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/nutrition.dart';
+import '../../widgets/glass_sheet.dart';
+import '../../widgets/pill_button.dart';
+import '../home/cubit/day_log_cubit.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/apple_scaffold.dart';
 import '../../widgets/glass_card.dart';
@@ -12,6 +16,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/status_pill.dart';
 import 'domain/benefit_engine.dart';
 import 'domain/food_item.dart';
+import 'domain/household_measure.dart';
 
 /// Ficha de un alimento: macros, porción ajustable, beneficios explicados y
 /// micronutrientes con su porcentaje de referencia diaria.
@@ -25,9 +30,13 @@ class FoodDetailScreen extends StatefulWidget {
 }
 
 class _FoodDetailScreenState extends State<FoodDetailScreen> {
-  static const _quickGrams = [50.0, 100.0, 150.0, 200.0, 250.0];
+  late final List<HouseholdMeasure> _measures = HouseholdMeasures.forFood(widget.food);
+  late HouseholdMeasure _measure = _measures.first;
+  double _count = 1;
+  MealType _type = MealType.forTime(DateTime.now());
+  bool _saved = false;
 
-  double _grams = 100;
+  double get _grams => _measure.grams * _count;
   late final FoodBenefitReport _report =
       const BenefitEngine().analyze(widget.food);
 
@@ -43,8 +52,33 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
     );
   }
 
-  void _setGrams(double value) {
-    setState(() => _grams = value.clamp(10, 1000));
+  void _setCount(double value) {
+    setState(() => _count = value.clamp(0.5, 10));
+  }
+
+  DayLogCubit? _readLog() {
+    try {
+      return context.read<DayLogCubit>();
+    } catch (_) {
+      return null; // ficha abierta sin registro de comidas (pruebas)
+    }
+  }
+
+  Future<void> _register(DayLogCubit log) async {
+    final now = DateTime.now();
+    await log.addMeal(
+      MealEntry(
+        id: 'food_${now.microsecondsSinceEpoch}',
+        name: '${food.nameEs} · ${formatHalves(_count)} ${_measure.label.toLowerCase()}',
+        type: _type,
+        emoji: food.category.emoji,
+        eatenAt: now,
+        macros: _macrosFor(_grams),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _saved = true);
+    showToast(context, 'Registrado en tu diario');
   }
 
   @override
@@ -198,44 +232,56 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   }
 
   Widget _buildPortionCard(Macros plan) {
+    final log = _readLog();
     return GlassCard(
       blur: false,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text('¿Cuánto comiste?', style: AppText.headline),
+          const SizedBox(height: 2),
+          Text('Mídelo con tu mano, sin balanza.', style: AppText.footnote),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in _measures)
+                _GramChip(
+                  label: m.label,
+                  selected: m == _measure,
+                  onTap: () => setState(() => _measure = m),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Tu porción', style: AppText.headline),
+                    Text(_measure.hint, style: AppText.footnote),
                     const SizedBox(height: 2),
-                    Text('Ajusta los gramos y mira el impacto real.', style: AppText.footnote),
+                    Text('≈ ${_grams.round()} g', style: AppText.caption),
                   ],
                 ),
               ),
               QuantityStepper(
-                label: '${_grams.round()} g',
-                onDecrement: () => _setGrams(_grams - 10),
-                onIncrement: () => _setGrams(_grams + 10),
+                label: '${formatHalves(_count)} × ${_measure.label.toLowerCase()}',
+                onDecrement: () => _setCount(_count - 0.5),
+                onIncrement: () => _setCount(_count + 0.5),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final grams in _quickGrams)
-                _GramChip(
-                  label: '${grams.round()} g',
-                  selected: _grams == grams,
-                  onTap: () => _setGrams(grams),
-                ),
-            ],
-          ),
+          if (HouseholdMeasures.measuredCooked(food)) ...[
+            const SizedBox(height: 10),
+            StatusPill(
+              label: 'Mide el puño con la versión cocida de este alimento',
+              color: AppColors.low,
+            ),
+          ],
           const SizedBox(height: 14),
           Container(height: 1, color: AppColors.border),
           const SizedBox(height: 14),
@@ -266,6 +312,28 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                     value: '${((food.sugar! * _grams / 100)).toStringAsFixed(1)} g',
                   ),
               ],
+            ),
+          ],
+          if (log != null) ...[
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final t in MealType.values)
+                  _GramChip(
+                    label: '${t.emoji} ${t.label}',
+                    selected: t == _type,
+                    onTap: () => setState(() => _type = t),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            PillButton(
+              label: _saved ? 'Registrar otra vez' : 'Registrar en el diario',
+              icon: CupertinoIcons.plus_circle_fill,
+              expand: true,
+              onPressed: () => _register(log),
             ),
           ],
         ],

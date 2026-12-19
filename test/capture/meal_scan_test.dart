@@ -129,6 +129,7 @@ void main() {
     expect(find.textContaining('Milanesa frita en aceite'), findsOneWidget);
 
     // Recalcular con más detalles: el texto nuevo viaja a la IA.
+    await tester.scrollUntilVisible(find.byKey(const Key('meal-extra')), 200);
     await tester.enterText(find.byKey(const Key('meal-extra')), 'con 2 cucharadas de aceite');
     await tester.tap(find.text('Recalcular'));
     await tester.pumpAndSettle();
@@ -136,14 +137,20 @@ void main() {
     expect(prompts.last, contains('con 2 cucharadas de aceite'));
     expect(prompts.last, contains('milanesa')); // conserva la descripción original
 
+    // Comió la mitad del plato: se guarda la mitad de todo.
+    await tester.scrollUntilVisible(find.byKey(const Key('eaten-0.5')), -200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byKey(const Key('eaten-0.5')));
+    await tester.pump();
+    expect(find.text('350'), findsOneWidget);
+
     // Guardar en mis comidas.
-    await tester.ensureVisible(find.text('Guardar en mis comidas'));
+    await tester.scrollUntilVisible(find.text('Guardar en mis comidas'), 200, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Guardar en mis comidas'));
     await tester.pumpAndSettle();
     expect(done, isTrue);
     final saved = await repo.mealsFor(DateTime.now(), includeDemo: false);
-    expect(saved.single.name, 'Milanesa con puré');
-    expect(saved.single.macros.kcal, 700);
+    expect(saved.single.name, 'Milanesa con puré (½)');
+    expect(saved.single.macros.kcal, 350);
   });
 
   test('LocalMealLogRepository guarda y separa por día', () async {

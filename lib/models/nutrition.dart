@@ -42,6 +42,14 @@ enum MealType {
 
   final String label;
   final String emoji;
+
+  /// Tipo de comida probable según la hora.
+  static MealType forTime(DateTime t) => switch (t.hour) {
+        < 11 => breakfast,
+        < 16 => lunch,
+        < 19 => snack,
+        _ => dinner,
+      };
 }
 
 /// Una comida registrada en el día.
