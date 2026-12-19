@@ -61,7 +61,7 @@ abstract final class HouseholdMeasures {
   static HouseholdMeasure? _unitFor(String name) {
     final n = name.toLowerCase();
     if (n.contains('polvo') || n.contains('deshidrat') || n.contains('seco')) return null;
-    if (n.startsWith('huevo entero') || n == 'huevo' || n.startsWith('huevo,')) {
+    if (n.startsWith('huevo entero') || n.startsWith('huevo,')) {
       return const HouseholdMeasure('Huevo', 50, 'Un huevo grande');
     }
     if (n.startsWith('clara de huevo')) return const HouseholdMeasure('Clara', 33, 'Una clara de huevo grande');

@@ -22,7 +22,13 @@ void main() {
 
     test('huevo entero ofrece la unidad; el huevo en polvo no', () {
       expect(HouseholdMeasures.forFood(food('Huevo entero, cocido')).first.label, 'Huevo');
-      expect(HouseholdMeasures.forFood(food('Huevo en polvo')).map((m) => m.label), isNot(contains('Huevo')));
+      expect(HouseholdMeasures.forFood(food('Sustituto de huevo en polvo')).map((m) => m.label), isNot(contains('Huevo')));
+    });
+
+    test('buscar "huevo" da huevo de verdad, no el sustituto', () {
+      final first = FoodRepository.instance.search('huevo').first;
+      expect(first.nameEs.toLowerCase(), isNot(contains('sustituto')));
+      expect(first.kcal, greaterThan(100)); // huevo entero ≈ 140 kcal/100 g
     });
 
     test('banana y manzana tienen unidad', () {

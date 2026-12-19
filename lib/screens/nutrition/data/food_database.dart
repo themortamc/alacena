@@ -425,8 +425,8 @@ const String foodDatabaseRaw = r'''
 174119|drink|Café|Beverages, coffee, ready to drink, iced, mocha, milk based|60|1.48|0.98|11.4|||||0|9.23|31|52|0.09|9|59|136|0.15|0.002|0.029|0|0|0|0.053|0.16|0.513|0|0|0|0|0|0|0.1|0|
 174125|drink|Café descafeinado, preparado|Beverages, coffee, brewed, espresso, restaurant-prepared, decaffeinated|9|0.1|0.18|1.69|||||0|0|14|2|0.13|80|7|115|0.05|0.05|0.05|0|0|0.2|0.001|0.177|5.21|0.002|1|0|1|0|0|0.1|0|0
 171889|drink|Café descafeinado, preparado con agua del grifo|Beverages, coffee, brewed, prepared with tap water, decaffeinated|0|0.1|0|0|||||0|0|2|2|0.05|5|1|54|0.02|0.007|0.027|0.1|0|0|0|0|0.222|0|0|0|1|0|0|0.1|0|0
-174138|drink|Café en polvo|Beverages, coffee substitute, cereal grain beverage, powder|360|6.01|2.52|78.4|||||23.3|4.63|83|58|4.6|244|580|2443|0.51|0.208|1.1|64.1|0|0|0.413|0.095|17.7|0.747|52|0|13.4|0|0.98|1.6|0|0
-173648|drink|Café en polvo, preparado con leche entera|Beverages, coffee substitute, cereal grain beverage, powder, prepared with whole milk|65|3.3|3.3|5.6|||||0.1||49|119|0.11|16|99|172|0.38|0.012|0.016|5.5|28|0.9|0.038|0.161|0.293|0.042|5|0.35||||||
+174138|drink|Sustituto de café de cereales, en polvo|Beverages, coffee substitute, cereal grain beverage, powder|360|6.01|2.52|78.4|||||23.3|4.63|83|58|4.6|244|580|2443|0.51|0.208|1.1|64.1|0|0|0.413|0.095|17.7|0.747|52|0|13.4|0|0.98|1.6|0|0
+173648|drink|Sustituto de café de cereales, preparado con leche entera|Beverages, coffee substitute, cereal grain beverage, powder, prepared with whole milk|65|3.3|3.3|5.6|||||0.1||49|119|0.11|16|99|172|0.38|0.012|0.016|5.5|28|0.9|0.038|0.161|0.293|0.042|5|0.35||||||
 174134|drink|Café instantáneo|Beverages, coffee, instant, chicory|3|0.09|0|0.75|||||0|0|7|4|0.05|3|3|35|0.01|0.01|0.012|0.1|0|0|0|0.003|0.218|0|0|0|||0|0|0|0
 174126|drink|Café instantáneo con la mitad de cafeína|Beverages, coffee, instant, regular, half the caffeine|352|14.4|0.5|73.2|||||0|0|37|141|4.41|327|303|3535|0.35|0.139|1.71|12.6|0|0|0.008|0.074|28.2|0.029|0|0|102|0|0|1.9|0|0
 174133|drink|Café instantáneo descafeinado en polvo|Beverages, coffee, instant, decaffeinated, powder|351|11.6|0.2|76|||||0|0|23|140|3.8|311|286|3501|0.11|0.069|1.22|17.3|0|0|0|1.36|28.1|0|0|0|102|0|0|1.9|0|0
@@ -438,7 +438,7 @@ const String foodDatabaseRaw = r'''
 168122|drink|Café instantáneo, reducido en calorías|Beverages, coffee, instant, with whitener, reduced calorie|509|1.96|29.1|59.9|||||0.5|59|0|18|0.06|2|135|909|0.02|0.011|0.011|0.9|1|0|0|0|0.188|0|1|0|0.7|0|0.26|3.8|0|
 171877|drink|Café, endulzado|Beverages, coffee, ready to drink, vanilla, light, milk based, sweetened|36|2.14|1.07|4.27|||||0|3.91|34|71|0|9|59|175|0.26|0.002||0|0|0|0.043|0.193|1.32|0|0|0.51|0|0|0.01|0.1|0|0
 171891|drink|Café, preparado|Beverages, coffee, brewed, espresso, restaurant-prepared|9|0.12|0.18|1.67|||||0|0|14|2|0.13|80|7|115|0.05|0.05|0.05|0|0|0.2|0.001|0.177|5.21|0.002|1|0|2.6|0|0.01|0.1|0|0
-174139|drink|Café, preparado con agua|Beverages, coffee substitute, cereal grain beverage, prepared with water|6|0.1|0.04|1.3|||||0.4|0.08|5|4|0.08|5|10|41|0.01|0.013|0.019|1.1|0|0|0.007|0.002|0.294|0.012|1|0|0.2|0|0.02|0|0|0
+174139|drink|Sustituto de café de cereales, preparado con agua|Beverages, coffee substitute, cereal grain beverage, prepared with water|6|0.1|0.04|1.3|||||0.4|0.08|5|4|0.08|5|10|41|0.01|0.013|0.019|1.1|0|0|0.007|0.002|0.294|0.012|1|0|0.2|0|0.02|0|0|0
 171890|drink|Café, preparado con agua del grifo|Beverages, coffee, brewed, prepared with tap water|1|0.12|0.02|0|||||0|0|2|2|0.01|3|3|49|0.02|0.002|0.023|0|0|0|0.014|0.076|0.191|0.001|2|0|2.6|0|0.01|0.1|0|0
 170535|vegetable|Calabacín con piel escurrido con sal, congelado, hervido|Squash, summer, zucchini, includes skin, frozen, cooked, boiled, drained, with salt|14|1.15|0.13|2.97|||||1.3|1.69|238|17|0.48|13|25|194|0.2|0.047|0.23|0.2|9|3.7|0.041|0.04|0.386|0.045|8|0|9.4|0|0.12|4.2||0
 170534|vegetable|Calabacín con piel escurrido con sal, hervido|Squash, summer, zucchini, includes skin, cooked, boiled, drained, with salt|15|1.14|0.36|2.69|||||1|1.71|239|18|0.37|19|37|264|0.33|0.052|0.173|0.2|56|12.9|0.035|0.024|0.51|0.08|28|0|9.4|0|0.12|4.2||0
@@ -896,7 +896,7 @@ const String foodDatabaseRaw = r'''
 167895|pork|Costillas estilo campo de cerdo, frescas, crudas|Pork, fresh, loin, country-style ribs, separable lean and fat, raw|189|19.3|11.8|0|||||0|0|63|22|0.85|21|193|318|2.78|0.078|0.011|32.3|2|0|0.375|0.253|3.08|0.539|0|1|81.4|0.7|0.23|0|0.04|0.067
 167896|pork|Costillas estilo campo de cerdo, frescas, estofadas|Pork, fresh, loin, country-style ribs, separable lean and fat, cooked, braised|273|26.5|17.7|0|||||0|0|58|34|1.34|23|202|288|4.23|0.101|0.01|46.3|2|0|0.461|0.283|5.55|0.472|0|0.96|108|1.3|0.12|0|0.084|0.153
 173962|fruit|Cranberry-orange relish|Cranberry-orange relish, canned|178|0.3|0.1|46.2|||||0||32|11|0.2|4|8|38||0.04|||4|18|0.03|0.02|0.1|||0||||||0
-169899|dairy|Crema|Whipped cream substitute, dietetic, made from powdered mix|100|0.9|6|10.6|||||0|10.6|106|3|0.01|1|30|26|0.01|0.022||0.5|0|0|0|0|0|0|0|0|0|0|0.05|0|0|
+169899|dairy|Sustituto de crema batida, dietético|Whipped cream substitute, dietetic, made from powdered mix|100|0.9|6|10.6|||||0|10.6|106|3|0.01|1|30|26|0.01|0.022||0.5|0|0|0|0|0|0|0|0|0|0|0.05|0|0|
 173444|dairy|Crema agria|Sour cream, fat free|74|3.1|0|15.6|||||0|0.39|141|125|0|10|95|129|0.5|0.016||5.3|73|0|0.04|0.15|0.07|0.02|11|0.3|19.2|0|0|0|0|
 173443|dairy|Crema agria ligera|Sour cream, light|136|3.5|10.6|7.1|||||0|0.22|83|141|0.07|10|71|212|0.5|0.016||3.1|90|0.9|0.04|0.12|0.07|0.02|11|0.42|19.2|0.2|0.3|0.5|0|
 170869|dairy|Crema agria, artificial, cultivada|Sour cream, imitation, cultured|208|2.4|19.5|6.63|||||0|6.63|102|3|0.39|6|45|161|1.18|0.058|0.11|2.5|0|0|0|0|0|0|0|0|0|0|0.74|4.8|0|
@@ -1465,8 +1465,8 @@ const String foodDatabaseRaw = r'''
 168581|vegetable|Hongos, secos|Fungi, Cloud ears, dried|284|9.25|0.73|73|||||70.1||35|159|5.88|83|184|754|1.32|0.183|1.95|43.4|0|0|0.015|0.844|6.27|0.112|38|0||0||||0
 174239|fish|Hueva, cocida|Fish, roe, mixed species, cooked, dry heat|204|28.6|8.23|1.92|||||0||117|28|0.77|26|515|283|1.28|0.128|0.013|51.7|91|16.4|0.277|0.949|2.19|0.185|92|11.5|||||1.26|
 175132|fish|Hueva, cruda|Fish, roe, mixed species, raw|143|22.3|6.42|1.5|||||0|0|91|22|0.6|20|402|221|1|0.1|0.01|40.3|90|16|0.24|0.74|1.8|0.16|80|10|335|12.1|7|0.2|0.983|
-173462|dairy|Huevo|Egg substitute, liquid or frozen, fat free|48|10|0|2|||||0|2|199|73|1.98|15|72|213|0.98|0.022|0.006|41.3|11|0.5|0.12|0.386|0.14|0.133|16|0.34|2.5|1.6|1.59|0.2|0|
-173429|dairy|Huevo en polvo|Egg substitute, powder|444|55.5|13|21.8|||||0|21.8|800|326|3.16|65|478|744|1.82|0.207|0.08|128|369|0.8|0.226|1.76|0.577|0.143|125|3.52|118|0|1.26|0.4|0|
+173462|dairy|Sustituto de huevo líquido, sin grasa|Egg substitute, liquid or frozen, fat free|48|10|0|2|||||0|2|199|73|1.98|15|72|213|0.98|0.022|0.006|41.3|11|0.5|0.12|0.386|0.14|0.133|16|0.34|2.5|1.6|1.59|0.2|0|
+173429|dairy|Sustituto de huevo en polvo|Egg substitute, powder|444|55.5|13|21.8|||||0|21.8|800|326|3.16|65|478|744|1.82|0.207|0.08|128|369|0.8|0.226|1.76|0.577|0.143|125|3.52|118|0|1.26|0.4|0|
 172186|dairy|Huevo entero, cocido|Egg, whole, cooked, poached|143|12.5|9.47|0.71|||||0|0.37|297|56|1.75|12|197|138|1.29|0.072|0.028|30.6|160|0|0.032|0.387|0.063|0.144|35|0.71|234|2|1.04|0.3|0|0.038
 172202|dairy|Huevo entero, congelado, pasteurizado, crudo|Egg, whole, raw, frozen, pasteurized (Includes foods for USDA's Food Distribution Program)|147|12.3|9.95|1.01|||||0|0.25|128|62|1.74|9|193|135|1.32|0.053|0.032|37.2|171|0|0.067|0.523|0.103|0.188|87|1|268|2.6|0.72|0.3|0.032|0.054
 170893|dairy|Huevo entero, congelado, salado, pasteurizado, crudo|Egg, whole, raw, frozen, salted, pasteurized|138|11|10.1|0.83|||||0|0.07|3663|55|1.71|9|186|128|1.3|0.064|0.033|30.4|149|0|0.06|0.443|0.077|0.226|69|1.21|297|1.5|0.8|0.3|0.033|0.09
