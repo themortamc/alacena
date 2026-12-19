@@ -40,6 +40,15 @@ void main() {
       expect(await again.mealsFor(now.subtract(const Duration(days: 1))), hasLength(1));
     });
 
+    test('dos borrados seguidos sin esperar no se pisan', () async {
+      final repo = LocalMealLogRepository();
+      await repo.add(meal('a', now));
+      await repo.add(meal('b', now));
+      await repo.add(meal('c', now));
+      await Future.wait([repo.remove('a'), repo.remove('b')]);
+      expect((await LocalMealLogRepository().mealsFor(now)).map((m) => m.id), ['c']);
+    });
+
     test('borrar un id inexistente no rompe nada', () async {
       final repo = LocalMealLogRepository();
       await repo.add(meal('a', now));

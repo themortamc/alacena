@@ -93,6 +93,8 @@ class DayLogCubit extends Cubit<DayLogState> {
   }
 
   Future<void> removeMeal(String id) async {
+    // Se quita ya de la lista: el Dismissible no puede seguir en el árbol.
+    emit(state.copyWith(meals: [for (final m in state.meals) if (m.id != id) m]));
     await _repository.remove(id);
     await load();
   }

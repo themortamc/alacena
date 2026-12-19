@@ -87,12 +87,22 @@ class PantryCubit extends Cubit<PantryState> {
 
   DateTime get today => _clock();
 
+  /// Versiones viejas sembraban una despensa de ejemplo ("demo_..."). Al
+  /// agregar algo igual se sumaba a ese ítem, así que solo se borra si la
+  /// cantidad sigue siendo la original.
+  static const _demoSeed = {
+    'demo_1': 500.0, 'demo_2': 2.0, 'demo_3': 6.0, 'demo_4': 3.0, 'demo_5': 2.0,
+    'demo_6': 1.0, 'demo_7': 250.0, 'demo_8': 200.0, 'demo_9': 1.0, 'demo_10': 1.0,
+    'demo_11': 1.0, 'demo_12': 500.0, 'demo_13': 1.0, 'demo_14': 3.0,
+  };
+
+  static bool _isUntouchedDemo(PantryItem i) => _demoSeed[i.id] == i.quantity;
+
   Future<void> load() async {
     emit(state.copyWith(status: PantryStatus.loading));
     try {
       final loaded = await _repository.load();
-      // Versiones viejas sembraban una despensa de ejemplo ("demo_..."): se limpia.
-      final items = loaded.where((i) => !i.id.startsWith('demo_')).toList();
+      final items = loaded.where((i) => !_isUntouchedDemo(i)).toList();
       if (items.length != loaded.length) await _repository.save(items);
       emit(state.copyWith(status: PantryStatus.ready, items: items));
     } catch (_) {

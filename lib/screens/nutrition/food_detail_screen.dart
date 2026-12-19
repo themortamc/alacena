@@ -278,7 +278,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
           if (HouseholdMeasures.measuredCooked(food)) ...[
             const SizedBox(height: 10),
             StatusPill(
-              label: 'Mide el puño con la versión cocida de este alimento',
+              label: 'Para medir con el puño, busca la versión cocida',
               color: AppColors.low,
             ),
           ],

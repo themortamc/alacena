@@ -25,6 +25,8 @@ abstract final class HouseholdMeasures {
 
   /// Medidas que tienen sentido para [food], la más útil primero.
   static List<HouseholdMeasure> forFood(FoodItem food) {
+    // Crudo o seco: el puño (pensado para cocido) daría casi el triple.
+    if (measuredCooked(food)) return const [tablespoon];
     final unit = _unitFor(food.nameEs);
     final base = switch (food.category) {
       FoodCategory.poultry ||
@@ -35,7 +37,10 @@ abstract final class HouseholdMeasures {
         const [palm, HouseholdMeasure('Media palma', 50, 'La mitad de tu palma')],
       FoodCategory.grain || FoodCategory.legume =>
         const [fist, HouseholdMeasure('Medio puño', 75, 'Medio puño cerrado (≈ ½ taza)'), tablespoon],
-      FoodCategory.vegetable => const [HouseholdMeasure('Puño', 100, 'Verdura picada que ocupa tu puño'), fist],
+      FoodCategory.vegetable => const [
+          HouseholdMeasure('Puño', 100, 'Verdura picada que ocupa tu puño'),
+          HouseholdMeasure('Dos puños', 200, 'Un plato de ensalada o verduras'),
+        ],
       FoodCategory.fruit => const [fist],
       FoodCategory.dairy => const [
           HouseholdMeasure('Taza', 240, 'Una taza de leche o yogur'),

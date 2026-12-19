@@ -52,6 +52,15 @@ void main() {
           (f) => f.category == FoodCategory.grain && f.nameEs.toLowerCase().contains('arroz') && f.nameEs.toLowerCase().contains('crud'));
       expect(HouseholdMeasures.measuredCooked(rawRice), isTrue);
       expect(HouseholdMeasures.measuredCooked(food('Pollo con piel, crudo')), isFalse);
+      // Crudo: no se ofrece puño, solo cucharada.
+      expect(HouseholdMeasures.forFood(rawRice).map((m) => m.label), ['Cucharada']);
+    });
+
+    test('ninguna categoría repite el nombre de una medida', () {
+      for (final f in FoodRepository.instance.all) {
+        final labels = HouseholdMeasures.forFood(f).map((m) => m.label).toList();
+        expect(labels.toSet().length, labels.length, reason: f.nameEs);
+      }
     });
 
     test('micronutrientes alineados: el pollo no trae 73 g de omega-3', () {

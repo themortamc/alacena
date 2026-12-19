@@ -54,11 +54,24 @@ class LocalMealLogRepository implements MealLogRepository {
     return saved..sort((a, b) => a.eatenAt.compareTo(b.eatenAt));
   }
 
-  @override
-  Future<void> add(MealEntry entry) async => _write(await _read()..add(entry));
+  /// Leer-modificar-escribir en fila: dos borrados seguidos no se pisan.
+  Future<void> _queue = Future.value();
+
+  Future<void> _update(void Function(List<MealEntry>) change) {
+    final next = _queue.then((_) async {
+      final all = await _read();
+      change(all);
+      await _write(all);
+    });
+    _queue = next.catchError((_) {});
+    return next;
+  }
 
   @override
-  Future<void> remove(String id) async => _write(await _read()..removeWhere((m) => m.id == id));
+  Future<void> add(MealEntry entry) => _update((all) => all.add(entry));
+
+  @override
+  Future<void> remove(String id) => _update((all) => all.removeWhere((m) => m.id == id));
 
   Future<void> _write(List<MealEntry> all) async {
     final prefs = await SharedPreferences.getInstance();

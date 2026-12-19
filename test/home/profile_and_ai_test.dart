@@ -23,11 +23,13 @@ void main() {
     final repo = InMemoryPantryRepository([
       PantryItem(id: 'demo_1', name: 'Tallarín', quantity: 500, unit: MeasureUnit.gram, category: PantryCategory.grains, source: PantrySource.catalog, addedAt: now),
       PantryItem(id: 'mio', name: 'Mango', quantity: 2, unit: MeasureUnit.unit, category: PantryCategory.fruits, source: PantrySource.manual, addedAt: now),
+      // Arroz de ejemplo al que el usuario le sumó 1 kg: es suyo, se queda.
+      PantryItem(id: 'demo_2', name: 'Arroz', quantity: 3, unit: MeasureUnit.kilogram, category: PantryCategory.grains, source: PantrySource.catalog, addedAt: now),
     ]);
     final cubit = PantryCubit(repository: repo, clock: () => now);
     await cubit.load();
-    expect(cubit.state.items.single.id, 'mio');
-    expect((await repo.load()).single.id, 'mio'); // también se guardó limpia
+    expect(cubit.state.items.map((i) => i.id), ['mio', 'demo_2']);
+    expect((await repo.load()).map((i) => i.id), ['mio', 'demo_2']); // también se guardó limpia
   });
 
   group('Perfil', () {
