@@ -10,6 +10,9 @@ abstract class MealLogRepository {
 
   /// Registra una comida (por ejemplo, un plato escaneado).
   Future<void> add(MealEntry entry);
+
+  /// Borra una comida registrada. Las de ejemplo no se pueden borrar.
+  Future<void> remove(String id);
 }
 
 bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
@@ -34,6 +37,9 @@ class MockMealLogRepository implements MealLogRepository {
 
   @override
   Future<void> add(MealEntry entry) async => _added.add(entry);
+
+  @override
+  Future<void> remove(String id) async => _added.removeWhere((m) => m.id == id);
 }
 
 /// Comidas reales guardadas en el dispositivo, más las de ejemplo si la demo está activa.
@@ -64,8 +70,12 @@ class LocalMealLogRepository implements MealLogRepository {
   }
 
   @override
-  Future<void> add(MealEntry entry) async {
-    final all = await _read()..add(entry);
+  Future<void> add(MealEntry entry) async => _write(await _read()..add(entry));
+
+  @override
+  Future<void> remove(String id) async => _write(await _read()..removeWhere((m) => m.id == id));
+
+  Future<void> _write(List<MealEntry> all) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, jsonEncode([for (final m in all) _toJson(m)]));
   }

@@ -307,6 +307,9 @@ abstract final class Mocks {
     target: Macros(kcal: 2100, protein: 130, carbs: 230, fat: 70),
   );
 
+  /// Las comidas de ejemplo usan este prefijo y no se pueden borrar.
+  static bool isDemoMeal(MealEntry m) => m.id.startsWith('m_');
+
   static List<MealEntry> mealsFor(DateTime day) {
     final seed = day.weekday; // varía un poco según el día
     final base = DateTime(day.year, day.month, day.day);

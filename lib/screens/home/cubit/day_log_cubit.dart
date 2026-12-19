@@ -84,4 +84,9 @@ class DayLogCubit extends Cubit<DayLogState> {
     await _repository.add(entry);
     await selectDay(state.selectedDay);
   }
+
+  Future<void> removeMeal(String id) async {
+    await _repository.remove(id);
+    await selectDay(state.selectedDay);
+  }
 }

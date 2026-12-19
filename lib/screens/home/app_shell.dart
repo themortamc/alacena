@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/widgets.dart';
 import 'coming_soon_screen.dart';
+import 'diary/diary_screen.dart';
 import 'home_screen.dart';
 import 'profile/profile_screen.dart';
 import 'scan_launcher.dart';
@@ -65,11 +66,7 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final tabs = <WidgetBuilder>[
       (_) => const HomeScreen(),
-      (_) => const ComingSoonScreen(
-            title: 'Diario',
-            emoji: '📒',
-            message: 'Lo que comiste hoy contra tu meta de calorías y proteína.',
-          ),
+      (_) => const DiaryScreen(),
       widget.nutritionBuilder ??
           (_) => const ComingSoonScreen(
                 title: 'Nutrición',
