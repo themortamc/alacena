@@ -54,6 +54,14 @@ void main() {
       expect(HouseholdMeasures.measuredCooked(food('Pollo con piel, crudo')), isFalse);
     });
 
+    test('micronutrientes alineados: el pollo no trae 73 g de omega-3', () {
+      final pollo = food('Pollo, asado');
+      expect(pollo.omega3 ?? 0, lessThan(1));
+      expect(pollo.sodium, 79); // mg
+      expect(pollo.choline, 73.3); // mg: el valor que antes caía en omega-3
+      expect(pollo.iron, 1.66);
+    });
+
     test('formatHalves', () {
       expect(formatHalves(0.5), '½');
       expect(formatHalves(1), '1');

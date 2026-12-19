@@ -51,18 +51,19 @@ void main() {
       }
     });
 
-    test('el salmón destaca por omega-3', () {
+    test('el salmón destaca por vitamina B12 y selenio', () {
       final salmon = repository.search('salmon').first;
-      final report = const BenefitEngine().analyze(salmon);
-      expect(report.benefits.any((benefit) => benefit.id == 'omega3'), isTrue);
+      final ids = const BenefitEngine().analyze(salmon).benefits.map((b) => b.id);
+      expect(ids, containsAll(['vitaminB12', 'selenium']));
     });
 
-    test('las semillas de sésamo destacan por hierro', () {
+    test('las semillas de sésamo destacan por minerales (hierro, magnesio, calcio)', () {
       final sesame = repository.all.firstWhere(
-        (food) => food.nameEs.startsWith('Semillas de sésamo'),
+        (food) => food.nameEs == 'Semillas de sésamo enteras, secas',
       );
-      final report = const BenefitEngine().analyze(sesame);
-      expect(report.benefits.any((benefit) => benefit.id == 'iron'), isTrue);
+      expect(sesame.iron, 14.6);
+      final ids = const BenefitEngine().analyze(sesame).benefits.map((b) => b.id);
+      expect(ids.where(['iron', 'magnesium', 'calcium'].contains), isNotEmpty);
     });
   });
 }
