@@ -4,5 +4,5 @@
     android:contentDescription="Un toque suma 10 minutos de caminata">
 <ImageView android:id="@+id/icon" android:layout_width="56dp" android:layout_height="56dp" android:layout_gravity="center"
     android:background="@drawable/widget_icon" android:padding="13dp" android:scaleType="fitCenter"
-    android:src="@drawable/ic_foot" android:tint="#C084FC" android:importantForAccessibility="no" />
+    android:src="@drawable/ic_foot" android:tint="#BAFFC9" android:importantForAccessibility="no" />
 </FrameLayout>

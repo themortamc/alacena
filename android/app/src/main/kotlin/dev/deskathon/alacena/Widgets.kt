@@ -21,6 +21,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlin.random.Random
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -39,6 +40,8 @@ private const val ORANGE = 0xFFFF9F0A.toInt()
 private const val PINK = 0xFFFF375F.toInt()
 private const val CYAN = 0xFF22D3EE.toInt()
 private const val LILAC = 0xFFC4A5FF.toInt()
+private const val CHORUS_TEXT = 0xFFD9B8F5.toInt()
+private val STEMS = intArrayOf(0xFF5B3A72.toInt(), 0xFF6B4585.toInt(), 0xFF4D3062.toInt())
 
 private fun prefs(c: Context): SharedPreferences =
     c.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -66,29 +69,32 @@ private fun glasses(ml: Int): String {
 
 private fun number(v: Int): String = String.format(Locale.GERMANY, "%,d", v)
 
-/** Lo que muestran los widgets hoy. */
-private class Today(c: Context) {
+/** Lo que muestran los widgets de un día; si no se aclara, hoy. */
+private class Today(c: Context, day: String = todayKey()) {
     private val p = prefs(c)
     private val goals = json(p, "flutter.alacena_widget_v1")
 
     /** false hasta que se abre la app por primera vez y calcula las metas. */
     val ready = goals.has("kcal")
-    val water = json(p, WATER).optInt(todayKey())
-    val minutes = json(p, WALK).optInt(todayKey())
+    val water = json(p, WATER).optInt(day)
+    val minutes = json(p, WALK).optInt(day)
     val waterGoal = goals.optInt("water", 2000)
     val proteinGoal = goals.optInt("protein", 1)
     val kcalGoal = goals.optInt("kcal") + active(minutes, "kcalPerMinute") +
-        active(json(p, STRENGTH).optInt(todayKey()), "kcalPerStrengthMinute") +
-        active(json(p, CARDIO).optInt(todayKey()), "kcalPerCardioMinute")
+        active(json(p, STRENGTH).optInt(day), "kcalPerStrengthMinute") +
+        active(json(p, CARDIO).optInt(day), "kcalPerCardioMinute")
     val steps = (minutes * goals.optInt("stepsPerMinute", 110) / 100.0).roundToInt() * 100
     var kcal = 0
         private set
     var protein = 0
         private set
+    var logged = false
+        private set
 
     init {
         for (m in meals(p)) {
-            if (!m.optString("eatenAt").startsWith(todayKey())) continue
+            if (!m.optString("eatenAt").startsWith(day)) continue
+            logged = true
             kcal += m.optInt("kcal")
             protein += m.optInt("protein")
         }
@@ -267,6 +273,85 @@ class CaloriesWidget : MorfoWidget(R.layout.widget_calories) {
     }
 }
 
+// La planta de chorus, en bloques: cada rama sale de (x, y) y termina en una flor.
+private const val BLOCK = 23
+private const val GROUND = 29
+private val BRANCHES = listOf(
+    Triple(15, 29, "u17"), Triple(15, 24, "l4u4l4u3"), Triple(15, 21, "r5u5r4u4"), Triple(15, 18, "l4u6"),
+    Triple(20, 21, "r5u1"), Triple(11, 24, "l7u1"), Triple(20, 17, "u4"),
+)
+
+/** Lo que queda del día (la hora va encima, en el layout) y la planta: una flor por día en [flowers] (pétalos y centro), de izquierda a derecha. */
+private fun chorus(c: Context, left: String, label: String, caption: String, flowers: List<Pair<Int, Int>>): Bitmap {
+    val bitmap = Bitmap.createBitmap(692, 732, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint()
+    val random = Random(12)
+    fun block(x: Float, y: Float, w: Float, h: Float, color: Int) {
+        paint.color = color
+        canvas.drawRect(x, y, x + w, y + h, paint)
+    }
+    val b = BLOCK.toFloat()
+    val top = 612f - GROUND * b
+    val stems = linkedSetOf<Pair<Int, Int>>()
+    val tips = BRANCHES.map { (startX, startY, path) ->
+        var x = startX
+        var y = startY
+        for (step in Regex("([ulr])(\\d+)").findAll(path)) repeat(step.groupValues[2].toInt()) {
+            when (step.groupValues[1]) { "l" -> x--; "r" -> x++; else -> y-- }
+            stems += x to y
+        }
+        x to y - 1
+    }.sortedBy { it.first }
+    for ((x, y) in stems) block(x * b, top + y * b, b, b, STEMS[random.nextInt(STEMS.size)])
+    tips.zip(flowers).forEach { (at, colors) ->
+        val x = at.first * b
+        val y = top + at.second * b
+        block(x - 14, y - 14, 51f, 37f, colors.first)
+        block(x, y - 5, b, 18f, colors.second)
+    }
+    block(46f, 612f, 600f, 23f, 0xFF8C8964.toInt())
+    block(92f, 635f, 508f, 13f, 0xFF4B4933.toInt())
+
+    val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = c.resources.getFont(R.font.jetbrains_mono)
+        color = 0xFFFFFFFF.toInt()
+        textSize = 30f
+    }
+    canvas.drawText(left, 26f, 140f, text)
+    val labelX = 26f + text.measureText("$left ")
+    text.color = CHORUS_TEXT
+    canvas.drawText(label, labelX, 140f, text)
+    text.textSize = 26f
+    text.textAlign = Paint.Align.CENTER
+    canvas.drawText(caption, 346f, 694f, text)
+    return bitmap
+}
+
+/** La semana como una planta de chorus: florece cada día con comidas anotadas que no se pasó de la meta. */
+class ChorusWidget : MorfoWidget(R.layout.widget_chorus) {
+    override fun fill(c: Context, v: RemoteViews) {
+        val days = List(7) { Today(c, dayKey(it - 6)) }
+        val today = days.last()
+        val good = days.count { it.ready && it.logged && it.left >= 0 }
+        val caption = when {
+            days.none { it.logged } -> "anota una comida y florece"
+            good == 1 -> "1 de 7 días en meta"
+            else -> "$good de 7 días en meta"
+        }
+        val flowers = days.map {
+            when {
+                !it.logged -> 0xFF33213F.toInt() to 0xFF4A3459.toInt()
+                it.left < 0 -> 0xFF6B3A44.toInt() to 0xFF2A1218.toInt()
+                it === today -> 0xFFEE6CF5.toInt() to 0xFFFFFFFF.toInt()
+                else -> 0xFFC77DFF.toInt() to 0xFFF8E3FF.toInt()
+            }
+        }
+        v.setImageViewBitmap(R.id.chart, chorus(c, today.leftText, today.leftLabel, caption, flowers))
+        v.setContentDescription(R.id.widget, "${today.leftText} ${today.leftLabel}. $caption")
+    }
+}
+
 /** Las calorías de los últimos 7 días, en barras; la última es hoy. */
 class WeekWidget : MorfoWidget(R.layout.widget_week) {
     override fun fill(c: Context, v: RemoteViews) {
@@ -339,7 +424,7 @@ class TrainingWidget : MorfoWidget(R.layout.widget_training) {
 /** Redibuja todos los widgets que haya en la pantalla de inicio. */
 fun refreshWidgets(context: Context) {
     val manager = AppWidgetManager.getInstance(context)
-    for (w in listOf(TodayWidget(), CaloriesWidget(), WeekWidget(), WeightWidget(), CountersWidget(), PhotoWidget(), WaterWidget(), WalkWidget(), TrainingWidget())) {
+    for (w in listOf(TodayWidget(), ChorusWidget(), CaloriesWidget(), WeekWidget(), WeightWidget(), CountersWidget(), PhotoWidget(), WaterWidget(), WalkWidget(), TrainingWidget())) {
         val ids = manager.getAppWidgetIds(ComponentName(context, w.javaClass))
         if (ids.isNotEmpty()) w.onUpdate(context, manager, ids)
     }
@@ -349,6 +434,7 @@ fun refreshWidgets(context: Context) {
 fun pinWidget(context: Context, name: String?): Boolean {
     val widget = when (name) {
         "today" -> TodayWidget::class.java
+        "chorus" -> ChorusWidget::class.java
         "calories" -> CaloriesWidget::class.java
         "week" -> WeekWidget::class.java
         "weight" -> WeightWidget::class.java

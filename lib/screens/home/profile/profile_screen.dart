@@ -94,6 +94,7 @@ class ProfileScreen extends StatelessWidget {
                         title: 'Widgets',
                         children: [
                           _WidgetRow('Hoy', 'Anillos, lo que te queda, foto, agua y caminata', 'today'),
+                          _WidgetRow('Planta de chorus', 'Tu semana: una flor por cada día en meta', 'chorus'),
                           _WidgetRow('Calorías', 'Un anillo grande con lo que te queda', 'calories'),
                           _WidgetRow('Semana', 'Calorías de los últimos 7 días', 'week'),
                           _WidgetRow('Peso', 'El último y cómo viene', 'weight'),

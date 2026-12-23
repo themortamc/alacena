@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_today_info">Lo que te queda del día, con foto, agua y caminata a un toque</string>
+    <string name="widget_chorus_info">La hora, lo que te queda del día y una flor por cada día en meta</string>
     <string name="widget_calories_info">Un anillo grande con las calorías que te quedan</string>
     <string name="widget_week_info">Calorías de los últimos 7 días</string>
     <string name="widget_weight_info">Tu último peso y cómo viene</string>
