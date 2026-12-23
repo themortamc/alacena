@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="12dp" android:background="@drawable/widget_bg">
-<FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="22dp">
 <ImageView android:id="@+id/rings" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter"
     android:src="@drawable/widget_ring" android:importantForAccessibility="no" />
 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center_horizontal" android:orientation="vertical">
-<TextView android:id="@+id/left" android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:text="1.240" android:textSize="21sp" android:textColor="#FFFFFF" android:maxLines="1" android:textStyle="bold" />
+<TextView android:id="@+id/left" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false"
+    android:text="1.240" android:textSize="46sp" android:textColor="#FFFFFF" android:maxLines="1" android:textStyle="bold" />
 <TextView android:id="@+id/left_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:text="kcal te quedan" android:textSize="10sp" android:textColor="#EBEBF5" android:maxLines="1" />
+    android:text="kcal te quedan" android:textSize="14sp" android:textColor="#A6EBEBF5" android:maxLines="1" />
 </LinearLayout>
 </FrameLayout>
-<ImageView android:id="@+id/camera" android:layout_width="match_parent" android:layout_marginTop="8dp" android:layout_height="40dp"
-    android:background="@drawable/widget_blue" android:src="@drawable/ic_camera" android:scaleType="center"
-    android:contentDescription="Sacar foto de la comida" />
-</LinearLayout>

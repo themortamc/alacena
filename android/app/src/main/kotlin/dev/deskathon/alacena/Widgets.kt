@@ -11,11 +11,12 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.os.Build
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
-import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -37,11 +38,21 @@ private const val WALK_MIN = 10
 private const val ORANGE = 0xFFFF9F0A.toInt()
 private const val PINK = 0xFFFF375F.toInt()
 private const val CYAN = 0xFF22D3EE.toInt()
+private const val LILAC = 0xFFC4A5FF.toInt()
 
 private fun prefs(c: Context): SharedPreferences =
     c.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
 
-private fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+private fun todayKey(): String = dayKey(0)
+
+/** El día a [offset] días de hoy (-1 = ayer). */
+private fun dayKey(offset: Int): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().apply { add(Calendar.DATE, offset) }.time)
+
+private fun meals(p: SharedPreferences): List<JSONObject> {
+    val all = runCatching { JSONArray(p.getString("flutter.alacena_meals_v1", null) ?: "[]") }.getOrDefault(JSONArray())
+    return (0 until all.length()).mapNotNull { all.optJSONObject(it) }
+}
 
 private fun json(p: SharedPreferences, key: String): JSONObject =
     runCatching { JSONObject(p.getString(key, null) ?: "{}") }.getOrDefault(JSONObject())
@@ -76,10 +87,7 @@ private class Today(c: Context) {
         private set
 
     init {
-        val meals = runCatching { JSONArray(p.getString("flutter.alacena_meals_v1", null) ?: "[]") }
-            .getOrDefault(JSONArray())
-        for (i in 0 until meals.length()) {
-            val m = meals.optJSONObject(i) ?: continue
+        for (m in meals(p)) {
             if (!m.optString("eatenAt").startsWith(todayKey())) continue
             kcal += m.optInt("kcal")
             protein += m.optInt("protein")
@@ -115,6 +123,44 @@ private fun rings(size: Int, stroke: Float, gap: Float, vararg data: Pair<Float,
         paint.alpha = 255
         if (progress > 0) canvas.drawArc(box, -90f, 360f * progress.coerceAtMost(1f), false, paint)
     }
+    return bitmap
+}
+
+/** Una barra por día, contra la meta (o el día más alto, si la pasa). Sin comidas queda un punto. */
+private fun bars(days: List<Int>, goal: Int): Bitmap {
+    val bitmap = Bitmap.createBitmap(560, 350, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ORANGE }
+    val top = maxOf(days.max(), goal, 1)
+    val width = 42f
+    days.forEachIndexed { i, kcal ->
+        val x = i * (560 - width) / (days.size - 1)
+        paint.alpha = if (i == days.lastIndex) 255 else 110
+        canvas.drawRoundRect(RectF(x, 350 - maxOf(width, 350f * kcal / top), x + width, 350f), width / 2, width / 2, paint)
+    }
+    return bitmap
+}
+
+private fun line(values: List<Float>): Bitmap {
+    val bitmap = Bitmap.createBitmap(480, 170, Bitmap.Config.ARGB_8888)
+    if (values.isEmpty()) return bitmap
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = LILAC
+        strokeWidth = 13f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    // Al menos 1 kg de alto: la variación de un día a otro no parece un salto.
+    val span = maxOf(values.max() - values.min(), 1f)
+    val middle = (values.max() + values.min()) / 2
+    val points = values.mapIndexed { i, kg ->
+        (if (values.size == 1) 240f else 20f + i * 440f / (values.size - 1)) to 85f - (kg - middle) / span * 126f
+    }
+    points.last().let { (x, y) -> canvas.drawCircle(x, y, 18f, paint) }
+    paint.style = Paint.Style.STROKE
+    val path = Path().apply { points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x, y) else lineTo(x, y) } }
+    canvas.drawPath(path, paint)
     return bitmap
 }
 
@@ -211,14 +257,34 @@ class TodayWidget : MorfoWidget(R.layout.widget_today) {
     }
 }
 
-/** Chico: lo que queda y la cámara. */
+/** Grande y sin fondo: un anillo con lo que queda del día. */
 class CaloriesWidget : MorfoWidget(R.layout.widget_calories) {
     override fun fill(c: Context, v: RemoteViews) {
         val t = Today(c)
-        v.setImageViewBitmap(R.id.rings, rings(300, 30f, 0f, ratio(t.kcal, t.kcalGoal) to ORANGE))
+        v.setImageViewBitmap(R.id.rings, rings(480, 25f, 0f, ratio(t.kcal, t.kcalGoal) to ORANGE))
         v.setTextViewText(R.id.left, t.leftText)
         v.setTextViewText(R.id.left_label, t.leftLabel)
-        v.setOnClickPendingIntent(R.id.camera, open(c, MainActivity.ACTION_CAMERA))
+    }
+}
+
+/** Las calorías de los últimos 7 días, en barras; la última es hoy. */
+class WeekWidget : MorfoWidget(R.layout.widget_week) {
+    override fun fill(c: Context, v: RemoteViews) {
+        val meals = meals(prefs(c))
+        val days = List(7) { i -> meals.filter { it.optString("eatenAt").startsWith(dayKey(i - 6)) }.sumOf { it.optInt("kcal") } }
+        v.setImageViewBitmap(R.id.chart, bars(days, Today(c).kcalGoal))
+    }
+}
+
+/** El último peso y la línea de los últimos anotados. */
+class WeightWidget : MorfoWidget(R.layout.widget_weight) {
+    override fun fill(c: Context, v: RemoteViews) {
+        val saved = json(prefs(c), "flutter.alacena_weights_v1")
+        val kg = saved.keys().asSequence().sorted().map { saved.optDouble(it).toFloat() }.toList().takeLast(8)
+        val text = if (kg.isEmpty()) "— kg" else String.format(Locale.GERMANY, "%.1f kg", kg.last())
+        v.setTextViewText(R.id.weight, text)
+        v.setContentDescription(R.id.widget, "Tu peso: $text")
+        v.setImageViewBitmap(R.id.chart, line(kg))
     }
 }
 
@@ -273,7 +339,7 @@ class TrainingWidget : MorfoWidget(R.layout.widget_training) {
 /** Redibuja todos los widgets que haya en la pantalla de inicio. */
 fun refreshWidgets(context: Context) {
     val manager = AppWidgetManager.getInstance(context)
-    for (w in listOf(TodayWidget(), CaloriesWidget(), CountersWidget(), PhotoWidget(), WaterWidget(), WalkWidget(), TrainingWidget())) {
+    for (w in listOf(TodayWidget(), CaloriesWidget(), WeekWidget(), WeightWidget(), CountersWidget(), PhotoWidget(), WaterWidget(), WalkWidget(), TrainingWidget())) {
         val ids = manager.getAppWidgetIds(ComponentName(context, w.javaClass))
         if (ids.isNotEmpty()) w.onUpdate(context, manager, ids)
     }
@@ -284,6 +350,8 @@ fun pinWidget(context: Context, name: String?): Boolean {
     val widget = when (name) {
         "today" -> TodayWidget::class.java
         "calories" -> CaloriesWidget::class.java
+        "week" -> WeekWidget::class.java
+        "weight" -> WeightWidget::class.java
         "counters" -> CountersWidget::class.java
         "photo" -> PhotoWidget::class.java
         "water" -> WaterWidget::class.java

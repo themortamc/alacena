@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_today_info">Lo que te queda del día, con foto, agua y caminata a un toque</string>
-    <string name="widget_calories_info">Calorías que te quedan y cámara</string>
+    <string name="widget_calories_info">Un anillo grande con las calorías que te quedan</string>
+    <string name="widget_week_info">Calorías de los últimos 7 días</string>
+    <string name="widget_weight_info">Tu último peso y cómo viene</string>
     <string name="widget_counters_info">Suma agua y caminata sin abrir la app</string>
     <string name="widget_photo_info">Abre la cámara para anotar una comida</string>
     <string name="widget_water_info">Un toque suma un vaso de agua</string>

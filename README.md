@@ -24,7 +24,7 @@ Después de la hackathon la seguí por mi cuenta para usarla en mi propia defini
 - **Un toque y foto:** el botón abre la cámara y la IA detecta sola si es un plato o un envoltorio. Sumás una descripción ("2 milanesas al horno, 1 cda de aceite") y, si falta un dato que cambia mucho el total, te hace una sola pregunta que se contesta con un toque. Recuerda lo que corregís para la próxima.
 - **Paquetes:** lee la tabla nutricional y los sellos. Si la tabla no se ve, la busca en Open Food Facts por código de barras o por marca.
 - **Metas a tu medida:** la primera vez te pide peso, altura, edad, sexo, cómo es tu día sin entrenar, y calcula calorías (20 % menos que tu gasto), macros y agua. Se cambia desde Perfil, donde calorías y macros siempre cierran entre sí.
-- **Widgets de Android:** Hoy (anillos, lo que te queda, foto, agua y caminata), Calorías, y Agua y caminata, más cuatro del tamaño de un ícono (Foto, Agua, Caminata y Entreno). Suman sin abrir la app; se agregan desde Perfil → Widgets.
+- **Widgets de Android:** Hoy (anillos, lo que te queda, foto, agua y caminata), Calorías (un anillo), Semana, Peso, y Agua y caminata, más cuatro del tamaño de un ícono (Foto, Agua, Caminata y Entreno). Suman sin abrir la app; se agregan desde Perfil → Widgets.
 - **Repetir:** las comidas que ya anotaste aparecen en el Diario y se anotan de nuevo con un toque.
 - **Entreno:** un toque repite tu última sesión (fuerza y cardio, en minutos) y suma a la meta de ese día; si faltás, no se anota nada.
 - **Caminata:** se anota cada día como el agua, en minutos o pasos, y se suma a la meta de ese día.

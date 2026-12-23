@@ -94,7 +94,9 @@ class ProfileScreen extends StatelessWidget {
                         title: 'Widgets',
                         children: [
                           _WidgetRow('Hoy', 'Anillos, lo que te queda, foto, agua y caminata', 'today'),
-                          _WidgetRow('Calorías', 'Lo que te queda y la cámara', 'calories'),
+                          _WidgetRow('Calorías', 'Un anillo grande con lo que te queda', 'calories'),
+                          _WidgetRow('Semana', 'Calorías de los últimos 7 días', 'week'),
+                          _WidgetRow('Peso', 'El último y cómo viene', 'weight'),
                           _WidgetRow('Agua y caminata', 'Suma sin abrir la app', 'counters'),
                           _WidgetRow('Foto', 'Un ícono: abre la cámara', 'photo'),
                           _WidgetRow('Agua', 'Un ícono: suma un vaso', 'water'),
