@@ -16,7 +16,6 @@ class CloudAiClient {
     Uint8List? imageBytes,
     String mimeType = 'image/jpeg',
     String model = 'gemini-2.5-flash',
-    Duration timeout = const Duration(seconds: 30),
   }) async {
     final uri = Uri.parse(
       'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
@@ -47,7 +46,7 @@ class CloudAiClient {
             },
           }),
         )
-        .timeout(timeout);
+        .timeout(const Duration(seconds: 30));
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception('Gemini HTTP ${response.statusCode}: ${response.body}');
@@ -68,39 +67,6 @@ class CloudAiClient {
       throw Exception('Respuesta vacía de Gemini.');
     }
     return text;
-  }
-
-  /// Modelos de Gemini disponibles para esta clave que generan contenido.
-  Future<List<String>> listGeminiModels(String apiKey) async {
-    final response = await _http
-        .get(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=$apiKey'))
-        .timeout(const Duration(seconds: 10));
-    if (response.statusCode != 200) throw Exception('Gemini HTTP ${response.statusCode}');
-    final models = (jsonDecode(response.body) as Map<String, dynamic>)['models'] as List<dynamic>? ?? const [];
-    return [
-      for (final m in models.whereType<Map<String, dynamic>>())
-        if ((m['supportedGenerationMethods'] as List<dynamic>? ?? const []).contains('generateContent'))
-          (m['name'] as String).replaceFirst('models/', ''),
-    ];
-  }
-
-  /// El Gemini Pro más nuevo de [names] ("gemini-3-pro-preview" gana a
-  /// "gemini-2.5-pro"); a igual versión, el estable antes que el preview.
-  /// Ignora variantes que no sirven para fotos (tts, image, exp...).
-  static String? pickProModel(Iterable<String> names) {
-    final re = RegExp(r'^gemini-(\d+(?:\.\d+)?)-pro(-preview(?:-[\d-]+)?)?$');
-    String? best;
-    var bestRank = -1.0;
-    for (final n in names) {
-      final m = re.firstMatch(n);
-      if (m == null) continue;
-      final rank = double.parse(m.group(1)!) * 10 + (m.group(2) == null ? 1 : 0);
-      if (rank > bestRank) {
-        best = n;
-        bestRank = rank;
-      }
-    }
-    return best;
   }
 
   Future<String> analyzeWithGroq({

@@ -378,7 +378,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 ? 'Describe el producto'
                 : 'Describe el plato',
         hint: isPantry
-            ? 'Ej.: arroz, huevos y espinaca'
+            ? 'Ej.: arroz, huevos y espinaca que vence pronto'
             : widget.packaged
                 ? 'Ej.: galletitas de avena, voy a comer 4'
                 : 'Ej.: pollo a la plancha (150 g) con arroz y 1 cda de aceite',

@@ -31,7 +31,7 @@ String _geminiReply(int kcal) => jsonEncode({
                   ],
                   'meals': [],
                   'shoppingList': [],
-                  'tips': [],
+                  'zeroWasteTips': [],
                   'dailyNutrition': {
                     'kcal': kcal,
                     'proteinGrams': 35,
@@ -57,8 +57,6 @@ Future<(AiOrchestratorService, List<String>)> _ai({int kcal = 700}) async {
   final config = AiConfigService();
   await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k');
   final client = MockClient((req) async {
-    // Lista de modelos sin Pro: las fotos van directo a Flash.
-    if (req.method == 'GET') return http.Response(jsonEncode({'models': []}), 200);
     final body = jsonDecode(req.body) as Map<String, dynamic>;
     prompts.add(jsonEncode(body));
     return http.Response(_geminiReply(kcal), 200);
@@ -69,73 +67,6 @@ Future<(AiOrchestratorService, List<String>)> _ai({int kcal = 700}) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('Fotos con Gemini Pro (siempre)', () {
-    test('elige el Gemini Pro más nuevo y estable', () {
-      expect(
-        CloudAiClient.pickProModel([
-          'gemini-2.5-flash',
-          'gemini-2.5-pro',
-          'gemini-3-pro-preview',
-          'gemini-3-pro-image-preview',
-          'gemini-2.5-pro-preview-tts',
-          'gemini-3-flash',
-        ]),
-        'gemini-3-pro-preview',
-      );
-      expect(CloudAiClient.pickProModel(['gemini-3.1-pro-preview', 'gemini-3.1-pro']), 'gemini-3.1-pro');
-      expect(CloudAiClient.pickProModel(['gemini-2.5-flash']), isNull);
-    });
-
-    Future<(AiOrchestratorService, List<String>)> preciseAi({bool proFails = false, bool listFails = false}) async {
-      final urls = <String>[];
-      final config = AiConfigService();
-      await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k');
-      final client = MockClient((req) async {
-        urls.add(req.url.path);
-        if (req.method == 'GET') {
-          if (listFails) return http.Response('', 503);
-          return http.Response(jsonEncode({
-            'models': [
-              {'name': 'models/gemini-2.5-flash', 'supportedGenerationMethods': ['generateContent']},
-              {'name': 'models/gemini-2.5-pro', 'supportedGenerationMethods': ['generateContent']},
-              {'name': 'models/gemini-9-pro', 'supportedGenerationMethods': ['embedContent']},
-            ],
-          }), 200);
-        }
-        if (proFails && req.url.path.contains('-pro')) return http.Response('quota', 429);
-        return http.Response(_geminiReply(700), 200);
-      });
-      return (AiOrchestratorService(config: config, cloudAi: CloudAiClient(httpClient: client)), urls);
-    }
-
-    final photo = Uint8List.fromList([1, 2, 3]);
-
-    test('con foto usa Pro y pide la lista de modelos una sola vez', () async {
-      final (ai, urls) = await preciseAi();
-      final r1 = await ai.analyzeMealPlate(imageBytes: photo);
-      await ai.analyzeMealPlate(imageBytes: photo);
-      expect(r1.engineUsed, 'gemini-2.5-pro');
-      expect(r1.usedFallback, isFalse);
-      expect(urls.where((u) => u.endsWith('/models')), hasLength(1));
-      expect(urls.where((u) => u.contains('gemini-2.5-pro:generateContent')), hasLength(2));
-    });
-
-    test('si Pro falla, el plato se analiza igual con Flash', () async {
-      final (ai, urls) = await preciseAi(proFails: true);
-      final r = await ai.analyzeMealPlate(imageBytes: photo);
-      expect(r.engineUsed, 'Gemini 2.5 Flash');
-      expect(r.usedFallback, isFalse);
-      expect(urls.last, contains('gemini-2.5-flash'));
-    });
-
-    test('sin lista de modelos (red) usa Flash y la vuelve a pedir después', () async {
-      final (ai, urls) = await preciseAi(listFails: true);
-      expect((await ai.analyzeMealPlate(imageBytes: photo)).engineUsed, 'Gemini 2.5 Flash');
-      await ai.analyzeMealPlate(imageBytes: photo);
-      expect(urls.where((u) => u.endsWith('/models')), hasLength(2));
-    });
-  });
-
   test('la descripción del usuario llega al prompt y se parsean las estadísticas completas', () async {
     final (ai, prompts) = await _ai();
     final r = await ai.analyzeMealPlate(
@@ -143,9 +74,6 @@ void main() {
       notes: 'son 200 g de puré con manteca',
     );
     expect(prompts.single, contains('son 200 g de puré con manteca'));
-    // Reglas contra los errores típicos: porciones grandes y grasas ocultas.
-    expect(prompts.single, contains('elige el mayor'));
-    expect(prompts.single, contains('grasas que no se ven'));
     expect(r.dailyNutrition.fiberGrams, 4);
     expect(r.dailyNutrition.sodiumMg, 900);
     expect(r.dailyNutrition.cholesterolMg, 120);
@@ -211,24 +139,19 @@ void main() {
     expect(prompts.last, contains('con 2 cucharadas de aceite'));
     expect(prompts.last, contains('milanesa')); // conserva la descripción original
 
-    // Comió la mitad del plato: se guarda la mitad de todo.
-    // Hasta el total (arriba de los chips) para que la barra de título no los tape.
-    await tester.scrollUntilVisible(find.byKey(const Key('meal-kcal')), -200, scrollable: find.byType(Scrollable).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('eaten-0.5')));
-    await tester.pump();
-    expect(tester.widget<Text>(find.byKey(const Key('meal-kcal'))).data, '350');
-
     // Guardar en mis comidas.
-    // Hasta "Descartar" (debajo del botón) para que el botón no quede al borde.
-    await tester.scrollUntilVisible(find.text('Descartar'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Descartar'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Guardar en mis comidas'));
     await tester.pumpAndSettle();
     expect(done, isTrue);
-    final saved = await repo.mealsFor(DateTime.now());
-    expect(saved.single.name, 'Milanesa con puré (½)');
-    expect(saved.single.macros.kcal, 350);
+    final saved = await repo.mealsFor(DateTime.now(), includeDemo: false);
+    expect(saved.single.name, 'Milanesa con puré');
+    expect(saved.single.macros.kcal, 700);
   });
 
   test('LocalMealLogRepository guarda y separa por día', () async {
@@ -238,10 +161,10 @@ void main() {
       id: 'a', name: 'Ensalada', type: MealType.lunch, emoji: '🥗',
       eatenAt: now, macros: const Macros(kcal: 300, protein: 10, carbs: 20, fat: 15),
     ));
-    expect((await repo.mealsFor(now)).single.name, 'Ensalada');
-    expect(await repo.mealsFor(now.subtract(const Duration(days: 1))), isEmpty);
+    expect((await repo.mealsFor(now, includeDemo: false)).single.name, 'Ensalada');
+    expect(await repo.mealsFor(now.subtract(const Duration(days: 1)), includeDemo: false), isEmpty);
     // Persistió: otra instancia la ve.
-    expect((await LocalMealLogRepository().mealsFor(now)).length, 1);
+    expect((await LocalMealLogRepository().mealsFor(now, includeDemo: false)).length, 1);
   });
 
   test('paquete: el prompt pide leer la etiqueta y se parsean porciones y avisos', () async {
@@ -249,7 +172,6 @@ void main() {
     final config = AiConfigService();
     await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k');
     final client = MockClient((req) async {
-      if (req.method == 'GET') return http.Response(jsonEncode({'models': []}), 200);
       prompts.add(req.body);
       return http.Response(
         jsonEncode({
@@ -288,15 +210,7 @@ void main() {
   });
 
   testWidgets('paquete: las porciones multiplican lo mostrado y lo guardado', (tester) async {
-    final m = AlacenaAnalysisResult.mock(mode: ScanMode.meal, packaged: true);
-    // Igual al de ejemplo pero como si viniera de la IA (los de ejemplo no se guardan).
-    final first = AlacenaAnalysisResult(
-      mode: m.mode, engineUsed: 'gemini', usedFallback: false, summaryTitle: m.summaryTitle,
-      ingredients: m.ingredients, meals: m.meals, shoppingList: m.shoppingList, tips: m.tips,
-      dailyNutrition: m.dailyNutrition, currency: m.currency, estimatedShoppingCost: 0,
-      confidence: m.confidence, assumptions: m.assumptions, isPackage: m.isPackage,
-      servingSize: m.servingSize, servingsPerPackage: m.servingsPerPackage, warnings: m.warnings,
-    );
+    final first = AlacenaAnalysisResult.mock(mode: ScanMode.meal, packaged: true);
     final repo = MockMealLogRepository();
     final log = DayLogCubit(repository: repo);
     await tester.pumpWidget(
@@ -326,32 +240,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('Guardar en mis comidas'), 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Guardar en mis comidas'));
     await tester.pumpAndSettle();
-    final saved = await repo.mealsFor(DateTime.now());
+    final saved = await repo.mealsFor(DateTime.now(), includeDemo: false);
     expect(saved.single.macros.kcal, 260);
     expect(saved.single.name, contains('(x2)'));
-  });
-
-  testWidgets('un resultado de ejemplo (sin clave de IA) no se puede guardar', (tester) async {
-    final log = DayLogCubit(repository: MockMealLogRepository());
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MultiProvider(
-          providers: [
-            ChangeNotifierProvider<AiOrchestratorService>(create: (_) => AiOrchestratorService(config: AiConfigService())),
-            BlocProvider<DayLogCubit>.value(value: log),
-          ],
-          child: MealResultScreen(
-            result: AlacenaAnalysisResult.mock(mode: ScanMode.meal),
-            request: CaptureRequest(mode: ScanMode.meal, imageBytes: Uint8List.fromList([1])),
-            onDone: () {},
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.scrollUntilVisible(find.byKey(const Key('meal-demo-badge')), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.textContaining('no se guarda en tu diario'), findsOneWidget);
-    expect(find.text('Guardar en mis comidas'), findsNothing);
-    await log.close();
   });
 }

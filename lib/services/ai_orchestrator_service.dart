@@ -90,7 +90,7 @@ class AiOrchestratorService extends ChangeNotifier {
     int people = 2,
     double weeklyBudget = 500,
     String currency = 'MXN',
-    String goal = 'Comer sano',
+    String goal = 'Comer sano y evitar desperdicio',
     List<String> restrictions = const [],
   }) {
     final prompt = _buildPantryPrompt(
@@ -140,7 +140,7 @@ class AiOrchestratorService extends ChangeNotifier {
       PipelineStep(
         id: 'vision',
         title: mode == ScanMode.pantry
-            ? 'Agente Alacena'
+            ? 'Agente Cero Desperdicio'
             : 'Agente Visión Nutricional',
         subtitle: mode == ScanMode.pantry
             ? 'Detectando ingredientes de tu alacena...'
@@ -157,7 +157,7 @@ class AiOrchestratorService extends ChangeNotifier {
       const PipelineStep(
         id: 'shopping',
         title: 'Agente Compras y Hábitos',
-        subtitle: 'Armando lista de compras y consejos',
+        subtitle: 'Armando lista inteligente y consejos cero desperdicio',
       ),
     ];
     notifyListeners();
@@ -260,24 +260,6 @@ class AiOrchestratorService extends ChangeNotifier {
     Uint8List? imageBytes,
   ) async {
     if (config.geminiApiKey.isEmpty) return null;
-    // Fotos: el Gemini Pro más nuevo (estima mejor porciones y grasas); si falla, Flash.
-    if (imageBytes != null) {
-      final pro = await _proModel();
-      if (pro != null) {
-        try {
-          final text = await _cloudAi.analyzeWithGemini(
-            apiKey: config.geminiApiKey,
-            prompt: prompt,
-            imageBytes: imageBytes,
-            model: pro,
-            timeout: const Duration(seconds: 90),
-          );
-          return (text, pro);
-        } catch (e) {
-          _lastError = 'Gemini Pro falló, se usó Flash: $e';
-        }
-      }
-    }
     try {
       final text = await _cloudAi.analyzeWithGemini(
         apiKey: config.geminiApiKey,
@@ -288,22 +270,6 @@ class AiOrchestratorService extends ChangeNotifier {
     } catch (e) {
       _lastError = 'Gemini falló: $e';
       return null;
-    }
-  }
-
-  /// Gemini Pro más nuevo disponible para la clave (se pregunta una vez).
-  String? _proFor;
-  String? _proCached;
-
-  Future<String?> _proModel() async {
-    final key = config.geminiApiKey;
-    if (_proFor == key) return _proCached;
-    try {
-      _proCached = CloudAiClient.pickProModel(await _cloudAi.listGeminiModels(key));
-      _proFor = key;
-      return _proCached;
-    } catch (_) {
-      return null; // sin lista (red): esta vez Flash, se reintenta en la próxima
     }
   }
 
@@ -361,8 +327,9 @@ class AiOrchestratorService extends ChangeNotifier {
       'ingredients': result.ingredients.map((e) => e.toJson()).toList(),
       'meals': result.meals.map((e) => e.toJson()).toList(),
       'shoppingList': result.shoppingList.map((e) => e.toJson()).toList(),
-      'tips': result.tips,
+      'zeroWasteTips': result.zeroWasteTips,
       'dailyNutrition': result.dailyNutrition.toJson(),
+      'wasteAvoidedKg': result.wasteAvoidedKg,
       'currency': result.currency,
       'estimatedShoppingCost': result.estimatedShoppingCost,
       if (result.confidence != null) 'confidence': result.confidence,
@@ -380,13 +347,13 @@ class AiOrchestratorService extends ChangeNotifier {
     required List<String> restrictions,
   }) {
     return '''
-Eres un equipo experto en nutrición y cocina casera.
+Eres un equipo experto en nutrición y cocina cero desperdicio.
 Analiza la foto de la alacena/heladera (y las notas: "$notes") para $people personas, presupuesto semanal $weeklyBudget $currency, objetivo "$goal", restricciones: ${restrictions.isEmpty ? 'ninguna' : restrictions.join(', ')}.
 
 Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
 {
   "summaryTitle": "Resumen corto del plan",
-  "ingredients": [{"name": "Tomate", "quantity": "3 unidades"}],
+  "ingredients": [{"name": "Tomate", "quantity": "3 unidades", "expiresInDays": 3}],
   "meals": [
     {
       "day": "Día 1",
@@ -400,8 +367,9 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
     }
   ],
   "shoppingList": [{"name": "Cebolla", "quantity": "2 unidades", "aisle": "Verdulería", "estimatedPrice": 20}],
-  "tips": ["Consejo práctico 1"],
+  "zeroWasteTips": ["Consejo práctico 1"],
   "dailyNutrition": {"kcal": 1850, "proteinGrams": 110, "carbsGrams": 200, "fatGrams": 60, "utilizationScore": 90, "grade": "A"},
+  "wasteAvoidedKg": 1.4,
   "currency": "$currency",
   "estimatedShoppingCost": 120
 }
@@ -430,8 +398,9 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
   "ingredients": [{"name": "Harina de trigo"}, {"name": "Azúcar"}],
   "meals": [],
   "shoppingList": [],
-  "tips": ["Consejo breve sobre conservar el producto o una alternativa más saludable"],
+  "zeroWasteTips": ["Consejo breve sobre conservar el producto o una alternativa más saludable"],
   "dailyNutrition": {"kcal": 130, "proteinGrams": 2, "carbsGrams": 20, "fatGrams": 5, "fiberGrams": 1, "sugarGrams": 7, "saturatedFatGrams": 2, "sodiumMg": 95, "cholesterolMg": 0, "utilizationScore": 60, "grade": "C"},
+  "wasteAvoidedKg": 0,
   "currency": "MXN",
   "estimatedShoppingCost": 0
 }
@@ -448,13 +417,7 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
 Eres un nutricionista experto en estimar comidas a partir de fotos.
 $description
 
-Pasos:
-1) Identifica cada alimento del plato, incluida la forma de cocción (frito, a la plancha, hervido, al horno).
-2) Estima su porción en gramos con referencias de tamaño: un plato llano mide unos 26 cm, un tenedor unos 19 cm, una cuchara sopera unos 15 cm; la palma de una mano adulta equivale a unos 100 g de carne y un puño a 1 taza (unos 150 g de arroz o pasta cocidos).
-3) Las porciones grandes se suelen subestimar: si dudas entre dos tamaños, elige el mayor. Un plato lleno de pasta o arroz rara vez tiene menos de 250 g.
-4) Cuenta las grasas que no se ven: frito, milanesa, salteado o a la plancha lleva aceite (al menos 1 cucharada, unas 120 kcal, por porción), salvo que el usuario diga lo contrario. Suma salsas, aderezos, queso y manteca visibles.
-5) Calcula calorías y nutrientes de CADA alimento con valores de tablas estándar (como USDA) por gramo y suma el total. Comprueba que kcal ≈ 4×proteína + 4×carbohidratos + 9×grasa.
-6) Anota tus supuestos (porciones en gramos y el aceite que sumaste).
+Pasos: 1) identifica cada alimento del plato; 2) estima su porción en gramos (usa el plato, los cubiertos o la mano como referencia de tamaño); 3) calcula calorías y nutrientes de CADA alimento y suma el total; 4) considera aceites, salsas y aderezos aunque no se vean; 5) anota tus supuestos.
 Todos los números son para el plato completo tal como se ve, no por 100 g. Usa enteros.
 
 Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
@@ -462,7 +425,7 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
   "summaryTitle": "Nombre del plato detectado",
   "confidence": "alta | media | baja",
   "assumptions": ["Porción de arroz: 1 taza (180 g)", "Se usó 1 cucharada de aceite para cocinar"],
-  "ingredients": [{"name": "Pollo", "quantity": "150 g", "kcal": 248}],
+  "ingredients": [{"name": "Pollo", "quantity": "150 g", "kcal": 248, "expiresInDays": null}],
   "meals": [
     {
       "day": "Hoy",
@@ -476,8 +439,9 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura exacta:
     }
   ],
   "shoppingList": [],
-  "tips": ["Consejo para mejorar este plato"],
+  "zeroWasteTips": ["Consejo para mejorar o aprovechar este plato"],
   "dailyNutrition": {"kcal": 540, "proteinGrams": 38, "carbsGrams": 52, "fatGrams": 16, "fiberGrams": 6, "sugarGrams": 5, "saturatedFatGrams": 3, "sodiumMg": 420, "cholesterolMg": 90, "utilizationScore": 90, "grade": "A"},
+  "wasteAvoidedKg": 0,
   "currency": "MXN",
   "estimatedShoppingCost": 0
 }

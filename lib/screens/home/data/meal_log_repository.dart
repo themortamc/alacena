@@ -6,67 +6,43 @@ import '../../../models/models.dart';
 
 /// Comidas registradas por día.
 abstract class MealLogRepository {
-  Future<List<MealEntry>> mealsFor(DateTime day);
+  Future<List<MealEntry>> mealsFor(DateTime day, {required bool includeDemo});
 
   /// Registra una comida (por ejemplo, un plato escaneado).
   Future<void> add(MealEntry entry);
-
-  /// Borra una comida registrada.
-  Future<void> remove(String id);
-
-  /// kcal registradas por día entre [from] y [to] (solo días con comidas).
-  Future<Map<DateTime, int>> dailyKcal(DateTime from, DateTime to);
-
-  /// Pesadas por día (kg).
-  Future<Map<DateTime, double>> weights();
-
-  /// Guarda el peso de [day]; reemplaza el del mismo día.
-  Future<void> setWeight(DateTime day, double kg);
-}
-
-DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
-
-Map<DateTime, int> _kcalByDay(Iterable<MealEntry> meals, DateTime from, DateTime to) {
-  final out = <DateTime, int>{};
-  for (final m in meals) {
-    final d = _dayOf(m.eatenAt);
-    if (d.isBefore(_dayOf(from)) || d.isAfter(_dayOf(to))) continue;
-    out[d] = (out[d] ?? 0) + m.macros.kcal;
-  }
-  return out;
 }
 
 bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// Comidas en memoria (pruebas).
+/// Solo comidas de ejemplo (para pruebas); lo agregado vive en memoria.
 class MockMealLogRepository implements MealLogRepository {
+  MockMealLogRepository({this.clock = DateTime.now});
+
+  final DateTime Function() clock;
   final _added = <MealEntry>[];
 
   @override
-  Future<List<MealEntry>> mealsFor(DateTime day) async =>
-      _added.where((m) => _sameDay(m.eatenAt, day)).toList();
+  Future<List<MealEntry>> mealsFor(DateTime day, {required bool includeDemo}) async {
+    final added = _added.where((m) => _sameDay(m.eatenAt, day)).toList();
+    if (!includeDemo) return added;
+    final today = clock();
+    final d = DateTime(day.year, day.month, day.day);
+    final t = DateTime(today.year, today.month, today.day);
+    if (d.isAfter(t)) return added;
+    return [...Mocks.mealsFor(day), ...added];
+  }
 
   @override
   Future<void> add(MealEntry entry) async => _added.add(entry);
-
-  @override
-  Future<void> remove(String id) async => _added.removeWhere((m) => m.id == id);
-
-  final _weights = <DateTime, double>{};
-
-  @override
-  Future<Map<DateTime, int>> dailyKcal(DateTime from, DateTime to) async => _kcalByDay(_added, from, to);
-
-  @override
-  Future<Map<DateTime, double>> weights() async => Map.of(_weights);
-
-  @override
-  Future<void> setWeight(DateTime day, double kg) async => _weights[_dayOf(day)] = kg;
 }
 
-/// Comidas guardadas en el dispositivo.
+/// Comidas reales guardadas en el dispositivo, más las de ejemplo si la demo está activa.
 class LocalMealLogRepository implements MealLogRepository {
+  LocalMealLogRepository({DateTime Function() clock = DateTime.now})
+      : _demo = MockMealLogRepository(clock: clock);
+
   static const _key = 'alacena_meals_v1';
+  final MockMealLogRepository _demo;
 
   Future<List<MealEntry>> _read() async {
     try {
@@ -81,59 +57,15 @@ class LocalMealLogRepository implements MealLogRepository {
   }
 
   @override
-  Future<List<MealEntry>> mealsFor(DateTime day) async {
+  Future<List<MealEntry>> mealsFor(DateTime day, {required bool includeDemo}) async {
     final saved = (await _read()).where((m) => _sameDay(m.eatenAt, day)).toList();
-    return saved..sort((a, b) => a.eatenAt.compareTo(b.eatenAt));
-  }
-
-  /// Leer-modificar-escribir en fila: dos borrados seguidos no se pisan.
-  Future<void> _queue = Future.value();
-
-  Future<void> _update(void Function(List<MealEntry>) change) {
-    final next = _queue.then((_) async {
-      final all = await _read();
-      change(all);
-      await _write(all);
-    });
-    _queue = next.catchError((_) {});
-    return next;
+    final demo = includeDemo ? await _demo.mealsFor(day, includeDemo: true) : <MealEntry>[];
+    return [...demo, ...saved]..sort((a, b) => a.eatenAt.compareTo(b.eatenAt));
   }
 
   @override
-  Future<void> add(MealEntry entry) => _update((all) => all.add(entry));
-
-  @override
-  Future<void> remove(String id) => _update((all) => all.removeWhere((m) => m.id == id));
-
-  @override
-  Future<Map<DateTime, int>> dailyKcal(DateTime from, DateTime to) async => _kcalByDay(await _read(), from, to);
-
-  static const _weightsKey = 'alacena_weights_v1';
-
-  @override
-  Future<Map<DateTime, double>> weights() async {
-    try {
-      final raw = (await SharedPreferences.getInstance()).getString(_weightsKey);
-      if (raw == null) return {};
-      return {
-        for (final e in (jsonDecode(raw) as Map<String, dynamic>).entries)
-          DateTime.parse(e.key): (e.value as num).toDouble(),
-      };
-    } catch (_) {
-      return {}; // dato corrupto: se empieza de cero
-    }
-  }
-
-  @override
-  Future<void> setWeight(DateTime day, double kg) async {
-    final all = await weights()..[_dayOf(day)] = kg;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_weightsKey, jsonEncode({
-      for (final e in all.entries) e.key.toIso8601String().substring(0, 10): e.value,
-    }));
-  }
-
-  Future<void> _write(List<MealEntry> all) async {
+  Future<void> add(MealEntry entry) async {
+    final all = await _read()..add(entry);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, jsonEncode([for (final m in all) _toJson(m)]));
   }

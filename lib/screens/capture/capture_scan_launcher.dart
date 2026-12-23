@@ -2,14 +2,25 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/models.dart';
 import '../../services/services.dart';
+import '../../widgets/glass_sheet.dart';
+import '../home/cubit/pantry_cubit.dart';
+import '../home/cubit/profile_cubit.dart';
 import '../home/scan_launcher.dart';
 import '../home/cubit/day_log_cubit.dart';
 import 'capture_screen.dart';
 import 'meal_result_screen.dart';
+import 'review_screen.dart';
 
-/// Abre la cámara para el plato o el paquete: foto → análisis → resultado,
-/// que se guarda en el Diario.
+/// Implementación de Anne del contrato `ScanLauncher` (de Natanael).
+///
+/// Natanael solo cambia en `HomeProviders`:
+/// ```dart
+/// scanLauncher: const CaptureScanLauncher(),
+/// ```
+/// Flujo: foto → agentes trabajando → revisión → `importDetected` → vuelve a
+/// donde estaba el usuario con un aviso "N ingredientes agregados".
 class CaptureScanLauncher extends ScanLauncher {
   const CaptureScanLauncher({this.pickImage});
 
@@ -19,10 +30,17 @@ class CaptureScanLauncher extends ScanLauncher {
   @override
   Future<void> launch(BuildContext context, ScanKind kind) {
     switch (kind) {
+      case ScanKind.catalog:
+        // El catálogo es de Natanael: se usa su hoja tal cual.
+        return const PendingScanLauncher().launch(context, kind);
       case ScanKind.mealPhoto:
         return openMealCapture(context, pickImage: pickImage);
       case ScanKind.packagePhoto:
         return openMealCapture(context, pickImage: pickImage, packaged: true);
+      case ScanKind.pantryPhoto:
+        return _openPantry(context, receipt: false, pickImage: pickImage);
+      case ScanKind.receiptPhoto:
+        return _openPantry(context, receipt: true, pickImage: pickImage);
     }
   }
 }
@@ -76,12 +94,88 @@ Future<void> openMealCapture(
 
 const _captureRoute = '/capture';
 
-/// Saca todas las pantallas de captura (captura, progreso, resultado).
+/// Saca todas las pantallas de captura (captura, progreso, revisión).
 void _closeCapture(NavigatorState navigator) {
   navigator.popUntil(
     (route) => route.settings.name == _captureRoute || route.isFirst,
   );
   if (navigator.canPop()) navigator.pop();
+}
+
+Future<void> _openPantry(
+  BuildContext context, {
+  required bool receipt,
+  ImageBytesPicker? pickImage,
+}) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final ai = _aiFrom(context);
+  final settings = _read<ProfileCubit>(context)?.state.settings;
+  final pantry = _read<PantryCubit>(context);
+  final source = receipt ? PantrySource.receipt : PantrySource.photo;
+
+  return navigator.push(
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: _captureRoute),
+      builder: (_) => ChangeNotifierProvider<AiOrchestratorService>.value(
+        value: ai,
+        child: CaptureScreen(
+          title: receipt ? 'Foto del ticket' : 'Foto de tu alacena',
+          initialMode: ScanMode.pantry,
+          lockMode: true,
+          pickImage: pickImage,
+          intro: receipt ? 'Toma una foto clara y completa del ticket' : null,
+          initialPeople: settings?.householdSize,
+          initialRestrictions: {
+            if (settings != null &&
+                (settings.diet == DietType.vegetarian || settings.diet == DietType.vegan))
+              'Vegetariano',
+          },
+          hiddenNotes: _hiddenNotes(settings, receipt: receipt),
+          resultActionLabel: 'Revisar ingredientes',
+          onResult: (result) => navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => ReviewScreen(
+                title: receipt ? 'Revisar ticket' : 'Revisar',
+                items: result.ingredients,
+                isDemoResult: result.usedFallback,
+                expiryWarningDays: settings?.expiryWarningDays ?? 3,
+                onRetake: () => navigator.popUntil(
+                  (route) =>
+                      route.settings.name == _captureRoute || route.isFirst,
+                ),
+                onConfirm: (items) async {
+                  final added = pantry == null
+                      ? items.length
+                      : await pantry.importDetected(items, source: source);
+                  _closeCapture(navigator);
+                  if (context.mounted) {
+                    showToast(
+                      context,
+                      added == 1
+                          ? '1 ingrediente agregado a tu despensa'
+                          : '$added ingredientes agregados a tu despensa',
+                    );
+                  }
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Contexto para la IA que el usuario no ve: ticket y alimentos a evitar.
+String _hiddenNotes(ProfileSettings? settings, {required bool receipt}) {
+  return [
+    if (receipt)
+      'Es la foto de un ticket de compra: lista solo los productos '
+          'comprados como ingredientes, con su cantidad.',
+    if (settings != null && settings.diet.aiNote.isNotEmpty) settings.diet.aiNote,
+    if (settings != null && settings.excludedIngredients.isNotEmpty)
+      'Evitar: ${settings.excludedIngredients.join(', ')}.',
+  ].join('\n');
 }
 
 T? _read<T>(BuildContext context) {

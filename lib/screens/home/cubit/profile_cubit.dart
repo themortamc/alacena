@@ -47,18 +47,25 @@ class ProfileCubit extends Cubit<ProfileState> {
         return s.copyWith(goals: next);
       });
 
-  /// Reemplaza las metas (por ejemplo, con el resultado de la calculadora).
-  Future<void> setGoals(Macros goals) => _update((s) => s.copyWith(goals: goals));
+  Future<void> resetGoals() => _update((s) => s.copyWith(goals: ProfileSettings.defaultGoals));
 
-  /// Cambia solo las kcal: la proteína y la grasa se mantienen (en definición
-  /// la proteína no se toca) y los carbohidratos absorben la diferencia.
-  Future<void> setKcalGoal(int kcal) => _update((s) {
-        final g = s.goals;
-        final carbs = ((kcal - g.protein * 4 - g.fat * 9) / 4).round().clamp(50, 800);
-        return s.copyWith(goals: Macros(kcal: kcal, protein: g.protein, carbs: carbs, fat: g.fat));
+  Future<void> setHouseholdSize(int value) =>
+      _update((s) => s.copyWith(householdSize: value.clamp(1, 12)));
+
+  Future<void> setDiet(DietType diet) => _update((s) => s.copyWith(diet: diet));
+
+  Future<void> setExpiryWarningDays(int days) =>
+      _update((s) => s.copyWith(expiryWarningDays: days.clamp(1, 7)));
+
+  Future<void> toggleExcluded(String ingredient) => _update((s) {
+        final list = List<String>.of(s.excludedIngredients);
+        final i = list.indexWhere((e) => IngredientName.sameIngredient(e, ingredient));
+        i == -1 ? list.add(ingredient) : list.removeAt(i);
+        return s.copyWith(excludedIngredients: list);
       });
 
-  Future<void> resetGoals() => _update((s) => s.copyWith(goals: ProfileSettings.defaultGoals));
+  Future<void> stepHydrationGoal(int steps) =>
+      _update((s) => s.copyWith(hydrationGoalMl: (s.hydrationGoalMl + steps * 250).clamp(1000, 5000)));
 
   Future<void> setHydrationReminders(bool enabled) =>
       _update((s) => s.copyWith(hydrationReminders: enabled));
@@ -66,6 +73,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   Future<void> setHydrationInterval(int hours) =>
       _update((s) => s.copyWith(hydrationIntervalHours: hours.clamp(1, 4)));
 
+  Future<void> setDemoData(bool enabled) => _update((s) => s.copyWith(demoData: enabled));
 }
 
 enum MacroKind { kcal, protein, carbs, fat }

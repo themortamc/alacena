@@ -10,10 +10,15 @@ abstract final class AppColors {
 
   static Color _p(Color light, Color darkColor) => dark ? darkColor : light;
 
-  static Color get background => _p(const Color(0xFFF7F5F0), const Color(0xFF000000)); // oscuro = AMOLED, negro puro
-  static Color get surface => _p(const Color(0xFFFFFFFF), const Color(0xFF141414));
-  static Color get surfaceMuted => _p(const Color(0xFFEFECE4), const Color(0xFF222222));
-  static Color get border => _p(const Color(0xFFE6E1D6), const Color(0xFF262626));
+  // Claro Cálido / Oscuro neutro (negro plano, tarjetas grafito, acento verde).
+  static Color get background =>
+      _p(const Color(0xFFF7F5F0), const Color(0xFF0A0A0B));
+  static Color get surface =>
+      _p(const Color(0xFFFFFFFF), const Color(0xFF1A1A1C));
+  static Color get surfaceMuted =>
+      _p(const Color(0xFFF2EFE7), const Color(0xFF242427));
+  static Color get border =>
+      _p(const Color(0xFFE6E1D6), const Color(0xFF2E2E32));
 
   /// Borde fino de tarjetas y separadores.
   static Color get line => _p(const Color(0x17161B17), const Color(0x14FFFFFF));
@@ -49,7 +54,7 @@ abstract final class AppColors {
   static Color get dateMark =>
       _p(const Color(0xFFEA580C), const Color(0xFFFB923C));
 
-  /// Ámbar de aviso.
+  /// Ámbar de "vence pronto".
   static Color get warn => _p(const Color(0xFFC2780A), const Color(0xFFFBBF24));
   static Color get warnSoft =>
       _p(const Color(0xFFFEF3C7), const Color(0x29F59E0B));
@@ -72,14 +77,12 @@ abstract final class AppColors {
   static Color get waterSoft =>
       _p(const Color(0xFFDBEAFE), const Color(0x2960A5FA));
 
-  /// Anillo de agua del Diario: cian, para no confundirse con el azul de grasas.
-  static Color get ringWater => _p(const Color(0xFF0891B2), const Color(0xFF22D3EE));
-
   /// Relleno de botón azul: siempre profundo para que el texto blanco contraste.
   static Color get waterButton => const Color(0xFF2563EB);
 
-  /// Verde fresco.
-  static Color get primary => _p(const Color(0xFF16A34A), const Color(0xFF22C55E));
+  /// Verde fresco / cero desperdicio.
+  static Color get primary =>
+      _p(const Color(0xFF16A34A), const Color(0xFF22C55E));
 
   /// Botón flotante de escaneo.
   static Color get cameraAccent =>
@@ -87,9 +90,9 @@ abstract final class AppColors {
 
   // Macros y métricas
   static Color get calories =>
-      _p(const Color(0xFFF97316), const Color(0xFFFF9F0A));
+      _p(const Color(0xFFF97316), const Color(0xFFFB923C));
   static Color get protein =>
-      _p(const Color(0xFFE11D48), const Color(0xFFFF375F));
+      _p(const Color(0xFFE11D48), const Color(0xFFFB7185));
   static Color get carbs =>
       _p(const Color(0xFFF59E0B), const Color(0xFFFBBF24));
   static Color get fat => _p(const Color(0xFF3B82F6), const Color(0xFF60A5FA));
@@ -100,12 +103,14 @@ abstract final class AppColors {
   static Color get missing => protein;
 
   // Vidrio (glassmorphism)
-  static Color get glassFill => _p(const Color(0xB3FFFFFF), const Color(0x1FFFFFFF)); // claro 70 %; oscuro: vidrio 12 % sobre negro
-  static Color get glassFillStrong => _p(const Color(0xD9FFFFFF), const Color(0x29FFFFFF)); // claro 85 %; oscuro 16 %
-  static Color get glassStroke => _p(const Color(0x99FFFFFF), const Color(0x14FFFFFF));
-  /// Borde de vidrio líquido: brillo arriba a la izquierda que se apaga hacia abajo.
-  static Color get glassRim => _p(const Color(0xCCFFFFFF), const Color(0x59FFFFFF));
-  static Color get glassShadow => _p(const Color(0x14000000), const Color(0x66000000));
+  static Color get glassFill =>
+      _p(const Color(0xB3FFFFFF), const Color(0xB31A1A1C)); // 70 %
+  static Color get glassFillStrong =>
+      _p(const Color(0xD9FFFFFF), const Color(0xD91A1A1C)); // 85 %
+  static Color get glassStroke =>
+      _p(const Color(0x99FFFFFF), const Color(0x14FFFFFF));
+  static Color get glassShadow =>
+      _p(const Color(0x14000000), const Color(0x66000000));
 
   /// Línea fina (bordes de barras y separadores).
   static Color get divider =>
@@ -180,7 +185,7 @@ abstract final class AppType {
     fontWeight: FontWeight.w700,
     letterSpacing: 0.9,
     height: 1.2,
-    color: AppColors.textSecondary,
+    color: AppColors.accent,
   );
 
   /// Título de pantalla: 30 px, 700, tracking -0.035 em.

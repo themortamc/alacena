@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../models/models.dart';
 import '../../../theme/app_theme.dart';
@@ -30,14 +29,14 @@ class MealsSection extends StatelessWidget {
             title: future ? 'Aún no llega este día' : 'Sin comidas registradas',
             message: future
                 ? 'Aquí verás lo que comas ese día.'
-                : 'Toca la cámara para registrar tu plato con una foto.',
+                : 'Escanea tu plato con la cámara para registrarlo.',
           );
         } else {
           content = Column(
             key: ValueKey(state.selectedDay),
             children: [
               for (final m in state.meals) ...[
-                _DeletableMeal(meal: m),
+                _MealTile(meal: m),
                 const SizedBox(height: 8),
               ],
             ],
@@ -57,32 +56,6 @@ class MealsSection extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-/// Deslizar a la izquierda borra la comida.
-class _DeletableMeal extends StatelessWidget {
-  const _DeletableMeal({required this.meal});
-
-  final MealEntry meal;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dismissible(
-      key: ValueKey(meal.id),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(color: AppColors.missing, borderRadius: BorderRadius.circular(20)),
-        child: const Icon(CupertinoIcons.trash_fill, color: Colors.white),
-      ),
-      onDismissed: (_) {
-        context.read<DayLogCubit>().removeMeal(meal.id);
-        showToast(context, '${meal.name} borrado', icon: CupertinoIcons.trash);
-      },
-      child: _MealTile(meal: meal),
     );
   }
 }

@@ -10,6 +10,7 @@ export 'fade_slide_in.dart';
 export 'glass_background.dart';
 export 'glass_card.dart';
 export 'glass_sheet.dart';
+export 'glass_tab_bar.dart';
 export 'macro_tile.dart';
 export 'pill_button.dart';
 export 'pressable.dart';

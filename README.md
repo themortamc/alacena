@@ -1,44 +1,36 @@
-# Alacena
+# Alacena (Deskathon 2026)
 
-App para seguir una definición (o cualquier meta de calorías) **sin pesar comida**: sacás una foto del plato y la app lleva la cuenta del día y de la semana contra tu meta.
+App Flutter para planificar comidas, aprovechar lo que ya hay en la alacena/heladera, cuidar la nutrición y evitar el desperdicio de alimentos.
 
-**Probala:** [alacena.lautaby12.workers.dev](https://alacena.lautaby12.workers.dev) · **APK Android:** [última versión](https://github.com/themortamc/alacena/releases/download/ultima/alacena.apk)
+## Estructura de carpetas (para no pisarnos en Git)
 
-<p>
-  <img src="docs/capturas/diario.png" width="200" alt="Diario: anillos de calorías, proteína y agua">
-  <img src="docs/capturas/semana.png" width="200" alt="Resumen de la semana con barras por día">
-</p>
+Cada integrante trabaja solo en sus carpetas dentro de `lib/`. Antes de pedirle código a tu IA, pásale `AGENTS.md`.
 
-## De dónde salió
+- `lib/models/` — **Natanael**: Modelos de datos compartidos y mocks.
+- `lib/theme/` — **Natanael**: Colores, tipografía y tema visual.
+- `lib/widgets/` — **Natanael**: Componentes reutilizables.
+- `lib/screens/home/` — **Natanael**: Tablero principal, menú semanal y lista de compras.
+- `lib/screens/auth/` — **Anne**: Login y registro.
+- `lib/screens/capture/` — **Anne**: Cámara/carga de foto de alacena o plato y pantalla de progreso.
+- `lib/screens/nutrition/` — **ProPlayer on Bush**: Detalle nutricional, calorías, macros y recetas.
+- `lib/prompts/` — **ProPlayer on Bush**: Prompts y reglas de nutrición.
+- `lib/screens/tips/` — **Starfire**: Retos y tips de cero desperdicio.
+- `lib/services/` — **mort4mc**: Conexión con IA local/nube y autenticación.
 
-Alacena empezó en la **Deskathon 2026** (10 al 12 de diciembre), una hackathon de 48 horas que hicimos en un equipo de cinco. La idea original era sacarle una foto a la heladera y armar el menú de la semana con lo que había. **Salimos 7.º.**
-
-Después de la hackathon la seguí por mi cuenta para usarla en mi propia definición. Saqué lo que no usaba y le agregué lo que me faltaba:
-
-- **Saqué** todo lo que no usaba para definir: el login, lo de cuidado ambiental (retos de cero desperdicio, kg salvados), la despensa (foto de la alacena, ticket y vencimientos), la lista de compras, "¿qué cocino?", el mapa de restaurantes, la sección Nutrición (buscador de alimentos, beneficios y calculadora), las preferencias de dieta y los datos de ejemplo.
-- **Agregué** el Diario como pantalla principal (con borrado), el peso día por día, el gasto real, el agua según el peso, Gemini Pro para las fotos, "¿cuánto comiste del plato?", el resumen semanal y el modo oscuro AMOLED.
-
-## Qué hace
-
-- **Diario:** es la única pantalla. Tiene los anillos del día (calorías, proteína y agua), carbos y grasas, la lista de comidas (se borran deslizando), el peso y el agua del día, y la semana: kcal por día contra la meta, promedio y días en déficit. Se registra todo con el botón de cámara.
-- **Foto del plato:** la IA identifica los alimentos, estima porciones y devuelve calorías, macros y micronutrientes. Podés sumarle una descripción ("con 2 cucharadas de aceite") para que recalcule, y elegir cuánto comiste (½, ¾, todo o 1½).
-- **Foto del paquete:** lee la tabla nutricional y los sellos de advertencia, y multiplica por las porciones que comiste.
-- **Peso y gasto real:** anotás el peso en el día que corresponda (se puede corregir días pasados). Te pesás 2 o 3 veces por semana y, con dos semanas de datos, la app compara lo que registraste con la tendencia de tu peso. Así saca cuánto gastás de verdad y, en Perfil, te sugiere la meta. Si las fotos subestiman siempre un poco, el gasto calculado baja igual y la meta lo compensa (el mismo principio que usa MacroFactor).
-- **Fotos con Gemini Pro:** la app usa el Gemini Pro más nuevo que tenga tu clave y, si falla, pasa a Flash. El prompt pide referencias de tamaño (plato, palma, puño), contar el aceite aunque no se vea y no achicar las porciones grandes.
-- **Agua:** la meta es de 35 ml por kg de tu último peso; trae recordatorios opcionales en el celular.
-
-## Stack
-
-- **Flutter** (Android + web con el mismo código), `flutter_bloc` + `provider`, persistencia local con `shared_preferences`: sin cuenta ni servidor propio.
-- **IA de visión** intercambiable: Gemini, Groq, Ollama o un modelo local en el celular (Cactus), con respuestas en JSON y validación.
-- **CI:** cada push a `main` compila el APK (GitHub Releases) y publica la web en Cloudflare.
-
-## Correrla
+## Comandos rápidos
 
 ```bash
-flutter pub get
-flutter run -d chrome      # o un celular Android conectado
-flutter analyze && flutter test
+# Correr en navegador para probar rápido
+flutter run -d chrome
+
+# Verificar que no haya errores antes de pushear
+flutter analyze
+flutter test
 ```
 
-Para el análisis de fotos hace falta una clave de Gemini o de Groq, que se carga en **Perfil** (el botón redondo arriba a la derecha del Diario). Sin clave, la app muestra un resultado de ejemplo y no lo guarda en el diario.
+## APK de prueba
+Cada push a `main` compila automáticamente el APK en GitHub Actions y lo publica en:
+https://github.com/themortamc/alacena/releases/download/ultima/alacena.apk
+
+
+

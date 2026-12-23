@@ -176,7 +176,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         PipelineStep(
           id: 'vision',
           title: mode == ScanMode.pantry
-              ? 'Agente Alacena'
+              ? 'Agente Cero Desperdicio'
               : 'Agente Visión Nutricional',
           subtitle: _runningSubtitle('vision', null),
         ),
@@ -277,15 +277,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
     }
 
     final count = result.ingredients.length;
+    final expiring = result.ingredients
+        .where((i) => i.expiresInDays != null && i.expiresInDays! <= 3)
+        .length;
     final people = widget.request.people;
     return switch (id) {
-      'vision' =>
-        '$count ${count == 1 ? 'ingrediente identificado' : 'ingredientes identificados'}',
+      'vision' => expiring > 0
+          ? '$count ${count == 1 ? 'ingrediente' : 'ingredientes'} · $expiring por vencer'
+          : '$count ${count == 1 ? 'ingrediente identificado' : 'ingredientes identificados'}',
       'nutrition' =>
         '${n.kcal} kcal/día · $people ${people == 1 ? 'persona' : 'personas'} · grado ${n.grade}',
       _ => result.shoppingList.isNotEmpty
-          ? '${result.shoppingList.length} por comprar'
-          : '${result.tips.length} ${result.tips.length == 1 ? 'consejo' : 'consejos'}',
+          ? '${result.shoppingList.length} por comprar · ${result.wasteAvoidedKg.toStringAsFixed(1)} kg salvados'
+          : (result.wasteAvoidedKg > 0
+              ? 'Sin faltantes · ${result.wasteAvoidedKg.toStringAsFixed(1)} kg salvados'
+              : '${result.zeroWasteTips.length} consejos cero desperdicio'),
     };
   }
 
@@ -553,7 +559,7 @@ class _HeroCard extends StatelessWidget {
         : failed
             ? 'No perdiste nada: puedes reintentar ahora.'
             : (mode == ScanMode.pantry
-                ? 'Reconocemos lo que tienes para sugerirte qué cocinar.'
+                ? 'Priorizamos lo que vence primero para aprovechar tu alacena.'
                 : 'Estimamos porciones y balance nutricional sin chat.');
 
     return AnneCard(
@@ -840,6 +846,15 @@ class _ResultSummaryCard extends StatelessWidget {
         label:
             result.ingredients.length == 1 ? 'ingrediente' : 'ingredientes',
       ),
+      if (result.mode == ScanMode.pantry && result.wasteAvoidedKg > 0)
+        _MetricItem(
+          icon: Icons.recycling_outlined,
+          color: AppColors.primary,
+          value: result.wasteAvoidedKg,
+          decimals: 1,
+          suffix: ' kg',
+          label: 'salvados',
+        ),
       if (hasCart)
         _MetricItem(
           key: const Key('progress-cart-cost'),
@@ -930,6 +945,7 @@ class _MetricItem extends StatelessWidget {
     required this.color,
     required this.value,
     required this.label,
+    this.decimals = 0,
     this.prefix = '',
     this.suffix = '',
   });
@@ -938,6 +954,7 @@ class _MetricItem extends StatelessWidget {
   final Color color;
   final double value;
   final String label;
+  final int decimals;
   final String prefix;
   final String suffix;
 
@@ -960,7 +977,7 @@ class _MetricItem extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: CountUpText(
                   value: value,
-                  decimals: 0,
+                  decimals: decimals,
                   prefix: prefix,
                   suffix: suffix,
                   style: TextStyle(

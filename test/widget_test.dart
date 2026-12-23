@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart' show TextField;
-import 'package:flutter/widgets.dart' show CustomScrollView, Key, Scrollable;
+import 'package:flutter/widgets.dart' show CustomScrollView;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:alacena/main.dart';
 
-Future<void> _pumpAlacena(WidgetTester tester, [Map<String, Object> prefs = const {}]) async {
-  SharedPreferences.setMockInitialValues(prefs);
+Future<void> _pumpAlacena(WidgetTester tester) async {
+  // Sesión de invitado ya guardada: la app arranca directo en Inicio.
+  SharedPreferences.setMockInitialValues({
+    'alacena_auth_session_v1':
+        '{"id":"guest","name":"Invitado","email":"","isGuest":true}',
+  });
   await tester.pumpWidget(const AlacenaApp());
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 200));
@@ -14,34 +18,76 @@ Future<void> _pumpAlacena(WidgetTester tester, [Map<String, Object> prefs = cons
 }
 
 void main() {
-  testWidgets('Una sola pantalla: el Diario con la cámara flotante, sin pestañas ni botones verdes', (tester) async {
+  testWidgets('La app arranca en Inicio con la despensa de ejemplo', (
+    tester,
+  ) async {
     await _pumpAlacena(tester);
-    expect(find.text('Anillos de hoy'), findsOneWidget);
-    expect(find.byKey(const Key('camera-button')), findsOneWidget);
-    for (final gone in ['Inicio', 'Restaurantes', 'Nutrición', 'Tips', 'TU DESPENSA', 'Cerrar sesión', 'Gasto real', 'Foto del plato', 'Buscar alimento']) {
-      expect(find.text(gone), findsNothing, reason: gone);
-    }
+
+    expect(find.text('Inicio'), findsWidgets);
+    expect(find.text('TU DESPENSA'), findsOneWidget);
+    expect(find.text('¿Qué quieres cocinar?'), findsOneWidget);
   });
 
-  testWidgets('Perfil se abre desde el Diario, sin Cocina, y la meta de agua sale del peso', (tester) async {
-    await _pumpAlacena(tester, {'alacena_weights_v1': '{"2026-12-01":78.5}'});
-    await tester.tap(find.byKey(const Key('open-profile')));
-    await tester.pumpAndSettle();
-    expect(find.text('Perfil'), findsWidgets);
-    for (final gone in ['Cocina', 'Cocino para', 'Dieta', 'Ingredientes que evito', 'Modo preciso']) {
-      expect(find.text(gone), findsNothing, reason: gone);
-    }
-    await tester.scrollUntilVisible(find.text('2750 ml'), 200, scrollable: find.byType(Scrollable).last);
-    expect(find.text('2750 ml'), findsOneWidget); // 35 ml × 78,5 kg
-    expect(find.textContaining('78,5 kg'), findsWidgets);
-    expect(find.text('Gasto real'), findsWidgets); // el cálculo vive en Perfil
-    await tester.pump(const Duration(seconds: 2)); // animaciones de entrada
+  testWidgets('Abrir el carrito no falla al interpolar estilos de navegación', (
+    tester,
+  ) async {
+    await _pumpAlacena(tester);
+
+    await tester.tap(find.bySemanticsLabel(RegExp('Lista de compras')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Lista de compras'), findsWidgets);
   });
 
-  testWidgets('Perfil: se carga la clave de Gemini', (tester) async {
+  testWidgets('Abrir una receta no falla al interpolar estilos de navegación', (
+    tester,
+  ) async {
     await _pumpAlacena(tester);
-    await tester.tap(find.byKey(const Key('open-profile')));
+
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -250),
+    );
     await tester.pumpAndSettle();
+    final dish = find.text('Tortilla de verduras').first;
+    await tester.tap(dish);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Tortilla de verduras'), findsWidgets);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('Sin sesión la app muestra el login', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const AlacenaApp());
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('TU DESPENSA'), findsNothing);
+  });
+
+  testWidgets('Las pestañas Nutrición y Tips ya no son "Próximamente"', (
+    tester,
+  ) async {
+    await _pumpAlacena(tester);
+    for (final tab in ['Nutrición', 'Tips']) {
+      await tester.tap(find.text(tab).last);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Próximamente'), findsNothing);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Perfil: se carga la clave de Gemini y se puede cerrar sesión', (
+    tester,
+  ) async {
+    await _pumpAlacena(tester);
+    await tester.tap(find.text('Perfil').last);
+    await tester.pump(const Duration(seconds: 1));
     await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
 
@@ -52,7 +98,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
+    final ex = tester.takeException();
+    expect(ex, isNull);
     expect(find.text('Configurada'), findsOneWidget);
+
+    await tester.tap(find.text('Cerrar sesión'));
+    await tester.pumpAndSettle();
+    // Confirmación antes de salir.
+    await tester.tap(find.text('Cerrar sesión').last);
+    await tester.pumpAndSettle();
+    expect(find.text('TU DESPENSA'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

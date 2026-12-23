@@ -33,7 +33,8 @@ class AppleScaffold extends StatelessWidget {
   final String? previousPageTitle;
   final Future<void> Function()? onRefresh;
 
-  /// Espacio extra al final (en el Diario, lugar para el botón de cámara).
+  /// Espacio extra al final (la altura de la barra de tabs ya viene en
+  /// MediaQuery.padding gracias a `extendBody` del AppShell).
   final double bottomSpacing;
 
   /// Barra fija inferior opcional (ej. botón de acción principal).

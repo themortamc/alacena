@@ -52,7 +52,6 @@ class AiConfigService extends ChangeNotifier {
   String _cactusModelSlug = 'lfm2-vl-450m';
 
   AiMode get mode => _mode;
-
   String get geminiApiKey => _geminiApiKey;
   String get groqApiKey => _groqApiKey;
   String get ollamaBaseUrl => _ollamaBaseUrl;

@@ -98,11 +98,13 @@ class DetectedIngredient {
   const DetectedIngredient({
     required this.name,
     this.quantity = '',
+    this.expiresInDays,
     this.kcal,
   });
 
   final String name;
   final String quantity;
+  final int? expiresInDays;
 
   /// Calorías estimadas de esta porción (solo en el análisis de platos).
   final int? kcal;
@@ -111,6 +113,7 @@ class DetectedIngredient {
     return DetectedIngredient(
       name: json['name'] as String? ?? 'Ingrediente',
       quantity: json['quantity'] as String? ?? defaultQuantity,
+      expiresInDays: (json['expiresInDays'] as num?)?.toInt(),
       kcal: (json['kcal'] as num?)?.toInt(),
     );
   }
@@ -118,6 +121,7 @@ class DetectedIngredient {
   Map<String, dynamic> toJson() => {
         'name': name,
         'quantity': quantity,
+        'expiresInDays': expiresInDays,
         if (kcal != null) 'kcal': kcal,
       };
 }
@@ -291,8 +295,9 @@ class AlacenaAnalysisResult {
     required this.ingredients,
     required this.meals,
     required this.shoppingList,
-    required this.tips,
+    required this.zeroWasteTips,
     required this.dailyNutrition,
+    required this.wasteAvoidedKg,
     required this.currency,
     required this.estimatedShoppingCost,
     this.confidence,
@@ -310,8 +315,9 @@ class AlacenaAnalysisResult {
   final List<DetectedIngredient> ingredients;
   final List<MealSuggestion> meals;
   final List<ShoppingItemSuggestion> shoppingList;
-  final List<String> tips;
+  final List<String> zeroWasteTips;
   final NutritionSummary dailyNutrition;
+  final double wasteAvoidedKg;
   final String currency;
   final double estimatedShoppingCost;
 
@@ -368,12 +374,13 @@ class AlacenaAnalysisResult {
           .whereType<Map<String, dynamic>>()
           .map(ShoppingItemSuggestion.fromJson)
           .toList(),
-      tips: (json['tips'] as List<dynamic>? ?? const [])
+      zeroWasteTips: (json['zeroWasteTips'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
           .toList(),
       dailyNutrition: NutritionSummary.fromJson(
         (json['dailyNutrition'] as Map<String, dynamic>?) ?? const {},
       ),
+      wasteAvoidedKg: (json['wasteAvoidedKg'] as num?)?.toDouble() ?? 1.2,
       currency: json['currency'] as String? ?? 'MXN',
       estimatedShoppingCost:
           (json['estimatedShoppingCost'] as num?)?.toDouble() ?? 0,
@@ -428,7 +435,7 @@ class AlacenaAnalysisResult {
         ],
         meals: const [],
         shoppingList: const [],
-        tips: const [
+        zeroWasteTips: const [
           'Cerrá bien el paquete para que no se ablanden.',
         ],
         dailyNutrition: const NutritionSummary(
@@ -444,6 +451,7 @@ class AlacenaAnalysisResult {
           sodiumMg: 95,
           cholesterolMg: 0,
         ),
+        wasteAvoidedKg: 0,
         currency: currency,
         estimatedShoppingCost: 0,
         confidence: 'media',
@@ -497,7 +505,7 @@ class AlacenaAnalysisResult {
           ),
         ],
         shoppingList: const [],
-        tips: const [
+        zeroWasteTips: const [
           'Si te sobra arroz cocido, guárdalo en recipiente hermético hasta 48 h para un salteado rápido.',
           'Los tallos de brócoli se pueden picar finos y sumar a tortillas o sopas.',
         ],
@@ -514,6 +522,7 @@ class AlacenaAnalysisResult {
           sodiumMg: 420,
           cholesterolMg: 110,
         ),
+        wasteAvoidedKg: 0.4,
         currency: currency,
         estimatedShoppingCost: 0,
         confidence: 'media',
@@ -528,19 +537,22 @@ class AlacenaAnalysisResult {
       mode: ScanMode.pantry,
       engineUsed: engineUsed,
       usedFallback: true,
-      summaryTitle: 'Plan semanal con lo que tienes en casa',
+      summaryTitle: 'Plan semanal con 88% de aprovechamiento',
       ingredients: const [
         DetectedIngredient(
           name: 'Espinaca fresca',
           quantity: '1 atado',
+          expiresInDays: 2,
         ),
         DetectedIngredient(
           name: 'Huevos',
           quantity: '6 unidades',
+          expiresInDays: 7,
         ),
         DetectedIngredient(
           name: 'Tomates',
           quantity: '4 unidades',
+          expiresInDays: 3,
         ),
         DetectedIngredient(name: 'Arroz', quantity: '1 kg'),
         DetectedIngredient(name: 'Lentejas', quantity: '500 g'),
@@ -625,7 +637,7 @@ class AlacenaAnalysisResult {
           estimatedPrice: currency == 'ARS' ? 4500 : 75,
         ),
       ],
-      tips: const [
+      zeroWasteTips: const [
         'Prioriza la espinaca y los tomates en los primeros 2 días antes de que pierdan frescura.',
         'Cocina una porción extra de arroz el Día 1 para reutilizarla en el salteado del Día 3.',
       ],
@@ -637,6 +649,7 @@ class AlacenaAnalysisResult {
         utilizationScore: 88,
         grade: 'A',
       ),
+      wasteAvoidedKg: 1.6,
       currency: currency,
       estimatedShoppingCost: currency == 'ARS' ? 6650 : 115,
     );
