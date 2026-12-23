@@ -243,22 +243,16 @@ class PhotoWidget : MorfoWidget(R.layout.widget_photo) {
         v.setOnClickPendingIntent(R.id.widget, open(c, MainActivity.ACTION_CAMERA))
 }
 
-/** Un ícono: suma un vaso y muestra lo tomado. */
+/** Un ícono: suma un vaso. */
 class WaterWidget : MorfoWidget(R.layout.widget_water) {
-    override fun fill(c: Context, v: RemoteViews) {
-        val water = Today(c).water
-        v.setTextViewText(R.id.label, if (water == 0) "Agua" else glasses(water))
+    override fun fill(c: Context, v: RemoteViews) =
         v.setOnClickPendingIntent(R.id.widget, count(c, WATER, GLASS_ML))
-    }
 }
 
-/** Un ícono: suma 10 minutos de caminata y muestra los de hoy. */
+/** Un ícono: suma 10 minutos de caminata. */
 class WalkWidget : MorfoWidget(R.layout.widget_walk) {
-    override fun fill(c: Context, v: RemoteViews) {
-        val minutes = Today(c).minutes
-        v.setTextViewText(R.id.label, if (minutes == 0) "Caminata" else "$minutes min")
+    override fun fill(c: Context, v: RemoteViews) =
         v.setOnClickPendingIntent(R.id.widget, count(c, WALK, WALK_MIN))
-    }
 }
 
 /** Un ícono: anota el entreno de hoy. Ya anotado, o sin uno para repetir, abre la app. */
@@ -267,7 +261,6 @@ class TrainingWidget : MorfoWidget(R.layout.widget_training) {
         val p = prefs(c)
         val minutes = json(p, STRENGTH).optInt(todayKey()) + json(p, CARDIO).optInt(todayKey())
         v.setImageViewResource(R.id.icon, if (minutes > 0) R.drawable.ic_check else R.drawable.ic_training)
-        v.setTextViewText(R.id.label, if (minutes > 0) "$minutes min" else "Entreno")
         if (minutes == 0 && lastTraining(p) != null) {
             v.setOnClickPendingIntent(
                 R.id.widget,
