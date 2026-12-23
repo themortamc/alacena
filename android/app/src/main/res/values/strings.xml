@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_info">Lo que te queda del día, con foto, agua y caminata a un toque</string>
+    <string name="widget_calories_info">Calorías que te quedan y cámara</string>
+    <string name="widget_counters_info">Suma agua y caminata sin abrir la app</string>
+</resources>

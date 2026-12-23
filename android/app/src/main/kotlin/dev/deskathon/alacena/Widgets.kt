@@ -1,0 +1,228 @@
+package dev.deskathon.alacena
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.os.Build
+import android.widget.RemoteViews
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import org.json.JSONArray
+import org.json.JSONObject
+
+// Widgets de la pantalla de inicio. Leen y escriben los mismos datos que la
+// app (SharedPreferences de Flutter); las metas las deja calculadas la app en
+// alacena_widget_v1 (lib/screens/home/home_widgets.dart).
+
+private const val WATER = "flutter.alacena_hydration_v1"
+private const val WALK = "flutter.alacena_walking_v1"
+private const val STRENGTH = "flutter.alacena_strength_v1"
+private const val CARDIO = "flutter.alacena_cardio_v1"
+private const val GLASS_ML = 250
+private const val WALK_MIN = 5
+
+private const val ORANGE = 0xFFFF9F0A.toInt()
+private const val PINK = 0xFFFF375F.toInt()
+private const val CYAN = 0xFF22D3EE.toInt()
+
+private fun prefs(c: Context): SharedPreferences =
+    c.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+
+private fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+private fun json(p: SharedPreferences, key: String): JSONObject =
+    runCatching { JSONObject(p.getString(key, null) ?: "{}") }.getOrDefault(JSONObject())
+
+private fun number(v: Int): String = String.format(Locale.GERMANY, "%,d", v)
+
+/** Lo que muestran los widgets hoy. */
+private class Today(c: Context) {
+    private val p = prefs(c)
+    private val goals = json(p, "flutter.alacena_widget_v1")
+
+    /** false hasta que se abre la app por primera vez y calcula las metas. */
+    val ready = goals.has("kcal")
+    val water = json(p, WATER).optInt(todayKey())
+    val minutes = json(p, WALK).optInt(todayKey())
+    val waterGoal = goals.optInt("water", 2000)
+    val proteinGoal = goals.optInt("protein", 1)
+    val kcalGoal = goals.optInt("kcal") + active(minutes, "kcalPerMinute") +
+        active(json(p, STRENGTH).optInt(todayKey()), "kcalPerStrengthMinute") +
+        active(json(p, CARDIO).optInt(todayKey()), "kcalPerCardioMinute")
+    val steps = (minutes * goals.optInt("stepsPerMinute", 110) / 100.0).roundToInt() * 100
+    var kcal = 0
+        private set
+    var protein = 0
+        private set
+
+    init {
+        val meals = runCatching { JSONArray(p.getString("flutter.alacena_meals_v1", null) ?: "[]") }
+            .getOrDefault(JSONArray())
+        for (i in 0 until meals.length()) {
+            val m = meals.optJSONObject(i) ?: continue
+            if (!m.optString("eatenAt").startsWith(todayKey())) continue
+            kcal += m.optInt("kcal")
+            protein += m.optInt("protein")
+        }
+    }
+
+    private fun active(minutes: Int, rate: String) = (minutes * goals.optDouble(rate, 0.0)).roundToInt()
+
+    val left get() = kcalGoal - kcal
+    val leftText get() = if (ready) number(abs(left)) else "—"
+    val leftLabel get() = when {
+        !ready -> "Abre la app"
+        left < 0 -> "kcal de más"
+        else -> "kcal te quedan"
+    }
+}
+
+/** Anillos como los del Diario: cada par es progreso y color, de afuera hacia adentro. */
+private fun rings(size: Int, stroke: Float, gap: Float, vararg data: Pair<Float, Int>): Bitmap {
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = stroke
+        strokeCap = Paint.Cap.ROUND
+    }
+    data.forEachIndexed { i, (progress, color) ->
+        val inset = stroke / 2 + i * (stroke + gap)
+        val box = RectF(inset, inset, size - inset, size - inset)
+        paint.color = color
+        paint.alpha = 56
+        canvas.drawOval(box, paint)
+        paint.alpha = 255
+        if (progress > 0) canvas.drawArc(box, -90f, 360f * progress.coerceAtMost(1f), false, paint)
+    }
+    return bitmap
+}
+
+private fun ratio(v: Int, goal: Int): Float = if (goal <= 0) 0f else v.toFloat() / goal
+
+private const val IMMUTABLE = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+
+private fun open(c: Context, action: String): PendingIntent = PendingIntent.getActivity(
+    c, 0,
+    Intent(c, MainActivity::class.java).setAction(action)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+    IMMUTABLE,
+)
+
+private fun count(c: Context, key: String, amount: Int): PendingIntent = PendingIntent.getBroadcast(
+    c, 0,
+    Intent(c, CounterReceiver::class.java).setAction("$key:$amount")
+        .putExtra("key", key).putExtra("amount", amount),
+    IMMUTABLE,
+)
+
+/** Suma o resta agua o caminata de hoy sin abrir la app. */
+class CounterReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val key = intent.getStringExtra("key") ?: return
+        val p = prefs(context)
+        val days = json(p, key)
+        val max = if (key == WATER) 10000 else 600
+        days.put(todayKey(), (days.optInt(todayKey()) + intent.getIntExtra("amount", 0)).coerceIn(0, max))
+        p.edit().putString(key, days.toString()).commit()
+        refreshWidgets(context)
+    }
+}
+
+abstract class MorfoWidget(private val layout: Int) : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+        manager.updateAppWidget(ids, views(context))
+
+    fun views(context: Context) = RemoteViews(context.packageName, layout).also {
+        it.setOnClickPendingIntent(R.id.widget, open(context, Intent.ACTION_MAIN))
+        fill(context, it)
+    }
+
+    protected abstract fun fill(c: Context, v: RemoteViews)
+}
+
+/** Ancho: anillos, lo que queda del día y los tres botones. */
+class TodayWidget : MorfoWidget(R.layout.widget_today) {
+    override fun fill(c: Context, v: RemoteViews) {
+        val t = Today(c)
+        v.setImageViewBitmap(
+            R.id.rings,
+            rings(
+                300, 36f, 5f,
+                ratio(t.kcal, t.kcalGoal) to ORANGE,
+                ratio(t.protein, t.proteinGoal) to PINK,
+                ratio(t.water, t.waterGoal) to CYAN,
+            ),
+        )
+        v.setTextViewText(R.id.left, t.leftText)
+        v.setTextViewText(R.id.left_label, t.leftLabel)
+        v.setTextViewText(R.id.protein, "Proteína ${t.protein}/${t.proteinGoal} g")
+        v.setTextViewText(R.id.water, "Agua ${number(t.water)}/${number(t.waterGoal)} ml")
+        v.setTextViewText(R.id.walk, "Caminata ${t.minutes} min")
+        v.setOnClickPendingIntent(R.id.camera, open(c, MainActivity.ACTION_CAMERA))
+        v.setOnClickPendingIntent(R.id.water_plus, count(c, WATER, GLASS_ML))
+        v.setOnClickPendingIntent(R.id.walk_plus, count(c, WALK, WALK_MIN))
+    }
+}
+
+/** Chico: lo que queda y la cámara. */
+class CaloriesWidget : MorfoWidget(R.layout.widget_calories) {
+    override fun fill(c: Context, v: RemoteViews) {
+        val t = Today(c)
+        v.setImageViewBitmap(R.id.rings, rings(300, 30f, 0f, ratio(t.kcal, t.kcalGoal) to ORANGE))
+        v.setTextViewText(R.id.left, t.leftText)
+        v.setTextViewText(R.id.left_label, t.leftLabel)
+        v.setOnClickPendingIntent(R.id.camera, open(c, MainActivity.ACTION_CAMERA))
+    }
+}
+
+/** Chico: agua y caminata con − y +. */
+class CountersWidget : MorfoWidget(R.layout.widget_counters) {
+    override fun fill(c: Context, v: RemoteViews) {
+        val t = Today(c)
+        v.setTextViewText(R.id.water, "${number(t.water)} ml")
+        v.setTextViewText(R.id.water_label, "de ${number(t.waterGoal)}")
+        v.setTextViewText(R.id.walk, "${t.minutes} min")
+        v.setTextViewText(R.id.walk_label, "≈ ${number(t.steps)} pasos")
+        v.setOnClickPendingIntent(R.id.water_minus, count(c, WATER, -GLASS_ML))
+        v.setOnClickPendingIntent(R.id.water_plus, count(c, WATER, GLASS_ML))
+        v.setOnClickPendingIntent(R.id.walk_minus, count(c, WALK, -WALK_MIN))
+        v.setOnClickPendingIntent(R.id.walk_plus, count(c, WALK, WALK_MIN))
+    }
+}
+
+/** Redibuja todos los widgets que haya en la pantalla de inicio. */
+fun refreshWidgets(context: Context) {
+    val manager = AppWidgetManager.getInstance(context)
+    for (w in listOf(TodayWidget(), CaloriesWidget(), CountersWidget())) {
+        val ids = manager.getAppWidgetIds(ComponentName(context, w.javaClass))
+        if (ids.isNotEmpty()) w.onUpdate(context, manager, ids)
+    }
+}
+
+/** Muestra el diálogo del sistema para agregar el widget [name]. */
+fun pinWidget(context: Context, name: String?): Boolean {
+    val widget = when (name) {
+        "today" -> TodayWidget::class.java
+        "calories" -> CaloriesWidget::class.java
+        "counters" -> CountersWidget::class.java
+        else -> return false
+    }
+    // Existe desde Android 8.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+    val manager = AppWidgetManager.getInstance(context)
+    return manager.isRequestPinAppWidgetSupported &&
+        manager.requestPinAppWidget(ComponentName(context, widget), null, null)
+}

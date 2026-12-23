@@ -19,9 +19,9 @@ void main() {
     expect(w.kcalVsGoal, 0);
   });
 
-  test('lo caminado agranda la meta de ese día', () {
-    final w = WeekSummary([k(2050, 150), null, k(2050, 150)], goal, walked: [60, 500, 0]);
-    expect(w.daysInDeficit, 1); // solo el día que caminó
+  test('la actividad agranda la meta de ese día', () {
+    final w = WeekSummary([k(2050, 150), null, k(2050, 150)], goal, active: [60, 500, 0]);
+    expect(w.daysInDeficit, 1); // solo el día que se movió
     expect(w.kcalVsGoal, 20); // 2050 − 2000 − 30 de promedio
   });
 

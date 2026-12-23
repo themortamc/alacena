@@ -10,6 +10,7 @@ import '../../../widgets/widgets.dart';
 import '../cubit/day_log_cubit.dart';
 import '../cubit/profile_cubit.dart';
 import '../diary/diary_cards.dart';
+import '../home_widgets.dart';
 import '../hydration/hydration_goal.dart';
 import '../hydration/hydration_reminders.dart';
 import '../setup/setup_screen.dart';
@@ -86,6 +87,18 @@ class ProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (HomeWidgetsSync.supported)
+                    const FadeSlideIn(
+                      delay: Duration(milliseconds: 240),
+                      child: _Section(
+                        title: 'Widgets',
+                        children: [
+                          _WidgetRow('Hoy', 'Anillos, lo que te queda, foto, agua y caminata', 'today'),
+                          _WidgetRow('Calorías', 'Lo que te queda y la cámara', 'calories'),
+                          _WidgetRow('Agua y caminata', 'Suma sin abrir la app', 'counters'),
+                        ],
+                      ),
+                    ),
                   FadeSlideIn(
                     delay: const Duration(milliseconds: 240),
                     child: _Section(
@@ -296,6 +309,30 @@ class _GoalRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Agrega un widget a la pantalla de inicio.
+class _WidgetRow extends StatelessWidget {
+  const _WidgetRow(this.title, this.subtitle, this.name);
+
+  final String title;
+  final String subtitle;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Row(
+      title: title,
+      subtitle: subtitle,
+      trailing: Icon(CupertinoIcons.plus_circle_fill, size: 24, color: AppColors.calories),
+      onTap: () async {
+        final ok = await HomeWidgetsSync.pin(name);
+        if (!ok && context.mounted) {
+          showToast(context, 'Mantén presionada la pantalla de inicio y elige Widgets', icon: CupertinoIcons.square_grid_2x2);
+        }
+      },
     );
   }
 }

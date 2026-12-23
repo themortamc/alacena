@@ -6,24 +6,18 @@ class BodyProfile {
     required this.age,
     required this.heightCm,
     required this.movement,
-    this.strength = Training.none,
-    this.cardio = Training.none,
   });
 
   final Sex sex;
   final int age;
   final int heightCm;
   final DailyMovement movement;
-  final Training strength;
-  final Training cardio;
 
   Map<String, dynamic> toJson() => {
         'sex': sex.name,
         'age': age,
         'heightCm': heightCm,
         'movement': movement.name,
-        'strength': strength.toJson(),
-        'cardio': cardio.toJson(),
       };
 
   /// `null` si falta o no se entiende algún dato: se vuelve a pedir.
@@ -38,8 +32,6 @@ class BodyProfile {
       age: age.toInt(),
       heightCm: height.toInt(),
       movement: movement,
-      strength: Training.fromJson(json['strength']),
-      cardio: Training.fromJson(json['cardio']),
     );
   }
 }
@@ -67,24 +59,4 @@ enum DailyMovement {
   final String label;
   final String description;
   final double factor;
-}
-
-/// Actividad que se repite cada semana: veces por semana y minutos de cada sesión.
-class Training {
-  const Training(this.perWeek, this.minutes);
-
-  static const none = Training(0, 0);
-
-  final int perWeek;
-  final int minutes;
-
-  double get hoursPerDay => perWeek * minutes / 60 / 7;
-
-  Map<String, dynamic> toJson() => {'perWeek': perWeek, 'minutes': minutes};
-
-  static Training fromJson(Object? json) {
-    if (json is! Map) return none;
-    final n = json['perWeek'], m = json['minutes'];
-    return n is num && m is num ? Training(n.toInt(), m.toInt()) : none;
-  }
 }

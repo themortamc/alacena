@@ -74,9 +74,11 @@ class DayLogState {
 /// de ProfileCubit).
 class DayLogCubit extends Cubit<DayLogState> {
   DayLogCubit({required this._repository, DateTime Function()? clock})
-      : super(_initial((clock ?? DateTime.now)()));
+      : _clock = clock ?? DateTime.now,
+        super(_initial((clock ?? DateTime.now)()));
 
   final MealLogRepository _repository;
+  final DateTime Function() _clock;
 
   static DayLogState _initial(DateTime now) {
     final today = DateTime(now.year, now.month, now.day);
@@ -91,6 +93,14 @@ class DayLogCubit extends Cubit<DayLogState> {
   Future<void> load() async {
     await selectDay(state.selectedDay);
     await _loadWeek();
+  }
+
+  /// Al volver a la app: si cambió la fecha, pasa al día de hoy.
+  Future<void> refreshDay() async {
+    final fresh = _initial(_clock());
+    if (fresh.today == state.today) return;
+    emit(fresh);
+    await load();
   }
 
   Future<void> _loadWeek() async {

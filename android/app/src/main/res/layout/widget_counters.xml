@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp" android:background="@drawable/widget_bg">
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical">
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+<TextView android:id="@+id/water" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="1.500 ml" android:textSize="15sp" android:textColor="#22D3EE" android:maxLines="1" android:textStyle="bold" />
+<TextView android:id="@+id/water_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="de 2.300" android:textSize="11sp" android:textColor="#EBEBF5" android:maxLines="1" />
+</LinearLayout>
+<ImageView android:id="@+id/water_minus" android:layout_width="40dp" android:layout_height="40dp"
+    android:background="@drawable/widget_dim" android:src="@drawable/ic_minus" android:scaleType="center"
+    android:contentDescription="Quitar un vaso" />
+<ImageView android:id="@+id/water_plus" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="6dp"
+    android:background="@drawable/widget_water" android:src="@drawable/ic_plus" android:scaleType="center"
+    android:contentDescription="Agregar un vaso de agua" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical">
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+<TextView android:id="@+id/walk" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="30 min" android:textSize="15sp" android:textColor="#FF9F0A" android:maxLines="1" android:textStyle="bold" />
+<TextView android:id="@+id/walk_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="≈ 3.300 pasos" android:textSize="11sp" android:textColor="#EBEBF5" android:maxLines="1" />
+</LinearLayout>
+<ImageView android:id="@+id/walk_minus" android:layout_width="40dp" android:layout_height="40dp"
+    android:background="@drawable/widget_dim" android:src="@drawable/ic_minus" android:scaleType="center"
+    android:contentDescription="Quitar 5 minutos" />
+<ImageView android:id="@+id/walk_plus" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="6dp"
+    android:background="@drawable/widget_orange" android:src="@drawable/ic_plus" android:scaleType="center"
+    android:contentDescription="Agregar 5 minutos de caminata" />
+</LinearLayout>
+</LinearLayout>

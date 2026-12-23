@@ -10,6 +10,7 @@ import 'hydration/hydration_reminders.dart';
 import 'data/meal_log_repository.dart';
 import 'data/profile_repository.dart';
 import 'scan_launcher.dart';
+import 'training/training_cubit.dart';
 import 'walking/walking_cubit.dart';
 
 /// Provee repositorios y cubits del Diario y el Perfil.
@@ -62,6 +63,8 @@ class HomeProviders extends StatelessWidget {
           ),
           BlocProvider(create: (_) => HydrationCubit()..load()),
           BlocProvider(create: (_) => WalkingCubit()..load()),
+          BlocProvider(create: (_) => StrengthCubit()..load()),
+          BlocProvider(create: (_) => CardioCubit()..load()),
         ],
         child: _HydrationRemindersSync(child: child),
       ),

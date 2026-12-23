@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart' show Icons;
 import '../../../theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../cubit/day_log_cubit.dart';
+import '../diary/day_goal.dart';
 import '../domain/calorie_calculator.dart';
-import 'day_goal.dart';
 import 'walking_cubit.dart';
 
 /// Lo caminado el día elegido: +/- de a 5 minutos, o tocar para elegir los

@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/widgets.dart';
 import 'cubit/profile_cubit.dart';
 import 'diary/diary_screen.dart';
+import 'home_widgets.dart';
 import 'scan_launcher.dart';
 import 'setup/setup_screen.dart';
 
@@ -36,11 +37,13 @@ class AppShell extends StatelessWidget {
               child: switch (setupDone) {
                 null => const SizedBox.expand(),
                 false => const SetupScreen(),
-                true => Scaffold(
-                    backgroundColor: AppColors.background,
-                    body: const DiaryScreen(),
-                    floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-                    floatingActionButton: CameraButton(onTap: () => showScanActions(context)),
+                true => HomeWidgetsSync(
+                    child: Scaffold(
+                      backgroundColor: AppColors.background,
+                      body: const DiaryScreen(),
+                      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+                      floatingActionButton: CameraButton(onTap: () => showScanActions(context)),
+                    ),
                   ),
               },
             ),

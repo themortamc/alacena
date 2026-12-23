@@ -40,8 +40,8 @@ void main() {
     });
 
     test('metas de definición según el cuerpo', () {
-      BodyProfile body(Sex sex, DailyMovement m, {int age = 30, int cm = 180, Training strength = Training.none}) =>
-          BodyProfile(sex: sex, age: age, heightCm: cm, movement: m, strength: strength);
+      BodyProfile body(Sex sex, DailyMovement m, {int age = 30, int cm = 180}) =>
+          BodyProfile(sex: sex, age: age, heightCm: cm, movement: m);
       // Mifflin-St Jeor: 10×80 + 6,25×180 − 5×30 + 5 = 1780; × 1,40 = 2492.
       final b = body(Sex.male, DailyMovement.seated);
       expect(CalorieCalculator.tdee(b, 80), 2490);
@@ -50,21 +50,21 @@ void main() {
       expect(g.protein, 160); // 2 g por kg
       expect(CalorieCalculator.tdee(body(Sex.female, DailyMovement.seated), 80), 2260);
 
-      // Fuerza 5 × 75 min: 6,25 h × 80 kg × 2,1 / 7 días = 150 por día.
-      final gym = body(Sex.male, DailyMovement.seated, strength: const Training(5, 75));
-      expect(CalorieCalculator.activeKcal(gym, 80), 150);
-      expect(CalorieCalculator.tdee(gym, 80), 2640);
-      // Dentro del error (±246) de la ecuación oficial de EE. UU. y Canadá
+      // 75 min de fuerza × 80 kg × 2,1 / 60.
+      final gym = CalorieCalculator.activityKcal(75, 80, CalorieCalculator.strengthPerKgHour);
+      expect(gym, 210);
+      // Yendo 5 días por semana, el promedio cae
+      // dentro del error (±246) de la ecuación oficial de EE. UU. y Canadá
       // (2023) para un hombre "inactivo", que es donde cae: 1,48 × basal.
-      expect(2640, closeTo(753.07 - 10.83 * 30 + 6.5 * 180 + 14.1 * 80, 246));
+      expect(2490 + gym * 5 / 7, closeTo(753.07 - 10.83 * 30 + 6.5 * 180 + 14.1 * 80, 246));
 
       // Un día de facultad: 25 min de ida y 25 de vuelta.
       expect(CalorieCalculator.steps(50), 5500);
-      expect(CalorieCalculator.walkingKcal(50, 80), 125); // 50 min × 80 kg × 1,87 / 60
-      expect(CalorieCalculator.walkingKcal(50, null), 0);
+      expect(CalorieCalculator.activityKcal(50, 80, CalorieCalculator.walkingPerKgHour), 125); // 50 min × 80 kg × 1,87 / 60
+      expect(CalorieCalculator.activityKcal(50, null, CalorieCalculator.walkingPerKgHour), 0);
 
       // Los datos del cuerpo se guardan y se leen iguales.
-      final all = body(Sex.male, DailyMovement.some, strength: const Training(5, 75));
+      final all = body(Sex.male, DailyMovement.some);
       expect(BodyProfile.fromJson(all.toJson())!.toJson(), all.toJson());
       expect(BodyProfile.fromJson({'sex': 'male'}), isNull);
 

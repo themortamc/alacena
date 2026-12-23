@@ -30,7 +30,7 @@ void main() {
   });
 
   group('Primer uso', () {
-    const body = BodyProfile(sex: Sex.male, age: 25, heightCm: 170, movement: DailyMovement.seated, strength: Training(3, 60));
+    const body = BodyProfile(sex: Sex.male, age: 25, heightCm: 170, movement: DailyMovement.seated);
 
     /// Abre la rueda de [key], la gira [items] lugares y confirma.
     Future<void> spin(WidgetTester tester, String key, int items) async {
@@ -44,19 +44,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> choose(WidgetTester tester, {bool strength = false}) async {
+    Future<void> choose(WidgetTester tester) async {
       await tester.tap(find.text('Hombre'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Casi todo sentado'));
       await tester.tap(find.text('Casi todo sentado'));
       await tester.pumpAndSettle();
-      if (strength) {
-        await tester.ensureVisible(find.byKey(const Key('setup-strength')));
-        await tester.pumpAndSettle();
-        await spin(tester, 'setup-strength', 0);
-        expect(find.text('3 × 60 min'), findsOneWidget);
-        expect(find.text('≈ 63 kcal por día'), findsOneWidget); // 70 kg × 3 h × 2,1 / 7 = 63
-      }
     }
 
     Future<void> save(WidgetTester tester) async {
@@ -81,7 +74,7 @@ void main() {
       expect(find.text('70,0 kg'), findsOneWidget);
       await spin(tester, 'setup-height', 0);
       await spin(tester, 'setup-age', 0);
-      await choose(tester, strength: true);
+      await choose(tester);
       await save(tester);
 
       expect(find.text('Anillos de hoy'), findsOneWidget);
@@ -175,6 +168,56 @@ void main() {
     }
     expect(find.text('Caminata'), findsOneWidget);
     expect(find.textContaining('0/2.100 KCAL', findRichText: true), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Diario: el entreno se marca el día que se va y un toque repite el último', (tester) async {
+    tester.view.physicalSize = const Size(800, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final now = DateTime.now();
+    final before = DateTime(now.year, now.month, now.day - 3).toIso8601String().substring(0, 10);
+    await _pumpAlacena(tester, {
+      'alacena_weights_v1': '{"2026-12-01":66}',
+      'alacena_strength_v1': '{"$before":75}',
+      'alacena_cardio_v1': '{"$before":20}',
+    });
+    // Faltar no suma nada.
+    expect(find.textContaining('0/2.100 KCAL', findRichText: true), findsOneWidget);
+    expect(find.text('Toca + para repetir: Fuerza 75 min · Cardio 20 min'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Anotar entreno'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fuerza 75 min · Cardio 20 min'), findsOneWidget);
+    expect(find.text('+262 kcal a tu meta'), findsOneWidget); // 173 + 89
+    expect(find.textContaining('0/2.362 KCAL', findRichText: true), findsOneWidget);
+
+    // Ese día fue más corto: se cambia en la rueda, 15 min menos de fuerza.
+    await tester.tap(find.byKey(const Key('pick-training')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CupertinoPicker).first, const Offset(0, 40.0 * 3), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Listo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fuerza 60 min · Cardio 20 min'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Quitar entreno'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('0/2.100 KCAL', findRichText: true), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Diario: el primer entreno se elige en la rueda', (tester) async {
+    tester.view.physicalSize = const Size(800, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpAlacena(tester);
+    await tester.tap(find.bySemanticsLabel('Anotar entreno'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Listo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fuerza 60 min'), findsOneWidget);
+    expect(find.text('Toca para cambiar los minutos'), findsOneWidget); // sin peso no hay kcal
     expect(tester.takeException(), isNull);
   });
 

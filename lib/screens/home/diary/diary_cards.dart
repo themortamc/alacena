@@ -11,7 +11,7 @@ import '../domain/adaptive_tdee.dart';
 import '../domain/week_summary.dart';
 import '../hydration/hydration_cubit.dart';
 import '../hydration/hydration_goal.dart';
-import '../walking/day_goal.dart';
+import 'day_goal.dart';
 
 String _thousands(int v) {
   final s = v.abs().toString();
@@ -209,8 +209,8 @@ class WeekCard extends StatelessWidget {
       builder: (context, state) {
         final goal = context.select((ProfileCubit c) => c.state.settings.goals);
         final totals = state.weekTotals.length == 7 ? state.weekTotals : List<Macros?>.filled(7, null);
-        final walked = [for (final d in state.week) watchWalkedKcal(context, d)];
-        final w = WeekSummary(totals, goal, walked: walked);
+        final active = [for (final d in state.week) watchActiveKcal(context, d)];
+        final w = WeekSummary(totals, goal, active: active);
         final diff = w.kcalVsGoal;
         return GlassCard(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -219,7 +219,7 @@ class WeekCard extends StatelessWidget {
             children: [
               const _CardTitle('Esta semana'),
               const SizedBox(height: 14),
-              _WeekBars(totals: totals, goal: goal.kcal, walked: walked, letters: _letters),
+              _WeekBars(totals: totals, goal: goal.kcal, active: active, letters: _letters),
               const SizedBox(height: 16),
               if (w.daysLogged == 0)
                 Text('Registra lo que comes y acá verás tu promedio de la semana.', style: AppText.footnote)
@@ -300,11 +300,11 @@ class _Trend extends StatelessWidget {
 }
 
 class _WeekBars extends StatelessWidget {
-  const _WeekBars({required this.totals, required this.goal, required this.walked, required this.letters});
+  const _WeekBars({required this.totals, required this.goal, required this.active, required this.letters});
 
   final List<Macros?> totals;
   final int goal;
-  final List<int> walked;
+  final List<int> active;
   final List<String> letters;
 
   @override
@@ -344,7 +344,7 @@ class _WeekBars extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: t == null
                                     ? AppColors.track
-                                    : (t.kcal > goal + walked[i] ? AppColors.missing : AppColors.calories),
+                                    : (t.kcal > goal + active[i] ? AppColors.missing : AppColors.calories),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
@@ -387,11 +387,11 @@ class WeightCard extends StatelessWidget {
         final latest = state.latestWeight;
         final tdee = state.tdee;
         final goal = context.select((ProfileCubit c) => c.state.settings.goals.kcal);
-        // El gasto real ya incluye lo caminado, y lo caminado se suma aparte a la
+        // El gasto real ya incluye caminatas y entreno, que se suman aparte a la
         // meta de cada día: se descuenta el promedio para no contarlo dos veces.
         final days = state.recentKcal.keys;
-        final walked = days.isEmpty ? 0 : days.fold(0, (s, d) => s + watchWalkedKcal(context, d)) / days.length;
-        final suggested = tdee == null ? 0 : ((tdee.cutKcal - walked) / 10).round() * 10;
+        final active = days.isEmpty ? 0 : days.fold(0, (s, d) => s + watchActiveKcal(context, d)) / days.length;
+        final suggested = tdee == null ? 0 : ((tdee.cutKcal - active) / 10).round() * 10;
         return GlassCard(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           child: Column(
