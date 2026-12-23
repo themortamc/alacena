@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mismo trazo que los íconos de las apps del inicio: línea de 12 en 192. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="192" android:viewportHeight="192">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="12" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M68,101a28,28 0 1,0 56,0a28,28 0 1,0 -56,0z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="12" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54,49H57A6,6 0 0 0 61.8,46.6L70.2,35.4A6,6 0 0 1 75,33H117A6,6 0 0 1 121.8,35.4L130.2,46.6A6,6 0 0 0 135,49H154A16,16 0 0 1 170,65V141A16,16 0 0 1 154,157H38A16,16 0 0 1 22,141V65A16,16 0 0 1 38,49H54" />
+</vector>
