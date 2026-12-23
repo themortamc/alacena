@@ -534,9 +534,9 @@ class DayWeightCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: Row(
             children: [
+              // Centrado: al abrir la app, la cámara flota sobre la izquierda de la tarjeta.
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const _CardTitle('Peso'),
                     const SizedBox(height: 6),
@@ -560,7 +560,7 @@ class DayWeightCard extends StatelessWidget {
                   key: const Key('log-weight'),
                   label: kg == null ? 'Anotar peso' : 'Corregir',
                   icon: kg == null ? CupertinoIcons.plus : CupertinoIcons.pencil,
-                  tonal: true,
+                  color: AppColors.calories,
                   onPressed: () async {
                     final day = state.selectedDay;
                     final v = await WeightCard._askWeight(context, kg ?? state.latestWeight);

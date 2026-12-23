@@ -24,11 +24,11 @@ class EmptyState extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: GlassCard(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
       child: Column(
         children: [
           Icon(icon, size: 34, color: AppColors.textTertiary),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(title, style: AppText.headline, textAlign: TextAlign.center),
           const SizedBox(height: 4),
           Text(message, style: AppText.footnote, textAlign: TextAlign.center),
