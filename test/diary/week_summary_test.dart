@@ -19,6 +19,12 @@ void main() {
     expect(w.kcalVsGoal, 0);
   });
 
+  test('lo caminado agranda la meta de ese día', () {
+    final w = WeekSummary([k(2050, 150), null, k(2050, 150)], goal, walked: [60, 500, 0]);
+    expect(w.daysInDeficit, 1); // solo el día que caminó
+    expect(w.kcalVsGoal, 20); // 2050 − 2000 − 30 de promedio
+  });
+
   test('semana vacía no divide por cero', () {
     final w = WeekSummary(List.filled(7, null), goal);
     expect(w.avgKcal, 0);

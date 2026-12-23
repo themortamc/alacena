@@ -6,7 +6,6 @@ class BodyProfile {
     required this.age,
     required this.heightCm,
     required this.movement,
-    this.walking = Training.none,
     this.strength = Training.none,
     this.cardio = Training.none,
   });
@@ -15,9 +14,6 @@ class BodyProfile {
   final int age;
   final int heightCm;
   final DailyMovement movement;
-
-  /// Caminatas: días por semana y minutos en total de cada uno de esos días.
-  final Training walking;
   final Training strength;
   final Training cardio;
 
@@ -26,7 +22,6 @@ class BodyProfile {
         'age': age,
         'heightCm': heightCm,
         'movement': movement.name,
-        'walking': walking.toJson(),
         'strength': strength.toJson(),
         'cardio': cardio.toJson(),
       };
@@ -43,7 +38,6 @@ class BodyProfile {
       age: age.toInt(),
       heightCm: height.toInt(),
       movement: movement,
-      walking: Training.fromJson(json['walking']),
       strength: Training.fromJson(json['strength']),
       cardio: Training.fromJson(json['cardio']),
     );

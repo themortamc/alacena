@@ -24,6 +24,10 @@ class Macros {
   /// Estos gramos con las calorías que suman.
   Macros get balanced => Macros(kcal: protein * 4 + carbs * 4 + fat * 9, protein: protein, carbs: carbs, fat: fat);
 
+  /// La misma meta con [extra] kcal más, en carbohidratos.
+  Macros plusCarbs(int extra) =>
+      Macros(kcal: kcal + extra, protein: protein, carbs: carbs + (extra / 4).round(), fat: fat);
+
   Macros operator +(Macros o) => Macros(
         kcal: kcal + o.kcal,
         protein: protein + o.protein,

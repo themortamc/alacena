@@ -56,7 +56,7 @@ class HydrationCard extends StatelessWidget {
                   ],
                 ),
               ),
-              _RoundButton(
+              CounterButton(
                 icon: CupertinoIcons.minus,
                 label: 'Quitar un vaso',
                 color: AppColors.water,
@@ -65,7 +65,7 @@ class HydrationCard extends StatelessWidget {
                     : () => cubit.add(-HydrationCubit.glassMl, day: day),
               ),
               const SizedBox(width: 8),
-              _RoundButton(
+              CounterButton(
                 icon: CupertinoIcons.plus,
                 label: 'Agregar un vaso de ${HydrationCubit.glassMl} ml',
                 color: AppColors.waterButton,
@@ -99,54 +99,6 @@ class HydrationCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Botón redondo de 40 px para sumar o quitar un vaso.
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onPressed,
-    this.filled = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback? onPressed;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onPressed != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      excludeSemantics: true,
-      child: Pressable(
-        onTap: onPressed,
-        child: AnimatedOpacity(
-          opacity: enabled ? 1 : 0.4,
-          duration: const Duration(milliseconds: 150),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: filled ? color : color.withValues(alpha: 0.12),
-            ),
-            child: Icon(
-              icon,
-              size: 18,
-              color: filled ? CupertinoColors.white : color,
-            ),
-          ),
-        ),
       ),
     );
   }

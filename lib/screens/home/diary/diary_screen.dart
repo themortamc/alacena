@@ -6,6 +6,7 @@ import '../../../widgets/widgets.dart';
 import '../cubit/day_log_cubit.dart';
 import '../hydration/hydration_card.dart';
 import '../profile/profile_screen.dart';
+import '../walking/walking_card.dart';
 import 'diary_cards.dart';
 import '../widgets/meals_section.dart';
 
@@ -48,7 +49,9 @@ class DiaryScreen extends StatelessWidget {
               const SizedBox(height: 12),
               FadeSlideIn(delay: _d(5), child: const HydrationCard()),
               const SizedBox(height: 12),
-              FadeSlideIn(delay: _d(6), child: const WeekCard()),
+              FadeSlideIn(delay: _d(6), child: const WalkingCard()),
+              const SizedBox(height: 12),
+              FadeSlideIn(delay: _d(7), child: const WeekCard()),
             ],
           ),
         ),

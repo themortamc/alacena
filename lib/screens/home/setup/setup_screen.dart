@@ -1,5 +1,4 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../models/models.dart';
@@ -28,7 +27,7 @@ class _SetupScreenState extends State<SetupScreen> {
   int? _height, _age;
   Sex? _sex;
   DailyMovement? _movement;
-  Training _walking = Training.none, _strength = Training.none, _cardio = Training.none;
+  Training _strength = Training.none, _cardio = Training.none;
 
   @override
   void initState() {
@@ -38,7 +37,6 @@ class _SetupScreenState extends State<SetupScreen> {
     _age = body?.age;
     _sex = body?.sex;
     _movement = body?.movement;
-    _walking = body?.walking ?? Training.none;
     _strength = body?.strength ?? Training.none;
     _cardio = body?.cardio ?? Training.none;
   }
@@ -51,7 +49,6 @@ class _SetupScreenState extends State<SetupScreen> {
       age: age,
       heightCm: height,
       movement: movement,
-      walking: _walking,
       strength: _strength,
       cardio: _cardio,
     );
@@ -71,13 +68,9 @@ class _SetupScreenState extends State<SetupScreen> {
     final kg = _pickedKg ?? context.select((DayLogCubit c) => c.state.latestWeight);
     final body = _body;
     // Promedio por día, para ver cuánto pesa cada actividad.
-    String hint(Training t, double perKgHour, String example, {bool steps = false}) {
-      if (t.perWeek == 0) return example;
-      final parts = [
-        if (steps) '${CalorieCalculator.walkingSteps(t)} pasos',
-        if (kg != null) '${CalorieCalculator.activityKcal(t, kg, perKgHour)} kcal',
-      ];
-      return parts.isEmpty ? example : '≈ ${parts.join(' y ')} por día';
+    String hint(Training t, double perKgHour, String example) {
+      if (t.perWeek == 0 || kg == null) return example;
+      return '≈ ${CalorieCalculator.activityKcal(t, kg, perKgHour)} kcal por día';
     }
 
     return AppleScaffold(
@@ -151,7 +144,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const SectionHeader(title: 'Actividad: tu día normal'),
+              const SectionHeader(title: 'Tu día normal'),
               GlassCard(
                 padding: EdgeInsets.zero,
                 child: Column(
@@ -164,22 +157,11 @@ class _SetupScreenState extends State<SetupScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const SectionHeader(title: 'Lo que sumas en la semana'),
+              const SectionHeader(title: 'Entrenamiento'),
               GlassCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
-                    _ValueRow(
-                      key: const Key('setup-walking'),
-                      label: 'Caminatas',
-                      hint: hint(_walking, CalorieCalculator.walkingPerKgHour, 'Ida y vuelta a la facultad, al trabajo...', steps: true),
-                      value: _trainingLabel(_walking),
-                      onTap: () async {
-                        final v = await _pickTraining(context, 'Minutos por día, ida y vuelta', _walking, maxPerWeek: 7);
-                        if (v != null && mounted) setState(() => _walking = v);
-                      },
-                    ),
-                    const _Line(),
                     _ValueRow(
                       key: const Key('setup-strength'),
                       label: 'Fuerza',
@@ -202,6 +184,13 @@ class _SetupScreenState extends State<SetupScreen> {
                       },
                     ),
                   ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                child: Text(
+                  'Lo que caminas lo anotas cada día en el Diario, como el agua, y se suma a la meta de ese día.',
+                  style: AppText.footnote.copyWith(fontSize: 12),
                 ),
               ),
               const SizedBox(height: 14),
@@ -364,7 +353,7 @@ class _PlanCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             spent > g.kcal
-                ? 'Gastas unas $spent al día${active == 0 ? '' : ' ($active por moverte)'}. '
+                ? 'Gastas unas $spent al día${active == 0 ? '' : ' ($active por entrenar)'}. '
                     'Son ${spent - g.kcal} menos, para perder grasa.'
                 : 'Es lo que gastas al día: no conviene bajar más.',
             style: AppText.footnote,
@@ -392,7 +381,7 @@ class _PlanCard extends StatelessWidget {
 }
 
 Future<int?> _pickInt(BuildContext context, String title, String unit, int min, int max, int initial) async {
-  final v = await _showWheels(context, title, [
+  final v = await showWheels(context, title, [
     (count: max - min + 1, initial: initial - min, label: (i) => '${min + i} $unit'),
   ]);
   return v == null ? null : min + v.single;
@@ -400,7 +389,7 @@ Future<int?> _pickInt(BuildContext context, String title, String unit, int min, 
 
 Future<double?> _pickWeight(BuildContext context, double initial) async {
   final tenths = (initial.clamp(30, 300) * 10).round();
-  final v = await _showWheels(context, 'Peso', [
+  final v = await showWheels(context, 'Peso', [
     (count: 271, initial: tenths ~/ 10 - 30, label: (i) => '${30 + i}'),
     (count: 10, initial: tenths % 10, label: (i) => ',$i kg'),
   ]);
@@ -410,74 +399,11 @@ Future<double?> _pickWeight(BuildContext context, double initial) async {
 String _trainingLabel(Training t) => t.perWeek == 0 ? 'No hago' : '${t.perWeek} × ${t.minutes} min';
 
 /// Veces por semana y minutos de cada una.
-Future<Training?> _pickTraining(BuildContext context, String title, Training t, {int maxPerWeek = 14}) async {
-  final v = await _showWheels(context, title, [
-    (count: maxPerWeek + 1, initial: t.perWeek == 0 ? 3 : t.perWeek, label: (i) => i == 0 ? 'No hago' : '$i por sem.'),
+Future<Training?> _pickTraining(BuildContext context, String title, Training t) async {
+  final v = await showWheels(context, title, [
+    (count: 15, initial: t.perWeek == 0 ? 3 : t.perWeek, label: (i) => i == 0 ? 'No hago' : '$i por sem.'),
     (count: 36, initial: (t.perWeek == 0 ? 60 : t.minutes) ~/ 5 - 1, label: (i) => '${(i + 1) * 5} min'),
   ]);
   if (v == null) return null;
   return v[0] == 0 ? Training.none : Training(v[0], (v[1] + 1) * 5);
-}
-
-typedef _Wheel = ({int count, int initial, String Function(int) label});
-
-/// Ruedas de iOS en una hoja inferior. `null` si se cierra sin tocar "Listo".
-Future<List<int>?> _showWheels(BuildContext context, String title, List<_Wheel> wheels) {
-  final picked = [for (final w in wheels) w.initial];
-  return showCupertinoModalPopup<List<int>>(
-    context: context,
-    // Fuera de un Scaffold no hay estilo de texto: sin esto sale subrayado en amarillo.
-    builder: (ctx) => DefaultTextStyle(
-      style: AppText.body,
-      child: Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
-              child: Row(
-                children: [
-                  Expanded(child: Text(title, style: AppText.headline)),
-                  CupertinoButton(
-                    onPressed: () => Navigator.pop(ctx, picked),
-                    child: Text(
-                      'Listo',
-                      style: AppText.headline.copyWith(color: AppColors.calories),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: 216,
-              child: Row(
-                children: [
-                  for (final (n, w) in wheels.indexed)
-                    Expanded(
-                      child: CupertinoPicker.builder(
-                        itemExtent: 40,
-                        scrollController: FixedExtentScrollController(initialItem: w.initial),
-                        childCount: w.count,
-                        onSelectedItemChanged: (i) {
-                          picked[n] = i;
-                          HapticFeedback.selectionClick();
-                        },
-                        itemBuilder: (_, i) => Center(child: Text(w.label(i), style: AppText.title)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-    ),
-  );
 }

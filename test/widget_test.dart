@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker;
 import 'package:material_ui/material_ui.dart' show TextField;
-import 'package:flutter/widgets.dart' show CustomScrollView, Key, Offset, Scrollable;
+import 'package:flutter/widgets.dart' show CustomScrollView, Key, Offset, Scrollable, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -142,6 +142,40 @@ void main() {
     expect(find.textContaining('78,5 kg'), findsWidgets);
     expect(find.text('Gasto real'), findsWidgets); // el cálculo vive en Perfil
     await tester.pumpAndSettle(const Duration(seconds: 1)); // animaciones de entrada
+  });
+
+  testWidgets('Diario: la caminata se anota como el agua y agranda la meta del día', (tester) async {
+    tester.view.physicalSize = const Size(800, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpAlacena(tester, {'alacena_weights_v1': '{"2026-12-01":66}'});
+    expect(find.textContaining('0/2.100 KCAL', findRichText: true), findsOneWidget);
+
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.bySemanticsLabel('Agregar 5 minutos'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Caminata · 15 min'), findsOneWidget);
+    expect(find.text('≈ 1700 pasos · +31 kcal a tu meta'), findsOneWidget);
+    expect(find.textContaining('0/2.131 KCAL', findRichText: true), findsOneWidget);
+
+    // Tocando la tarjeta se elige directo en la rueda.
+    await tester.tap(find.byKey(const Key('pick-walk')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CupertinoPicker), const Offset(0, -40.0 * 3), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Listo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Caminata · 30 min'), findsOneWidget);
+
+    // Quitar vuelve la meta atrás.
+    for (var i = 0; i < 6; i++) {
+      await tester.tap(find.bySemanticsLabel('Quitar 5 minutos'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Caminata'), findsOneWidget);
+    expect(find.textContaining('0/2.100 KCAL', findRichText: true), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Perfil: se carga la clave de Gemini', (tester) async {

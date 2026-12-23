@@ -4,7 +4,7 @@ import sys
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 
-CLAVES = {'comidas': 'alacena_meals_v1', 'pesos': 'alacena_weights_v1', 'agua_ml': 'alacena_hydration_v1', 'metas': 'alacena_profile_v1'}
+CLAVES = {'comidas': 'alacena_meals_v1', 'pesos': 'alacena_weights_v1', 'agua_ml': 'alacena_hydration_v1', 'caminata_min': 'alacena_walking_v1', 'metas': 'alacena_profile_v1'}
 
 
 def leer(xml):
@@ -16,13 +16,13 @@ def resumen(d):
     comidas = defaultdict(list)
     for c in d['comidas'] or []:
         comidas[c['eatenAt'][:10]].append(c)
-    pesos, agua = d['pesos'] or {}, d['agua_ml'] or {}
+    pesos, agua, camina = d['pesos'] or {}, d['agua_ml'] or {}, d['caminata_min'] or {}
     lineas = [f"Metas: {json.dumps(d['metas'], ensure_ascii=False)}"]
-    for dia in sorted({*comidas, *pesos, *agua}):
+    for dia in sorted({*comidas, *pesos, *agua, *camina}):
         cs = sorted(comidas[dia], key=lambda c: c['eatenAt'])
         t = {k: sum(c[k] for c in cs) for k in ('kcal', 'protein', 'carbs', 'fat')}
         lineas.append(f"\n{dia}: {t['kcal']} kcal · P {t['protein']} · C {t['carbs']} · G {t['fat']} · "
-                      f"agua {agua.get(dia, 0)} · peso {pesos.get(dia, '-')}")
+                      f"agua {agua.get(dia, 0)} · caminó {camina.get(dia, 0)} min · peso {pesos.get(dia, '-')}")
         lineas += [f"  {c['eatenAt'][11:16]} {c['name']}: {c['kcal']} kcal, P {c['protein']} C {c['carbs']} G {c['fat']}"
                    + (f" ({c['detail']})" if c.get('detail') else '') for c in cs]
     return '\n'.join(lineas)

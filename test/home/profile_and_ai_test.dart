@@ -40,8 +40,8 @@ void main() {
     });
 
     test('metas de definición según el cuerpo', () {
-      BodyProfile body(Sex sex, DailyMovement m, {int age = 30, int cm = 180, Training walking = Training.none, Training strength = Training.none}) =>
-          BodyProfile(sex: sex, age: age, heightCm: cm, movement: m, walking: walking, strength: strength);
+      BodyProfile body(Sex sex, DailyMovement m, {int age = 30, int cm = 180, Training strength = Training.none}) =>
+          BodyProfile(sex: sex, age: age, heightCm: cm, movement: m, strength: strength);
       // Mifflin-St Jeor: 10×80 + 6,25×180 − 5×30 + 5 = 1780; × 1,40 = 2492.
       final b = body(Sex.male, DailyMovement.seated);
       expect(CalorieCalculator.tdee(b, 80), 2490);
@@ -58,13 +58,13 @@ void main() {
       // (2023) para un hombre "inactivo", que es donde cae: 1,48 × basal.
       expect(2640, closeTo(753.07 - 10.83 * 30 + 6.5 * 180 + 14.1 * 80, 246));
 
-      // A la facultad 3 veces, 25 min de ida y 25 de vuelta: 150 min por semana.
-      const walk = Training(3, 50);
-      expect(CalorieCalculator.walkingSteps(walk), 2400);
-      expect(CalorieCalculator.activeKcal(body(Sex.male, DailyMovement.seated, walking: walk), 80), 53);
+      // Un día de facultad: 25 min de ida y 25 de vuelta.
+      expect(CalorieCalculator.steps(50), 5500);
+      expect(CalorieCalculator.walkingKcal(50, 80), 125); // 50 min × 80 kg × 1,87 / 60
+      expect(CalorieCalculator.walkingKcal(50, null), 0);
 
       // Los datos del cuerpo se guardan y se leen iguales.
-      final all = body(Sex.male, DailyMovement.some, walking: walk, strength: const Training(5, 75));
+      final all = body(Sex.male, DailyMovement.some, strength: const Training(5, 75));
       expect(BodyProfile.fromJson(all.toJson())!.toJson(), all.toJson());
       expect(BodyProfile.fromJson({'sex': 'male'}), isNull);
 

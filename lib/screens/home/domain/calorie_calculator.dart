@@ -3,7 +3,7 @@ import 'dart:math';
 import '../../../models/models.dart';
 
 /// Metas de definición a partir del cuerpo: basal (Mifflin-St Jeor) × cómo es
-/// el día + lo que suman las caminatas y el entrenamiento.
+/// el día + lo que suma el entrenamiento.
 /// Es el punto de partida: con dos semanas de datos lo corrige `AdaptiveTdee`.
 abstract final class CalorieCalculator {
   /// kcal por kg y hora que suma entrenar en vez de estar sentado (1,4 MET).
@@ -24,15 +24,18 @@ abstract final class CalorieCalculator {
   /// Pasos por minuto al caminar normal (100 ya es intensidad moderada).
   static const stepsPerMinute = 110;
 
-  /// Pasos por día que suman las caminatas, promediados en la semana.
-  static int walkingSteps(Training t) => (t.hoursPerDay * 60 * stepsPerMinute / 100).round() * 100;
+  /// Pasos aproximados de una caminata.
+  static int steps(int minutes) => (minutes * stepsPerMinute / 100).round() * 100;
+
+  /// kcal que suma caminar [minutes] (0 si todavía no hay peso).
+  static int walkingKcal(int minutes, double? kg) => (minutes / 60 * (kg ?? 0) * walkingPerKgHour).round();
 
   /// kcal por día que suma una actividad, promediadas en la semana.
   static int activityKcal(Training t, double kg, double perKgHour) => (t.hoursPerDay * kg * perKgHour).round();
 
-  /// Lo que suman caminatas y entrenamiento por día.
+  /// Lo que suma el entrenamiento por día. Las caminatas van aparte, en la
+  /// meta de cada día.
   static int activeKcal(BodyProfile b, double kg) =>
-      activityKcal(b.walking, kg, walkingPerKgHour) +
       activityKcal(b.strength, kg, strengthPerKgHour) +
       activityKcal(b.cardio, kg, cardioPerKgHour);
 

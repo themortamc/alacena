@@ -11,6 +11,7 @@ import '../domain/adaptive_tdee.dart';
 import '../domain/week_summary.dart';
 import '../hydration/hydration_cubit.dart';
 import '../hydration/hydration_goal.dart';
+import '../walking/day_goal.dart';
 
 String _thousands(int v) {
   final s = v.abs().toString();
@@ -41,7 +42,7 @@ class DayRingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<DayLogCubit, DayLogState>(
       builder: (context, state) {
-        final goal = context.select((ProfileCubit c) => c.state.settings.goals);
+        final goal = watchDayGoal(context, state.selectedDay);
         final waterGoal = HydrationGoal.forWeight(state.latestWeight);
         final water = context.select((HydrationCubit c) => c.on(state.selectedDay));
         final eaten = state.consumed;
@@ -133,7 +134,7 @@ class MacroPairRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final eaten = context.select((DayLogCubit c) => c.state.consumed);
-    final goal = context.select((ProfileCubit c) => c.state.settings.goals);
+    final goal = watchDayGoal(context, context.select((DayLogCubit c) => c.state.selectedDay));
     return Row(
       children: [
         Expanded(child: _MacroCard(label: 'Carbos', grams: eaten.carbs, goal: goal.carbs, color: AppColors.carbs)),
@@ -208,7 +209,8 @@ class WeekCard extends StatelessWidget {
       builder: (context, state) {
         final goal = context.select((ProfileCubit c) => c.state.settings.goals);
         final totals = state.weekTotals.length == 7 ? state.weekTotals : List<Macros?>.filled(7, null);
-        final w = WeekSummary(totals, goal);
+        final walked = [for (final d in state.week) watchWalkedKcal(context, d)];
+        final w = WeekSummary(totals, goal, walked: walked);
         final diff = w.kcalVsGoal;
         return GlassCard(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -217,7 +219,7 @@ class WeekCard extends StatelessWidget {
             children: [
               const _CardTitle('Esta semana'),
               const SizedBox(height: 14),
-              _WeekBars(totals: totals, goal: goal.kcal, letters: _letters),
+              _WeekBars(totals: totals, goal: goal.kcal, walked: walked, letters: _letters),
               const SizedBox(height: 16),
               if (w.daysLogged == 0)
                 Text('Registra lo que comes y acá verás tu promedio de la semana.', style: AppText.footnote)
@@ -298,10 +300,11 @@ class _Trend extends StatelessWidget {
 }
 
 class _WeekBars extends StatelessWidget {
-  const _WeekBars({required this.totals, required this.goal, required this.letters});
+  const _WeekBars({required this.totals, required this.goal, required this.walked, required this.letters});
 
   final List<Macros?> totals;
   final int goal;
+  final List<int> walked;
   final List<String> letters;
 
   @override
@@ -327,7 +330,7 @@ class _WeekBars extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    for (final t in totals)
+                    for (final (i, t) in totals.indexed)
                       Expanded(
                         child: Align(
                           alignment: Alignment.bottomCenter,
@@ -341,7 +344,7 @@ class _WeekBars extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: t == null
                                     ? AppColors.track
-                                    : (t.kcal > goal ? AppColors.missing : AppColors.calories),
+                                    : (t.kcal > goal + walked[i] ? AppColors.missing : AppColors.calories),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
@@ -384,6 +387,11 @@ class WeightCard extends StatelessWidget {
         final latest = state.latestWeight;
         final tdee = state.tdee;
         final goal = context.select((ProfileCubit c) => c.state.settings.goals.kcal);
+        // El gasto real ya incluye lo caminado, y lo caminado se suma aparte a la
+        // meta de cada día: se descuenta el promedio para no contarlo dos veces.
+        final days = state.recentKcal.keys;
+        final walked = days.isEmpty ? 0 : days.fold(0, (s, d) => s + watchWalkedKcal(context, d)) / days.length;
+        final suggested = tdee == null ? 0 : ((tdee.cutKcal - walked) / 10).round() * 10;
         return GlassCard(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           child: Column(
@@ -433,15 +441,15 @@ class WeightCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 14),
-                if ((tdee.cutKcal - goal).abs() >= 50)
+                if ((suggested - goal).abs() >= 50)
                   PillButton(
                     key: const Key('use-cut-goal'),
-                    label: 'Usar ${_thousands(tdee.cutKcal)} kcal como meta',
+                    label: 'Usar ${_thousands(suggested)} kcal como meta',
                     icon: CupertinoIcons.checkmark_circle_fill,
                     expand: true,
                     onPressed: () async {
                       final profile = context.read<ProfileCubit>();
-                      await profile.setKcalGoal(tdee.cutKcal);
+                      await profile.setKcalGoal(suggested);
                       if (context.mounted) {
                         showToast(context, 'Meta actualizada: ${_thousands(profile.state.settings.goals.kcal)} kcal');
                       }
