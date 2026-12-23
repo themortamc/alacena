@@ -18,6 +18,8 @@ void main() {
     await _pumpAlacena(tester);
     expect(find.text('Anillos de hoy'), findsOneWidget);
     expect(find.byKey(const Key('camera-button')), findsOneWidget);
+    // Abajo a la izquierda de la columna (760 px centrados en 800).
+    expect(tester.getTopLeft(find.byKey(const Key('camera-button'))).dx, closeTo(20 + 16, 0.01));
     for (final gone in ['Inicio', 'Restaurantes', 'Nutrición', 'Tips', 'TU DESPENSA', 'Cerrar sesión', 'Gasto real', 'Foto del plato', 'Buscar alimento']) {
       expect(find.text(gone), findsNothing, reason: gone);
     }

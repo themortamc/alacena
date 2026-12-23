@@ -8,7 +8,9 @@ export PATH=$HOME/development/flutter/bin:$PATH
 flutter analyze   # sin issues
 flutter test      # todos en verde
 ```
-Push directo a `main`: CI compila el APK (release "ultima") y publica la web en Cloudflare (`alacena.lautaby12.workers.dev`).
+Se trabaja en la rama `compacta` (push directo); `main` quedó con la versión de la hackathon y no publica nada. En cada push a `compacta`, CI compila el APK (release "ultima") y publica la web en Cloudflare (`alacena.lautaby12.workers.dev`).
+
+Después de cada commit/push, instalar en el Moto sin que lo pida: `tool/instalar_celu.sh` (reemplaza la versión anterior y conserva los datos; respaldos en `~/.local/share/alacena-respaldos`). No instalar el APK de CI: tiene otra firma.
 
 ## Convenciones
 - Importar `package:material_ui/material_ui.dart` / `cupertino_ui`, no `flutter/material.dart`.

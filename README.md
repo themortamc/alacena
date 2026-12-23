@@ -31,7 +31,7 @@ Después de la hackathon la seguí por mi cuenta para usarla en mi propia defini
 
 - **Flutter** (Android + web con el mismo código), `flutter_bloc` + `provider`, persistencia local con `shared_preferences`: sin cuenta ni servidor propio.
 - **IA de visión** intercambiable: Gemini, Groq, Ollama o un modelo local en el celular (Cactus), con respuestas en JSON y validación.
-- **CI:** cada push a `main` compila el APK (GitHub Releases) y publica la web en Cloudflare.
+- **CI:** cada push a `compacta` compila el APK (GitHub Releases) y publica la web en Cloudflare.
 
 ## Correrla
 

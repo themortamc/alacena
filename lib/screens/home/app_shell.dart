@@ -6,7 +6,7 @@ import '../../widgets/widgets.dart';
 import 'diary/diary_screen.dart';
 import 'scan_launcher.dart';
 
-/// Raíz de la app: el Diario, con la cámara flotando abajo al centro.
+/// Raíz de la app: el Diario, con la cámara flotando abajo a la izquierda.
 /// Perfil se abre desde el botón de arriba a la derecha.
 class AppShell extends StatelessWidget {
   const AppShell({super.key});
@@ -16,16 +16,21 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Center(
+    return ColoredBox(
+      color: AppColors.background,
+      child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-          child: const DiaryScreen(),
+          // El Scaffold va dentro de la columna para que en PC la cámara
+          // quede junto al contenido y no en el borde de la ventana.
+          child: Scaffold(
+            backgroundColor: AppColors.background,
+            body: const DiaryScreen(),
+            floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+            floatingActionButton: CameraButton(onTap: () => showScanActions(context)),
+          ),
         ),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: CameraButton(onTap: () => showScanActions(context)),
     );
   }
 }

@@ -2,7 +2,7 @@ name: Web (Cloudflare Pages)
 
 on:
   push:
-    branches: [main]
+    branches: [compacta]
   workflow_dispatch:
 
 permissions:
