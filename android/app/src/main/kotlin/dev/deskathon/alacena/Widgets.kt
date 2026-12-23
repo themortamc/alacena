@@ -274,7 +274,7 @@ class CaloriesWidget : MorfoWidget(R.layout.widget_calories) {
 }
 
 // La planta de chorus, en bloques: cada rama sale de (x, y) y termina en una flor.
-private const val BLOCK = 23
+private const val BLOCK = 21
 private const val GROUND = 29
 private val BRANCHES = listOf(
     Triple(15, 29, "u17"), Triple(15, 24, "l4u4l4u3"), Triple(15, 21, "r5u5r4u4"), Triple(15, 18, "l4u6"),
@@ -292,7 +292,9 @@ private fun chorus(c: Context, left: String, label: String, caption: String, flo
         canvas.drawRect(x, y, x + w, y + h, paint)
     }
     val b = BLOCK.toFloat()
-    val top = 612f - GROUND * b
+    val floor = 650f // deja el mismo aire entre la planta y el texto de arriba que con los íconos de abajo
+    val top = floor - GROUND * b
+    val side = 30f
     val stems = linkedSetOf<Pair<Int, Int>>()
     val tips = BRANCHES.map { (startX, startY, path) ->
         var x = startX
@@ -303,15 +305,15 @@ private fun chorus(c: Context, left: String, label: String, caption: String, flo
         }
         x to y - 1
     }.sortedBy { it.first }
-    for ((x, y) in stems) block(x * b, top + y * b, b, b, STEMS[random.nextInt(STEMS.size)])
+    for ((x, y) in stems) block(side + x * b, top + y * b, b, b, STEMS[random.nextInt(STEMS.size)])
     tips.zip(flowers).forEach { (at, colors) ->
-        val x = at.first * b
+        val x = side + at.first * b
         val y = top + at.second * b
-        block(x - 14, y - 14, 51f, 37f, colors.first)
-        block(x, y - 5, b, 18f, colors.second)
+        block(x - 14, y - 14, 49f, 35f, colors.first)
+        block(x, y - 5, b, 17f, colors.second)
     }
-    block(46f, 612f, 600f, 23f, 0xFF8C8964.toInt())
-    block(92f, 635f, 508f, 13f, 0xFF4B4933.toInt())
+    block(46f, floor, 600f, 23f, 0xFF8C8964.toInt())
+    block(92f, floor + 23, 508f, 13f, 0xFF4B4933.toInt())
 
     val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = c.resources.getFont(R.font.jetbrains_mono)
@@ -324,7 +326,7 @@ private fun chorus(c: Context, left: String, label: String, caption: String, flo
     canvas.drawText(label, labelX, 140f, text)
     text.textSize = 26f
     text.textAlign = Paint.Align.CENTER
-    canvas.drawText(caption, 346f, 694f, text)
+    canvas.drawText(caption, 346f, floor + 72, text)
     return bitmap
 }
 
