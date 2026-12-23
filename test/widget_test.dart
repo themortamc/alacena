@@ -30,7 +30,7 @@ void main() {
   });
 
   group('Primer uso', () {
-    const body = BodyProfile(sex: Sex.male, age: 25, heightCm: 170, activity: ActivityLevel.moderate);
+    const body = BodyProfile(sex: Sex.male, age: 25, heightCm: 170, movement: DailyMovement.seated, strength: Training(3, 60));
 
     /// Abre la rueda de [key], la gira [items] lugares y confirma.
     Future<void> spin(WidgetTester tester, String key, int items) async {
@@ -44,12 +44,18 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> choose(WidgetTester tester) async {
+    Future<void> choose(WidgetTester tester, {bool strength = false}) async {
       await tester.tap(find.text('Hombre'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Moderado'));
-      await tester.tap(find.text('Moderado'));
+      await tester.ensureVisible(find.text('Casi todo sentado'));
+      await tester.tap(find.text('Casi todo sentado'));
       await tester.pumpAndSettle();
+      if (strength) {
+        await tester.ensureVisible(find.byKey(const Key('setup-strength')));
+        await tester.pumpAndSettle();
+        await spin(tester, 'setup-strength', 0);
+        expect(find.text('3 × 60 min'), findsOneWidget);
+      }
     }
 
     Future<void> save(WidgetTester tester) async {
@@ -74,7 +80,7 @@ void main() {
       expect(find.text('70,0 kg'), findsOneWidget);
       await spin(tester, 'setup-height', 0);
       await spin(tester, 'setup-age', 0);
-      await choose(tester);
+      await choose(tester, strength: true);
       await save(tester);
 
       expect(find.text('Anillos de hoy'), findsOneWidget);
@@ -101,16 +107,16 @@ void main() {
       // Desde Perfil se cambia y se recalcula.
       await tester.tap(find.byKey(const Key('open-profile')));
       await tester.pumpAndSettle();
-      expect(find.text('66,0 kg · 175 cm · 25 años · Moderado'), findsOneWidget);
+      expect(find.text('66,0 kg · 175 cm · 25 años · Casi todo sentado'), findsOneWidget);
       await tester.tap(find.byKey(const Key('edit-body')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Sedentario'));
-      await tester.tap(find.text('Sedentario'));
+      await tester.ensureVisible(find.text('De pie o caminando'));
+      await tester.tap(find.text('De pie o caminando'));
       await tester.pumpAndSettle();
       final before = (await LocalProfileRepository().load()).goals.kcal;
       await save(tester);
-      expect((await LocalProfileRepository().load()).goals.kcal, lessThan(before));
-      expect(find.textContaining('Sedentario'), findsOneWidget);
+      expect((await LocalProfileRepository().load()).goals.kcal, greaterThan(before));
+      expect(find.textContaining('De pie o caminando'), findsOneWidget);
     });
 
     testWidgets('"Ahora no" entra al Diario y no vuelve a preguntar', (tester) async {

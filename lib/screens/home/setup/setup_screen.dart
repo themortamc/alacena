@@ -10,7 +10,7 @@ import '../cubit/profile_cubit.dart';
 import '../domain/calorie_calculator.dart';
 import '../hydration/hydration_goal.dart';
 
-/// Peso, altura, edad, sexo y actividad: de ahí salen las calorías, los macros
+/// Peso, altura, edad, sexo, cómo es el día y cuánto entrena: de ahí salen las calorías, los macros
 /// y el agua. Es lo primero que se ve al estrenar la app y se vuelve a abrir
 /// desde Perfil con [editing].
 class SetupScreen extends StatefulWidget {
@@ -27,7 +27,8 @@ class _SetupScreenState extends State<SetupScreen> {
   double? _pickedKg;
   int? _height, _age;
   Sex? _sex;
-  ActivityLevel? _activity;
+  DailyMovement? _movement;
+  Training _strength = Training.none, _cardio = Training.none;
 
   @override
   void initState() {
@@ -36,13 +37,22 @@ class _SetupScreenState extends State<SetupScreen> {
     _height = body?.heightCm;
     _age = body?.age;
     _sex = body?.sex;
-    _activity = body?.activity;
+    _movement = body?.movement;
+    _strength = body?.strength ?? Training.none;
+    _cardio = body?.cardio ?? Training.none;
   }
 
   BodyProfile? get _body {
-    final (sex, age, height, activity) = (_sex, _age, _height, _activity);
-    if (sex == null || age == null || height == null || activity == null) return null;
-    return BodyProfile(sex: sex, age: age, heightCm: height, activity: activity);
+    final (sex, age, height, movement) = (_sex, _age, _height, _movement);
+    if (sex == null || age == null || height == null || movement == null) return null;
+    return BodyProfile(
+      sex: sex,
+      age: age,
+      heightCm: height,
+      movement: movement,
+      strength: _strength,
+      cardio: _cardio,
+    );
   }
 
   Future<void> _save(BodyProfile body, double kg) async {
@@ -129,15 +139,43 @@ class _SetupScreenState extends State<SetupScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const SectionHeader(title: 'Actividad'),
+              const SectionHeader(title: 'Tu día, sin entrenar'),
               GlassCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
-                    for (final a in ActivityLevel.values) ...[
-                      if (a != ActivityLevel.values.first) const _Line(),
-                      _ActivityRow(level: a, selected: a == _activity, onTap: () => setState(() => _activity = a)),
+                    for (final m in DailyMovement.values) ...[
+                      if (m != DailyMovement.values.first) const _Line(),
+                      _MovementRow(movement: m, selected: m == _movement, onTap: () => setState(() => _movement = m)),
                     ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              const SectionHeader(title: 'Entrenamiento'),
+              GlassCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    _ValueRow(
+                      key: const Key('setup-strength'),
+                      label: 'Fuerza',
+                      value: _trainingLabel(_strength),
+                      onTap: () async {
+                        final v = await _pickTraining(context, 'Fuerza', _strength);
+                        if (v != null && mounted) setState(() => _strength = v);
+                      },
+                    ),
+                    const _Line(),
+                    _ValueRow(
+                      key: const Key('setup-cardio'),
+                      label: 'Cardio o deporte',
+                      value: _trainingLabel(_cardio),
+                      onTap: () async {
+                        final v = await _pickTraining(context, 'Cardio o deporte', _cardio);
+                        if (v != null && mounted) setState(() => _cardio = v);
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -217,10 +255,10 @@ class _ValueRow extends StatelessWidget {
   }
 }
 
-class _ActivityRow extends StatelessWidget {
-  const _ActivityRow({required this.level, required this.selected, required this.onTap});
+class _MovementRow extends StatelessWidget {
+  const _MovementRow({required this.movement, required this.selected, required this.onTap});
 
-  final ActivityLevel level;
+  final DailyMovement movement;
   final bool selected;
   final VoidCallback onTap;
 
@@ -240,9 +278,9 @@ class _ActivityRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(level.label, style: AppText.body),
+                    Text(movement.label, style: AppText.body),
                     const SizedBox(height: 2),
-                    Text(level.description, style: AppText.footnote.copyWith(fontSize: 12)),
+                    Text(movement.description, style: AppText.footnote.copyWith(fontSize: 12)),
                   ],
                 ),
               ),
@@ -270,6 +308,7 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = CalorieCalculator.cutGoals(body, kg);
     final spent = CalorieCalculator.tdee(body, kg);
+    final training = CalorieCalculator.trainingKcal(body, kg);
     Widget value(String label, String text, Color color) => Expanded(
           child: Column(
             children: [
@@ -288,8 +327,9 @@ class _PlanCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             spent > g.kcal
-                ? 'Gastas unas $spent al día: son ${spent - g.kcal} menos, para perder grasa'
-                : 'Es lo que gastas al día: no conviene bajar más',
+                ? 'Gastas unas $spent al día${training == 0 ? '' : ' ($training por entrenar)'}. '
+                    'Son ${spent - g.kcal} menos, para perder grasa.'
+                : 'Es lo que gastas al día: no conviene bajar más.',
             style: AppText.footnote,
             textAlign: TextAlign.center,
           ),
@@ -301,6 +341,12 @@ class _PlanCard extends StatelessWidget {
               value('Grasas', '${g.fat} g', AppColors.fat),
               value('Agua', '${HydrationGoal.forWeight(kg)} ml', AppColors.ringWater),
             ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Ninguna fórmula es exacta: puede errar unas 250 kcal. Con 2 semanas de pesadas y comidas, "Gasto real" la corrige.',
+            style: AppText.footnote.copyWith(fontSize: 12),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -322,6 +368,18 @@ Future<double?> _pickWeight(BuildContext context, double initial) async {
     (count: 10, initial: tenths % 10, label: (i) => ',$i kg'),
   ]);
   return v == null ? null : ((30 + v[0]) * 10 + v[1]) / 10;
+}
+
+String _trainingLabel(Training t) => t.perWeek == 0 ? 'No hago' : '${t.perWeek} × ${t.minutes} min';
+
+/// Veces por semana y minutos por sesión, con los descansos incluidos.
+Future<Training?> _pickTraining(BuildContext context, String title, Training t) async {
+  final v = await _showWheels(context, title, [
+    (count: 15, initial: t.perWeek == 0 ? 3 : t.perWeek, label: (i) => i == 0 ? 'No hago' : '$i por sem.'),
+    (count: 36, initial: (t.perWeek == 0 ? 60 : t.minutes) ~/ 5 - 1, label: (i) => '${(i + 1) * 5} min'),
+  ]);
+  if (v == null) return null;
+  return v[0] == 0 ? Training.none : Training(v[0], (v[1] + 1) * 5);
 }
 
 typedef _Wheel = ({int count, int initial, String Function(int) label});

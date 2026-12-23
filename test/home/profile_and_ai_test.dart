@@ -40,19 +40,31 @@ void main() {
     });
 
     test('metas de definición según el cuerpo', () {
-      BodyProfile body(Sex sex, ActivityLevel a, {int age = 30, int cm = 180}) =>
-          BodyProfile(sex: sex, age: age, heightCm: cm, activity: a);
-      // Mifflin-St Jeor: 10×80 + 6,25×180 − 5×30 + 5 = 1780; × 1,55 = 2759.
-      final b = body(Sex.male, ActivityLevel.moderate);
-      expect(CalorieCalculator.tdee(b, 80), 2760);
+      BodyProfile body(Sex sex, DailyMovement m, {int age = 30, int cm = 180, Training strength = Training.none}) =>
+          BodyProfile(sex: sex, age: age, heightCm: cm, movement: m, strength: strength);
+      // Mifflin-St Jeor: 10×80 + 6,25×180 − 5×30 + 5 = 1780; × 1,40 = 2492.
+      final b = body(Sex.male, DailyMovement.seated);
+      expect(CalorieCalculator.tdee(b, 80), 2490);
       final g = CalorieCalculator.cutGoals(b, 80);
-      expect(g.kcal, 2210); // −20 %
+      expect(g.kcal, 1990); // −20 %
       expect(g.protein, 160); // 2 g por kg
-      expect(CalorieCalculator.tdee(body(Sex.female, ActivityLevel.moderate), 80), 2500);
+      expect(CalorieCalculator.tdee(body(Sex.female, DailyMovement.seated), 80), 2260);
+
+      // Fuerza 5 × 75 min: 6,25 h × 80 kg × 2,1 / 7 días = 150 por día.
+      final gym = body(Sex.male, DailyMovement.seated, strength: const Training(5, 75));
+      expect(CalorieCalculator.trainingKcal(gym, 80), 150);
+      expect(CalorieCalculator.tdee(gym, 80), 2640);
+      // Dentro del error (±246) de la ecuación oficial de EE. UU. y Canadá
+      // (2023) para un hombre "inactivo", que es donde cae: 1,48 × basal.
+      expect(2640, closeTo(753.07 - 10.83 * 30 + 6.5 * 180 + 14.1 * 80, 246));
+
+      // Los datos del cuerpo se guardan y se leen iguales.
+      expect(BodyProfile.fromJson(gym.toJson())!.toJson(), gym.toJson());
+      expect(BodyProfile.fromJson({'sex': 'male'}), isNull);
 
       // Cualquier cuerpo que dejan elegir las ruedas da metas coherentes.
       for (final sex in Sex.values) {
-        for (final a in ActivityLevel.values) {
+        for (final a in DailyMovement.values) {
           for (final kg in [30.0, 45.0, 66.0, 120.0, 300.0]) {
             for (final (age, cm) in [(18, 230), (100, 120), (40, 170)]) {
               final body_ = body(sex, a, age: age, cm: cm);

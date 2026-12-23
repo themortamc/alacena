@@ -260,7 +260,7 @@ class _BodyCard extends StatelessWidget {
                 if (kg != null) '${kg.toStringAsFixed(1).replaceAll('.', ',')} kg',
                 '${body.heightCm} cm',
                 '${body.age} años',
-                body.activity.label,
+                body.movement.label,
               ].join(' · '),
         trailing: Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
         onTap: () => Navigator.of(context).push(
