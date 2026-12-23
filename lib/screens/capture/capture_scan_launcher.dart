@@ -8,8 +8,8 @@ import '../home/cubit/day_log_cubit.dart';
 import 'capture_screen.dart';
 import 'meal_result_screen.dart';
 
-/// Abre la cámara para el plato o el paquete: foto → análisis → resultado,
-/// que se guarda en el Diario.
+/// Abre la cámara: foto → descripción → análisis → resultado, que se guarda
+/// en el Diario.
 class CaptureScanLauncher extends ScanLauncher {
   const CaptureScanLauncher({this.pickImage});
 
@@ -17,22 +17,14 @@ class CaptureScanLauncher extends ScanLauncher {
   final ImageBytesPicker? pickImage;
 
   @override
-  Future<void> launch(BuildContext context, ScanKind kind) {
-    switch (kind) {
-      case ScanKind.mealPhoto:
-        return openMealCapture(context, pickImage: pickImage);
-      case ScanKind.packagePhoto:
-        return openMealCapture(context, pickImage: pickImage, packaged: true);
-    }
-  }
+  Future<void> launch(BuildContext context) => openMealCapture(context, pickImage: pickImage);
 }
 
-/// Abre la foto de un plato (calorías y macros). Termina en la tarjeta de
+/// Abre la foto de un plato o un paquete (calorías y macros). Termina en la tarjeta de
 /// resultado; "Listo" cierra y vuelve a donde estaba el usuario.
 Future<void> openMealCapture(
   BuildContext context, {
   ImageBytesPicker? pickImage,
-  bool packaged = false,
 }) {
   final navigator = Navigator.of(context, rootNavigator: true);
   final ai = _aiFrom(context);
@@ -43,11 +35,8 @@ Future<void> openMealCapture(
       builder: (_) => ChangeNotifierProvider<AiOrchestratorService>.value(
         value: ai,
         child: CaptureScreen(
-          title: packaged ? 'Foto del paquete' : 'Foto de tu plato',
-          packaged: packaged,
-          intro: packaged
-              ? 'Apunta a la tabla nutricional del envoltorio'
-              : null,
+          title: 'Tu comida',
+          autoCamera: true,
           initialMode: ScanMode.meal,
           lockMode: true,
           pickImage: pickImage,

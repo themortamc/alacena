@@ -3,6 +3,19 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+/// Error HTTP de Gemini; [status] distingue clave inválida, límite y modelo retirado.
+class GeminiException implements Exception {
+  const GeminiException(this.status, this.body);
+
+  final int status;
+  final String body;
+
+  bool get badKey => status == 401 || status == 403 || body.contains('API_KEY_INVALID');
+
+  @override
+  String toString() => 'Gemini HTTP $status: $body';
+}
+
 /// Cliente HTTP multiplataforma (Web + Android) para Gemini, Groq y Ollama.
 class CloudAiClient {
   CloudAiClient({http.Client? httpClient})
@@ -15,11 +28,12 @@ class CloudAiClient {
     required String prompt,
     Uint8List? imageBytes,
     String mimeType = 'image/jpeg',
-    String model = 'gemini-2.5-flash',
-    Duration timeout = const Duration(seconds: 30),
+    required String model,
+    bool deepThinking = false,
+    Duration timeout = const Duration(seconds: 90),
   }) async {
     final uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
+      'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
     );
 
     final parts = <Map<String, dynamic>>[
@@ -36,24 +50,24 @@ class CloudAiClient {
     final response = await _http
         .post(
           uri,
-          headers: const {'Content-Type': 'application/json'},
+          headers: {'Content-Type': 'application/json', 'x-goog-api-key': apiKey},
           body: jsonEncode({
             'contents': [
               {'parts': parts},
             ],
             'generationConfig': {
-              'temperature': 0.2,
               'responseMimeType': 'application/json',
+              if (deepThinking) 'thinkingConfig': {'thinkingLevel': 'high'},
             },
           }),
         )
         .timeout(timeout);
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('Gemini HTTP ${response.statusCode}: ${response.body}');
+      throw GeminiException(response.statusCode, response.body);
     }
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     final candidates = decoded['candidates'] as List<dynamic>? ?? const [];
     if (candidates.isEmpty) {
       throw Exception('Gemini no devolvió respuesta.');
@@ -68,39 +82,6 @@ class CloudAiClient {
       throw Exception('Respuesta vacía de Gemini.');
     }
     return text;
-  }
-
-  /// Modelos de Gemini disponibles para esta clave que generan contenido.
-  Future<List<String>> listGeminiModels(String apiKey) async {
-    final response = await _http
-        .get(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=$apiKey'))
-        .timeout(const Duration(seconds: 10));
-    if (response.statusCode != 200) throw Exception('Gemini HTTP ${response.statusCode}');
-    final models = (jsonDecode(response.body) as Map<String, dynamic>)['models'] as List<dynamic>? ?? const [];
-    return [
-      for (final m in models.whereType<Map<String, dynamic>>())
-        if ((m['supportedGenerationMethods'] as List<dynamic>? ?? const []).contains('generateContent'))
-          (m['name'] as String).replaceFirst('models/', ''),
-    ];
-  }
-
-  /// El Gemini Pro más nuevo de [names] ("gemini-3-pro-preview" gana a
-  /// "gemini-2.5-pro"); a igual versión, el estable antes que el preview.
-  /// Ignora variantes que no sirven para fotos (tts, image, exp...).
-  static String? pickProModel(Iterable<String> names) {
-    final re = RegExp(r'^gemini-(\d+(?:\.\d+)?)-pro(-preview(?:-[\d-]+)?)?$');
-    String? best;
-    var bestRank = -1.0;
-    for (final n in names) {
-      final m = re.firstMatch(n);
-      if (m == null) continue;
-      final rank = double.parse(m.group(1)!) * 10 + (m.group(2) == null ? 1 : 0);
-      if (rank > bestRank) {
-        best = n;
-        bestRank = rank;
-      }
-    }
-    return best;
   }
 
   Future<String> analyzeWithGroq({
@@ -146,7 +127,7 @@ class CloudAiClient {
       throw Exception('Groq HTTP ${response.statusCode}: ${response.body}');
     }
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     final choices = decoded['choices'] as List<dynamic>? ?? const [];
     if (choices.isEmpty) {
       throw Exception('Groq no devolvió respuesta.');
@@ -194,7 +175,7 @@ class CloudAiClient {
       throw Exception('Ollama HTTP ${response.statusCode}: ${response.body}');
     }
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     final msg = decoded['message'] as Map<String, dynamic>?;
     final text = msg?['content']?.toString() ?? '';
     if (text.trim().isEmpty) {

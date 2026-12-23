@@ -116,10 +116,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
       _creep?.cancel();
       _pending = result;
       _maybeFinish();
-    } catch (_) {
+    } catch (e) {
       _cancelTimers();
       if (!mounted) return;
-      setState(() => _error = 'Revisa tu conexión e intenta de nuevo.');
+      setState(() => _error = e is AiFailure ? e.message : 'Revisa tu conexión e intenta de nuevo.');
     }
   }
 
@@ -238,11 +238,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final req = widget.request;
     if (req.mode == ScanMode.meal) {
       return switch (id) {
-        'vision' => req.packaged
-            ? 'Leyendo tabla nutricional y porciones...'
-            : 'Identificando alimentos y porciones...',
+        'vision' => 'Identificando alimentos y porciones...',
         'nutrition' => 'Calculando calorías, macros y fibra...',
-        _ => 'Evaluando calidad nutricional y avisos...',
+        _ => 'Revisando supuestos y avisos...',
       };
     }
     return switch (id) {
@@ -269,10 +267,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
         'nutrition' =>
           '${n.kcal} kcal · P ${n.proteinGrams} g · C ${n.carbsGrams} g · G ${n.fatGrams} g',
         _ => result.warnings.isNotEmpty
-            ? 'Grado ${n.grade} · ${result.warnings.length} ${result.warnings.length == 1 ? 'aviso' : 'avisos'} en etiqueta'
+            ? '${result.warnings.length} ${result.warnings.length == 1 ? 'aviso' : 'avisos'} en la etiqueta'
             : (result.confidence != null
-                ? 'Grado ${n.grade} · Confianza ${result.confidence}'
-                : 'Grado ${n.grade} · Análisis listo'),
+                ? 'Confianza ${result.confidence}'
+                : 'Análisis listo'),
       };
     }
 
@@ -365,7 +363,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
           children: [
             _HeroCard(
               mode: mode,
-              packaged: widget.request.packaged,
               isReceipt: _isReceipt,
               progress: progress,
               done: done,
@@ -503,7 +500,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
 class _HeroCard extends StatelessWidget {
   const _HeroCard({
     required this.mode,
-    required this.packaged,
     required this.isReceipt,
     required this.progress,
     required this.done,
@@ -515,7 +511,6 @@ class _HeroCard extends StatelessWidget {
   });
 
   final ScanMode mode;
-  final bool packaged;
   final bool isReceipt;
   final double progress;
   final bool done;
@@ -542,19 +537,17 @@ class _HeroCard extends StatelessWidget {
                 ? (isReceipt
                     ? 'Leyendo tu ticket'
                     : 'Armando tu plan semanal')
-                : (packaged
-                    ? 'Leyendo etiqueta'
-                    : 'Analizando tu plato');
+                : 'Analizando tu comida';
 
     final subtitle = done
         ? (mode == ScanMode.pantry
             ? 'Ingredientes y plan listos para revisar.'
-            : 'Calorías, macros y calidad nutricional listos.')
+            : 'Calorías y macros listos.')
         : failed
             ? 'No perdiste nada: puedes reintentar ahora.'
             : (mode == ScanMode.pantry
                 ? 'Reconocemos lo que tienes para sugerirte qué cocinar.'
-                : 'Estimamos porciones y balance nutricional sin chat.');
+                : 'Puede tardar hasta un minuto: la IA piensa a fondo.');
 
     return AnneCard(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),

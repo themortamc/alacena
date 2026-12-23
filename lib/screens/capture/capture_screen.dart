@@ -42,7 +42,7 @@ class CaptureScreen extends StatefulWidget {
     this.initialRestrictions = const {},
     this.hiddenNotes = '',
     this.resultActionLabel = 'Ver resultado',
-    this.packaged = false,
+    this.autoCamera = false,
   });
 
   final ScanMode initialMode;
@@ -56,8 +56,8 @@ class CaptureScreen extends StatefulWidget {
   /// Solo para pruebas; por defecto usa `image_picker`.
   final ImageBytesPicker? pickImage;
 
-  /// El modo plato es de un envoltorio o paquete (cambia los textos y lo que se pide a la IA).
-  final bool packaged;
+  /// Abre la cámara al entrar, sin tocar nada más.
+  final bool autoCamera;
 
   final String title;
 
@@ -112,10 +112,19 @@ class _CaptureScreenState extends State<CaptureScreen> {
     super.initState();
     _notesController.addListener(_refresh);
     _budgetController.addListener(_refresh);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openCamera());
+  }
+
+  Future<void> _openCamera() async {
     if (widget.pickImage == null &&
         !kIsWeb &&
         defaultTargetPlatform == TargetPlatform.android) {
-      _recoverLostAndroidImage();
+      await _recoverLostAndroidImage();
+    }
+    // En la web el navegador solo abre la cámara si el toque es directo.
+    final canOpen = widget.pickImage != null || !kIsWeb;
+    if (mounted && widget.autoCamera && canOpen && _imageBytes == null) {
+      await _pick(ImageSource.camera);
     }
   }
 
@@ -154,7 +163,6 @@ class _CaptureScreenState extends State<CaptureScreen> {
     imageBytes: _imageBytes,
     notes: _notesController.text,
     hiddenNotes: widget.hiddenNotes,
-    packaged: widget.packaged,
     people: _people,
     weeklyBudget: _budget ?? 0,
     currency: _currency,
@@ -234,9 +242,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     final photoHint = widget.intro ??
         (isPantry
             ? 'Enfoca tu alacena o refrigerador'
-            : widget.packaged
-                ? 'Apunta a la tabla nutricional del envoltorio'
-                : 'Enfoca tu plato desde arriba con buena luz');
+            : 'Tu plato, o el envoltorio con su tabla nutricional');
 
     return GlassPage(
       title: widget.title,
@@ -343,12 +349,6 @@ class _CaptureScreenState extends State<CaptureScreen> {
         'Leche, avena y plátano',
       ];
     }
-    if (widget.packaged) {
-      return const [
-        'Galletas de avena · 4 piezas',
-        'Yogur griego · 1 envase',
-      ];
-    }
     return const [
       'Pollo a la plancha con arroz',
       'Ensalada con aguacate y huevo',
@@ -374,22 +374,16 @@ class _CaptureScreenState extends State<CaptureScreen> {
       decoration: alacenaInputDecoration(
         label: isPantry
             ? '¿Qué tienes o qué necesitas?'
-            : widget.packaged
-                ? 'Describe el producto'
-                : 'Describe el plato',
+            : '¿Qué es y cuánto?',
         hint: isPantry
             ? 'Ej.: arroz, huevos y espinaca'
-            : widget.packaged
-                ? 'Ej.: galletitas de avena, voy a comer 4'
-                : 'Ej.: pollo a la plancha (150 g) con arroz y 1 cda de aceite',
+            : 'Ej.: 2 milanesas de pollo al horno con puré, 1 cda de aceite',
         // Sin foto, el motivo ya aparece junto a "Analizar con IA".
         helper: _imageBytes == null
             ? null
             : isPantry
                 ? 'Opcional: ayuda a la IA a ser más precisa.'
-                : widget.packaged
-                    ? 'Opcional: di qué producto es y cuánto vas a comer.'
-                    : 'Opcional: porción, aceite o salsas.',
+                : 'Cantidad, cocción y aceite son lo que más afina el cálculo.',
       ),
     );
   }

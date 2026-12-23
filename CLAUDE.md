@@ -14,6 +14,14 @@ Se trabaja en la rama `compacta` (push directo); `main` quedó con la versión d
 
 Después de cada commit/push, instalar en el Moto sin que lo pida: `tool/instalar_celu.sh` (reemplaza la versión anterior y conserva los datos; respaldos en `~/.local/share/alacena-respaldos`). No instalar el APK de CI: tiene otra firma.
 
+## IA de las fotos
+- `lib/services/meal_estimate.dart`: la IA da gramos y valores por 100 g, la app suma. Detecta sola plato o paquete; paquete sin tabla a la vista → Open Food Facts.
+- Solo modelos con uso gratis de Gemini (`AiOrchestratorService.geminiModels`); la búsqueda de Google es paga, no usarla.
+- Antes de tocar el prompt, medir contra platos pesados (Nutrition5k). Decirle "ante la duda, elige el mayor" inflaba las calorías un 44 %.
+
+## Datos del usuario
+`tool/traer_datos.sh` trae comidas, pesos, agua y metas del Moto y los resume por día. Quedan fuera del repo (es público): no commitear nunca datos personales.
+
 ## Convenciones
 - Importar `package:material_ui/material_ui.dart` / `cupertino_ui`, no `flutter/material.dart`.
 - Nada de `dart:io` en pantallas ni servicios (rompe la web).

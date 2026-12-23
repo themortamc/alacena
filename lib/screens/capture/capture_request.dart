@@ -41,7 +41,6 @@ class CaptureRequest {
     this.currency = CaptureDefaults.currency,
     this.goal = 'Comer sano',
     this.restrictions = const [],
-    this.packaged = false,
   });
 
   final ScanMode mode;
@@ -60,9 +59,6 @@ class CaptureRequest {
   final String currency;
   final String goal;
   final List<String> restrictions;
-
-  /// Foto de un envoltorio o paquete (se lee la etiqueta) en vez de un plato.
-  final bool packaged;
 
   /// Hace falta una foto **o** una nota para analizar.
   bool get hasInput => imageBytes != null || notes.trim().isNotEmpty;
@@ -86,8 +82,6 @@ class CaptureRequest {
       ScanMode.meal => ai.analyzeMealPlate(
         imageBytes: imageBytes,
         notes: promptNotes,
-        currency: currency,
-        packaged: packaged,
       ),
     };
   }

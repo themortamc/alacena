@@ -12,6 +12,24 @@ enum AiMode {
 
 enum PipelineStepStatus { pending, working, done, skipped }
 
+/// La IA no pudo analizar; [message] se le muestra al usuario.
+class AiFailure implements Exception {
+  const AiFailure(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Pregunta corta que más cambiaría la estimación de un plato.
+class MealQuestion {
+  const MealQuestion(this.text, this.options);
+
+  final String text;
+  final List<String> options;
+}
+
 class PipelineStep {
   const PipelineStep({
     required this.id,
@@ -301,6 +319,7 @@ class AlacenaAnalysisResult {
     this.servingSize,
     this.servingsPerPackage,
     this.warnings = const [],
+    this.question,
   });
 
   final ScanMode mode;
@@ -329,6 +348,9 @@ class AlacenaAnalysisResult {
 
   /// Avisos de la etiqueta ("Exceso en azúcares", "Alto en sodio"...).
   final List<String> warnings;
+
+  /// Duda de la IA que se puede aclarar con un toque.
+  final MealQuestion? question;
 
   String toWhatsAppShoppingText() {
     if (shoppingList.isEmpty) {

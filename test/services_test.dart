@@ -71,14 +71,9 @@ void main() {
                     {
                       'text': '''```json
 {
-  "summaryTitle": "Plato detectado por Gemini",
-  "ingredients": [{"name": "Palta", "quantity": "1/2"}],
-  "meals": [],
-  "shoppingList": [],
-  "tips": ["Usa limón para que no se oxide la palta."],
-  "dailyNutrition": {"kcal": 320, "proteinGrams": 12, "carbsGrams": 18, "fatGrams": 22, "utilizationScore": 95, "grade": "A+"},
-  "currency": "MXN",
-  "estimatedShoppingCost": 0
+  "kind": "plato",
+  "title": "Plato detectado por Gemini",
+  "items": [{"name": "Palta", "grams": 200, "kcal": 160, "protein": 2, "carbs": 9, "fat": 15}]
 }
 ```'''
                     }
@@ -105,9 +100,9 @@ void main() {
         imageBytes: Uint8List.fromList([10, 20]),
       );
       expect(result.usedFallback, isFalse);
-      expect(result.engineUsed, 'Gemini 2.5 Flash');
+      expect(result.engineUsed, 'gemini-4-hydrogen');
       expect(result.summaryTitle, 'Plato detectado por Gemini');
-      expect(result.dailyNutrition.grade, 'A+');
+      expect(result.dailyNutrition.kcal, 320);
     });
   });
 }

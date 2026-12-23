@@ -61,6 +61,7 @@ class MealEntry {
     required this.emoji,
     required this.eatenAt,
     required this.macros,
+    this.detail,
   });
 
   final String id;
@@ -69,4 +70,7 @@ class MealEntry {
   final String emoji;
   final DateTime eatenAt;
   final Macros macros;
+
+  /// Descripción y alimentos detectados, para analizar los datos después.
+  final String? detail;
 }

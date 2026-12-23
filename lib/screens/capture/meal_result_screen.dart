@@ -54,8 +54,14 @@ class _MealResultScreenState extends State<MealResultScreen> {
     super.dispose();
   }
 
-  Future<void> _refine() async {
-    final extra = _extra.text.trim();
+  /// Lo que el usuario fue aclarando; al guardar se recuerda para la próxima.
+  final _corrections = <String>[];
+
+  String get _itemsText => [
+        for (final i in _result.ingredients) [i.name, i.quantity].where((t) => t.isNotEmpty).join(' '),
+      ].join(', ');
+
+  Future<void> _refine(String extra) async {
     if (extra.isEmpty || _busy) return;
     FocusScope.of(context).unfocus();
     setState(() {
@@ -67,23 +73,23 @@ class _MealResultScreenState extends State<MealResultScreen> {
       // Se manda la descripción original, lo que el modelo detectó y lo nuevo.
       final notes = [
         if (r.promptNotes.isNotEmpty) r.promptNotes,
-        'Antes se estimó "${_result.summaryTitle}" con ${_result.dailyNutrition.kcal} kcal.',
-        'Detalles nuevos del usuario (prioridad alta): $extra',
+        'Antes se estimó "${_result.summaryTitle}" con ${_result.dailyNutrition.kcal} kcal: $_itemsText.',
+        'Aclaraciones del usuario (prioridad alta): ${[..._corrections, extra].join('; ')}',
       ].join('\n');
       final next = await context.read<AiOrchestratorService>().analyzeMealPlate(
             imageBytes: r.imageBytes,
             notes: notes,
-            currency: r.currency,
-            packaged: r.packaged,
           );
       if (!mounted) return;
       setState(() {
         _result = next;
+        _corrections.add(extra);
+        _extra.clear();
         _portions = 1;
         _eaten = 1;
       });
-    } catch (_) {
-      if (mounted) setState(() => _error = 'No pudimos recalcular. Intenta de nuevo.');
+    } catch (e) {
+      if (mounted) setState(() => _error = e is AiFailure ? e.message : 'No pudimos recalcular. Intenta de nuevo.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -93,7 +99,9 @@ class _MealResultScreenState extends State<MealResultScreen> {
     final n = _shown;
     final log = _readLog();
     final now = DateTime.now();
+    final ai = context.read<AiOrchestratorService>();
     if (log != null) {
+      if (_corrections.isNotEmpty) await ai.rememberCorrection(_result.summaryTitle, _corrections.join('; '));
       await log.addMeal(
         MealEntry(
           id: 'scan_${now.microsecondsSinceEpoch}',
@@ -109,6 +117,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
             carbs: n.carbsGrams,
             fat: n.fatGrams,
           ),
+          detail: [widget.request.notes.trim(), ..._corrections, _itemsText].where((t) => t.isNotEmpty).join(' | '),
         ),
       );
     }
@@ -245,6 +254,34 @@ class _MealResultScreenState extends State<MealResultScreen> {
               ],
             ),
           ),
+          if (_result.question case final q?) ...[
+            const SizedBox(height: 12),
+            AnneCard(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(q.text, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                  const SizedBox(height: 8),
+                  if (_busy)
+                    Text('Recalculando...', style: TextStyle(color: AppColors.textSecondary))
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final o in q.options)
+                          ActionChip(label: Text(o), onPressed: () => _refine('${q.text} $o')),
+                      ],
+                    ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(_error!, style: TextStyle(color: AppColors.missing)),
+                  ],
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           if (_detailRows(n).isNotEmpty)
             AnneCard(
@@ -315,7 +352,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
                   icon: Icons.refresh,
                   tonal: true,
                   busy: _busy,
-                  onPressed: _busy ? null : _refine,
+                  onPressed: _busy ? null : () => _refine(_extra.text.trim()),
                 ),
               ],
             ),
@@ -368,7 +405,6 @@ class _MealResultScreenState extends State<MealResultScreen> {
         if (n.saturatedFatGrams != null) ('Grasa saturada', '${n.saturatedFatGrams} g'),
         if (n.sodiumMg != null) ('Sodio', '${n.sodiumMg} mg'),
         if (n.cholesterolMg != null) ('Colesterol', '${n.cholesterolMg} mg'),
-        ('Calidad nutricional', n.grade),
       ];
 }
 

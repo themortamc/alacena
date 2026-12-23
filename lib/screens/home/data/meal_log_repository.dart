@@ -148,6 +148,7 @@ class LocalMealLogRepository implements MealLogRepository {
         'protein': m.macros.protein,
         'carbs': m.macros.carbs,
         'fat': m.macros.fat,
+        if (m.detail != null) 'detail': m.detail,
       };
 
   static MealEntry _fromJson(Map<String, dynamic> j) => MealEntry(
@@ -162,5 +163,6 @@ class LocalMealLogRepository implements MealLogRepository {
           carbs: (j['carbs'] as num).toInt(),
           fat: (j['fat'] as num).toInt(),
         ),
+        detail: j['detail'] as String?,
       );
 }

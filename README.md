@@ -16,15 +16,15 @@ Morfómetro empezó como **Alacena** en la **Deskathon 2026** (10 al 12 de dicie
 Después de la hackathon la seguí por mi cuenta para usarla en mi propia definición. Saqué lo que no usaba y le agregué lo que me faltaba:
 
 - **Saqué** todo lo que no usaba para definir: el login, lo de cuidado ambiental (retos de cero desperdicio, kg salvados), la despensa (foto de la alacena, ticket y vencimientos), la lista de compras, "¿qué cocino?", el mapa de restaurantes, la sección Nutrición (buscador de alimentos, beneficios y calculadora), las preferencias de dieta y los datos de ejemplo.
-- **Agregué** el Diario como pantalla principal (con borrado), el peso día por día, el gasto real, el agua según el peso, Gemini Pro para las fotos, "¿cuánto comiste del plato?", el resumen semanal y el modo oscuro AMOLED.
+- **Agregué** el Diario como pantalla principal (con borrado), el peso día por día, el gasto real, el agua según el peso, fotos con Gemini, "¿cuánto comiste del plato?", el resumen semanal y el modo oscuro AMOLED.
 
 ## Qué hace
 
 - **Diario:** es la única pantalla. Tiene los anillos del día (calorías, proteína y agua), carbos y grasas, la lista de comidas (se borran deslizando), el peso y el agua del día, y la semana: kcal por día contra la meta, promedio y días en déficit. Se registra todo con el botón de cámara.
-- **Foto del plato:** la IA identifica los alimentos, estima porciones y devuelve calorías, macros y micronutrientes. Podés sumarle una descripción ("con 2 cucharadas de aceite") para que recalcule, y elegir cuánto comiste (½, ¾, todo o 1½).
-- **Foto del paquete:** lee la tabla nutricional y los sellos de advertencia, y multiplica por las porciones que comiste.
+- **Un toque y foto:** el botón abre la cámara y la IA detecta sola si es un plato o un envoltorio. Sumás una descripción ("2 milanesas al horno, 1 cda de aceite") y, si falta un dato que cambia mucho el total, te hace una sola pregunta que se contesta con un toque. Recuerda lo que corregís para la próxima.
+- **Paquetes:** lee la tabla nutricional y los sellos. Si la tabla no se ve, la busca en Open Food Facts por código de barras o por marca.
 - **Peso y gasto real:** anotás el peso en el día que corresponda (se puede corregir días pasados). Te pesás 2 o 3 veces por semana y, con dos semanas de datos, la app compara lo que registraste con la tendencia de tu peso. Así saca cuánto gastás de verdad y, en Perfil, te sugiere la meta. Si las fotos subestiman siempre un poco, el gasto calculado baja igual y la meta lo compensa (el mismo principio que usa MacroFactor).
-- **Fotos con Gemini Pro:** la app usa el Gemini Pro más nuevo que tenga tu clave y, si falla, pasa a Flash. El prompt pide referencias de tamaño (plato, palma, puño), contar el aceite aunque no se vea y no achicar las porciones grandes.
+- **La IA estima, la app calcula:** el modelo da los gramos y los valores por 100 g de cada alimento y las sumas las hace la app. Medido contra platos pesados con balanza (Nutrition5k, muestra chica de 7 y 8 platos), el error medio de calorías bajó de 48 % a 21 % frente al prompt anterior. Usa los Gemini con uso gratis y pasa al siguiente si uno está saturado.
 - **Agua:** la meta es de 35 ml por kg de tu último peso; trae recordatorios opcionales en el celular.
 
 ## Stack

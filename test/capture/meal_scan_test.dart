@@ -15,41 +15,32 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-String _geminiReply(int kcal) => jsonEncode({
+String _wrap(Object json) => jsonEncode({
       'candidates': [
         {
           'content': {
             'parts': [
-              {
-                'text': jsonEncode({
-                  'summaryTitle': 'Milanesa con puré',
-                  'confidence': 'media',
-                  'assumptions': ['Milanesa frita en aceite'],
-                  'ingredients': [
-                    {'name': 'Milanesa', 'quantity': '150 g', 'kcal': kcal - 150},
-                    {'name': 'Puré', 'quantity': '200 g', 'kcal': 150},
-                  ],
-                  'meals': [],
-                  'shoppingList': [],
-                  'tips': [],
-                  'dailyNutrition': {
-                    'kcal': kcal,
-                    'proteinGrams': 35,
-                    'carbsGrams': 60,
-                    'fatGrams': 30,
-                    'fiberGrams': 4,
-                    'sugarGrams': 3,
-                    'saturatedFatGrams': 8,
-                    'sodiumMg': 900,
-                    'cholesterolMg': 120,
-                    'grade': 'B',
-                  },
-                }),
-              }
-            ]
-          }
-        }
+              {'text': jsonEncode(json)},
+            ],
+          },
+        },
       ],
+    });
+
+/// Milanesa (150 g) + 200 g de puré de 75 kcal/100 g; en total suman [kcal].
+String _geminiReply(int kcal) => _wrap({
+      'kind': 'plato',
+      'title': 'Milanesa con puré',
+      'confidence': 'media',
+      'items': [
+        {'name': 'Milanesa', 'grams': 150, 'kcal': (kcal - 150) / 1.5, 'protein': 20, 'carbs': 20, 'fat': 18, 'fiber': 1, 'sodiumMg': 400},
+        {'name': 'Puré', 'grams': 200, 'kcal': 75, 'protein': 2, 'carbs': 15, 'fat': 1, 'fiber': 1.5, 'sodiumMg': 150},
+      ],
+      'assumptions': ['Milanesa frita en aceite'],
+      'question': {
+        'text': '¿Frita o al horno?',
+        'options': ['Frita', 'Al horno'],
+      },
     });
 
 Future<(AiOrchestratorService, List<String>)> _ai({int kcal = 700}) async {
@@ -57,11 +48,9 @@ Future<(AiOrchestratorService, List<String>)> _ai({int kcal = 700}) async {
   final config = AiConfigService();
   await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k');
   final client = MockClient((req) async {
-    // Lista de modelos sin Pro: las fotos van directo a Flash.
-    if (req.method == 'GET') return http.Response(jsonEncode({'models': []}), 200);
     final body = jsonDecode(req.body) as Map<String, dynamic>;
     prompts.add(jsonEncode(body));
-    return http.Response(_geminiReply(kcal), 200);
+    return http.Response.bytes(utf8.encode(_geminiReply(kcal)), 200);
   });
   return (AiOrchestratorService(config: config, cloudAi: CloudAiClient(httpClient: client)), prompts);
 }
@@ -69,71 +58,86 @@ Future<(AiOrchestratorService, List<String>)> _ai({int kcal = 700}) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('Fotos con Gemini Pro (siempre)', () {
-    test('elige el Gemini Pro más nuevo y estable', () {
-      expect(
-        CloudAiClient.pickProModel([
-          'gemini-2.5-flash',
-          'gemini-2.5-pro',
-          'gemini-3-pro-preview',
-          'gemini-3-pro-image-preview',
-          'gemini-2.5-pro-preview-tts',
-          'gemini-3-flash',
-        ]),
-        'gemini-3-pro-preview',
-      );
-      expect(CloudAiClient.pickProModel(['gemini-3.1-pro-preview', 'gemini-3.1-pro']), 'gemini-3.1-pro');
-      expect(CloudAiClient.pickProModel(['gemini-2.5-flash']), isNull);
+  final photo = Uint8List.fromList([1, 2, 3]);
+
+  /// Servicio con clave cuya API responde lo que diga [reply] para cada modelo.
+  Future<(AiOrchestratorService, List<String>)> aiWith(http.Response Function(String model) reply, {http.Client? facts}) async {
+    final models = <String>[];
+    final config = AiConfigService();
+    await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k');
+    final client = MockClient((req) async {
+      expect(req.headers['x-goog-api-key'], 'k');
+      expect(req.url.query, isEmpty); // la clave no va en la URL
+      final model = req.url.pathSegments.last.split(':').first;
+      models.add(model);
+      return reply(model);
     });
+    return (
+      AiOrchestratorService(
+        config: config,
+        cloudAi: CloudAiClient(httpClient: client),
+        foodFacts: FoodFactsClient(httpClient: facts ?? MockClient((_) async => http.Response('', 404))),
+      ),
+      models,
+    );
+  }
 
-    Future<(AiOrchestratorService, List<String>)> preciseAi({bool proFails = false, bool listFails = false}) async {
-      final urls = <String>[];
-      final config = AiConfigService();
-      await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k');
-      final client = MockClient((req) async {
-        urls.add(req.url.path);
-        if (req.method == 'GET') {
-          if (listFails) return http.Response('', 503);
-          return http.Response(jsonEncode({
-            'models': [
-              {'name': 'models/gemini-2.5-flash', 'supportedGenerationMethods': ['generateContent']},
-              {'name': 'models/gemini-2.5-pro', 'supportedGenerationMethods': ['generateContent']},
-              {'name': 'models/gemini-9-pro', 'supportedGenerationMethods': ['embedContent']},
-            ],
-          }), 200);
-        }
-        if (proFails && req.url.path.contains('-pro')) return http.Response('quota', 429);
-        return http.Response(_geminiReply(700), 200);
-      });
-      return (AiOrchestratorService(config: config, cloudAi: CloudAiClient(httpClient: client)), urls);
-    }
+  http.Response ok(String body) => http.Response.bytes(utf8.encode(body), 200);
+  Matcher failsWith(String text) => throwsA(isA<AiFailure>().having((e) => e.message, 'message', contains(text)));
 
-    final photo = Uint8List.fromList([1, 2, 3]);
-
-    test('con foto usa Pro y pide la lista de modelos una sola vez', () async {
-      final (ai, urls) = await preciseAi();
-      final r1 = await ai.analyzeMealPlate(imageBytes: photo);
-      await ai.analyzeMealPlate(imageBytes: photo);
-      expect(r1.engineUsed, 'gemini-2.5-pro');
-      expect(r1.usedFallback, isFalse);
-      expect(urls.where((u) => u.endsWith('/models')), hasLength(1));
-      expect(urls.where((u) => u.contains('gemini-2.5-pro:generateContent')), hasLength(2));
-    });
-
-    test('si Pro falla, el plato se analiza igual con Flash', () async {
-      final (ai, urls) = await preciseAi(proFails: true);
+  group('Modelos de Gemini', () {
+    test('usa el mejor y, si está saturado o retirado, el siguiente', () async {
+      final (ai, models) = await aiWith((m) => switch (m) {
+            'gemini-4-hydrogen' => http.Response('quota', 429),
+            'gemini-helium' => http.Response('not found', 404),
+            _ => ok(_geminiReply(700)),
+          });
       final r = await ai.analyzeMealPlate(imageBytes: photo);
-      expect(r.engineUsed, 'Gemini 2.5 Flash');
+      expect(models, AiOrchestratorService.geminiModels.take(3));
+      expect(r.engineUsed, 'gemini-3.8-flash');
       expect(r.usedFallback, isFalse);
-      expect(urls.last, contains('gemini-2.5-flash'));
     });
 
-    test('sin lista de modelos (red) usa Flash y la vuelve a pedir después', () async {
-      final (ai, urls) = await preciseAi(listFails: true);
-      expect((await ai.analyzeMealPlate(imageBytes: photo)).engineUsed, 'Gemini 2.5 Flash');
-      await ai.analyzeMealPlate(imageBytes: photo);
-      expect(urls.where((u) => u.endsWith('/models')), hasLength(2));
+    test('con clave cargada, si todo falla avisa el motivo en vez de inventar un plato', () async {
+      final (quota, tried) = await aiWith((_) => http.Response('quota', 429));
+      await expectLater(quota.analyzeMealPlate(imageBytes: photo), failsWith('uso gratis'));
+      expect(tried, AiOrchestratorService.geminiModels);
+      final (badKey, once) = await aiWith((_) => http.Response('API_KEY_INVALID', 400));
+      await expectLater(badKey.analyzeMealPlate(imageBytes: photo), failsWith('clave'));
+      expect(once, hasLength(1)); // no insiste con una clave mala
+      final (offline, _) = await aiWith((_) => throw http.ClientException('red'));
+      await expectLater(offline.analyzeMealPlate(imageBytes: photo), failsWith('conexión'));
+      final (empty, _) = await aiWith((_) => ok(_wrap({'kind': 'plato', 'title': 'Mesa', 'items': []})));
+      await expectLater(empty.analyzeMealPlate(imageBytes: photo), failsWith('No encontramos comida'));
+      expect(empty.isProcessing, isFalse);
     });
+  });
+
+  test('las cuentas las hace la app y descarta alimentos imposibles', () {
+    final r = MealEstimate.tryParse({
+      'title': 'Arroz con aceite',
+      'items': [
+        {'name': 'Arroz', 'grams': 180, 'kcal': 130, 'protein': 2.7, 'carbs': 28, 'fat': 0.3},
+        {'name': 'Aceite', 'grams': '10', 'kcal': 884, 'protein': 0, 'carbs': 0, 'fat': 100},
+        {'name': 'Imposible', 'grams': 100, 'kcal': 2000},
+        {'name': 'Sin gramos', 'kcal': 100},
+      ],
+      'question': {'text': '¿Una sola opción?', 'options': ['Sí']},
+    })!
+        .toResult('x');
+    expect(r.dailyNutrition.kcal, 322); // 234 + 88,4
+    expect(r.dailyNutrition.fatGrams, 11);
+    expect(r.dailyNutrition.fiberGrams, isNull); // nadie la informó
+    expect(r.ingredients.map((i) => i.quantity), ['180 g', '10 g']);
+    expect(r.question, isNull);
+    expect(MealEstimate.tryParse({'dailyNutrition': {}}), isNull);
+  });
+
+  test('una corrección guardada llega al prompt de la próxima foto', () async {
+    final (ai, prompts) = await _ai();
+    await ai.rememberCorrection('Milanesa con puré', 'al horno, sin aceite');
+    await ai.analyzeMealPlate(imageBytes: photo);
+    expect(prompts.single, contains('Milanesa con puré: al horno, sin aceite'));
   });
 
   test('la descripción del usuario llega al prompt y se parsean las estadísticas completas', () async {
@@ -143,12 +147,10 @@ void main() {
       notes: 'son 200 g de puré con manteca',
     );
     expect(prompts.single, contains('son 200 g de puré con manteca'));
-    // Reglas contra los errores típicos: porciones grandes y grasas ocultas.
-    expect(prompts.single, contains('elige el mayor'));
-    expect(prompts.single, contains('grasas que no se ven'));
-    expect(r.dailyNutrition.fiberGrams, 4);
+    expect(prompts.single, contains('sin sesgo'));
+    expect(prompts.single, contains('grasa de cocción'));
+    expect(r.dailyNutrition.fiberGrams, 5);
     expect(r.dailyNutrition.sodiumMg, 900);
-    expect(r.dailyNutrition.cholesterolMg, 120);
     expect(r.confidence, 'media');
     expect(r.assumptions, ['Milanesa frita en aceite']);
     expect(r.ingredients.first.kcal, 550);
@@ -202,14 +204,27 @@ void main() {
 
     // Recalcular con más detalles: el texto nuevo viaja a la IA.
     await tester.scrollUntilVisible(find.text('¿Algo no cuadra?'), 200);
+    await tester.ensureVisible(find.text('¿Algo no cuadra?'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('¿Algo no cuadra?'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('meal-extra')), 'con 2 cucharadas de aceite');
+    await tester.ensureVisible(find.text('Recalcular'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Recalcular'));
     await tester.pumpAndSettle();
     expect(prompts.length, 2);
     expect(prompts.last, contains('con 2 cucharadas de aceite'));
     expect(prompts.last, contains('milanesa')); // conserva la descripción original
+
+    // La duda de la IA se aclara con un toque.
+    await tester.scrollUntilVisible(find.text('Al horno'), -200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Al horno'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Al horno'));
+    await tester.pumpAndSettle();
+    expect(prompts.last, contains('¿Frita o al horno? Al horno'));
+    expect(prompts.last, contains('con 2 cucharadas de aceite')); // sin olvidar lo anterior
 
     // Comió la mitad del plato: se guarda la mitad de todo.
     // Hasta el total (arriba de los chips) para que la barra de título no los tape.
@@ -229,6 +244,9 @@ void main() {
     final saved = await repo.mealsFor(DateTime.now());
     expect(saved.single.name, 'Milanesa con puré (½)');
     expect(saved.single.macros.kcal, 350);
+    expect(saved.single.detail, allOf(contains('milanesa'), contains('Puré 200 g')));
+    final remembered = (await SharedPreferences.getInstance()).getStringList('alacena_corrections_v1')!;
+    expect(remembered.single, startsWith('Milanesa con puré: con 2 cucharadas de aceite; '));
   });
 
   test('LocalMealLogRepository guarda y separa por día', () async {
@@ -244,47 +262,76 @@ void main() {
     expect((await LocalMealLogRepository().mealsFor(now)).length, 1);
   });
 
-  test('paquete: el prompt pide leer la etiqueta y se parsean porciones y avisos', () async {
-    final prompts = <String>[];
-    final config = AiConfigService();
-    await config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k');
-    final client = MockClient((req) async {
-      if (req.method == 'GET') return http.Response(jsonEncode({'models': []}), 200);
-      prompts.add(req.body);
-      return http.Response(
-        jsonEncode({
-          'candidates': [
-            {
-              'content': {
-                'parts': [
-                  {
-                    'text': jsonEncode({
-                      'summaryTitle': 'Galletitas Don Mario',
-                      'servingSize': '3 galletitas (28 g)',
-                      'servingsPerPackage': 8,
-                      'warnings': ['Exceso en azúcares'],
-                      'ingredients': [{'name': 'Harina'}],
-                      'dailyNutrition': {'kcal': 130, 'proteinGrams': 2, 'carbsGrams': 20, 'fatGrams': 5, 'sodiumMg': 95, 'grade': 'C'},
-                    }),
-                  }
-                ]
-              }
-            }
+  group('Paquetes', () {
+    Map<String, Object?> package({bool labelRead = false, String? barcode, String? brand}) => {
+          'kind': 'paquete',
+          'title': 'Alfajor Jorgito negro',
+          'confidence': 'media',
+          'items': [
+            {'name': 'Alfajor', 'grams': 50, 'kcal': 400, 'protein': 5, 'carbs': 60, 'fat': 15},
           ],
-        }),
-        200,
-      );
+          'labelRead': labelRead,
+          'barcode': barcode,
+          'brand': brand,
+          'servingSize': '1 alfajor (50 g)',
+          'servingsPerPackage': 6,
+          'warnings': ['Exceso en azúcares'],
+        };
+    const product = {
+      'product_name': 'Alfajores Jorgito Negros',
+      'brands': ['xx:Jorgito'],
+      'serving_quantity': 55,
+      'nutriments': {'energy-kcal_100g': 380, 'proteins_100g': 4, 'carbohydrates_100g': 62, 'fat_100g': 13, 'sodium_100g': 0.2},
+    };
+
+    test('con la tabla a la vista manda la etiqueta y no busca en la web', () async {
+      final (ai, _) = await aiWith((_) => ok(_wrap(package(labelRead: true, barcode: '7790957000545'))),
+          facts: MockClient((_) => fail('no debía buscar')));
+      final r = await ai.analyzeMealPlate(imageBytes: photo);
+      expect(r.isPackage, isTrue);
+      expect(r.dailyNutrition.kcal, 200);
+      expect(r.servingSize, '1 alfajor (50 g)');
+      expect(r.servingsPerPackage, 6);
+      expect(r.warnings, ['Exceso en azúcares']);
     });
-    final ai = AiOrchestratorService(config: config, cloudAi: CloudAiClient(httpClient: client));
-    final r = await ai.analyzeMealPlate(imageBytes: Uint8List.fromList([1]), notes: 'comí 4', packaged: true);
-    expect(prompts.single, contains('tabla nutricional'));
-    expect(prompts.single, contains('comí 4'));
-    expect(r.isPackage, isTrue);
-    expect(r.servingsPerPackage, 8);
-    expect(r.warnings, ['Exceso en azúcares']);
-    expect(r.ingredients.single.quantity, '');
-    expect(r.dailyNutrition.scaled(2).kcal, 260);
-    expect(r.dailyNutrition.scaled(2).sodiumMg, 190);
+
+    test('sin tabla usa la de Open Food Facts por código de barras', () async {
+      final urls = <String>[];
+      final (ai, _) = await aiWith((_) => ok(_wrap(package(barcode: '7790957000545'))), facts: MockClient((req) async {
+        urls.add(req.url.path);
+        return ok(jsonEncode({'product': product}));
+      }));
+      final r = await ai.analyzeMealPlate(imageBytes: photo);
+      expect(urls.single, endsWith('/7790957000545.json'));
+      expect(r.dailyNutrition.kcal, 209); // 55 g × 380
+      expect(r.dailyNutrition.sodiumMg, 110);
+      expect(r.confidence, 'alta');
+      expect(r.assumptions.single, contains('Open Food Facts'));
+    });
+
+    test('sin código busca por marca; si no aparece, pide foto de la tabla', () async {
+      final (found, _) = await aiWith((_) => ok(_wrap(package(brand: 'Jorgito'))),
+          facts: MockClient((_) async => ok(jsonEncode({'hits': [product]}))));
+      final r = await found.analyzeMealPlate(imageBytes: photo);
+      expect(r.dailyNutrition.kcal, 209);
+      expect(r.confidence, 'media');
+      final (missing, _) = await aiWith((_) => ok(_wrap(package(brand: 'Jorgito'))));
+      final e = await missing.analyzeMealPlate(imageBytes: photo);
+      expect(e.dailyNutrition.kcal, 200); // queda la estimación de la IA
+      expect(e.confidence, 'baja');
+      expect(e.assumptions.first, contains('fotografíala'));
+    });
+
+    test('valida el código de barras y no confunde variedades', () {
+      expect(FoodFactsClient.validBarcode('7790957000545'), isTrue);
+      expect(FoodFactsClient.validBarcode('7790957000546'), isFalse);
+      expect(FoodFactsClient.validBarcode('123'), isFalse);
+      bool same(String title, String found) => FoodFactsClient.sameProduct(brand: 'La Serenísima', title: title, found: found);
+      expect(same('Leche entera', 'Leche entera La Serenisima'), isTrue);
+      expect(same('Leche entera', 'Leche zero lactosa La Serenisima'), isFalse);
+      expect(same('Leche entera', 'Leche entera Sancor'), isFalse);
+      expect(same('Dulce de leche', 'Yogur vainilla La Serenisima'), isFalse);
+    });
   });
 
   testWidgets('paquete: las porciones multiplican lo mostrado y lo guardado', (tester) async {
@@ -308,7 +355,7 @@ void main() {
           ],
           child: MealResultScreen(
             result: first,
-            request: const CaptureRequest(mode: ScanMode.meal, packaged: true, notes: 'x'),
+            request: const CaptureRequest(mode: ScanMode.meal, notes: 'x'),
             onDone: () {},
           ),
         ),

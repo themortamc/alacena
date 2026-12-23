@@ -261,6 +261,38 @@ void main() {
     expect(sources, [ImageSource.camera, ImageSource.gallery]);
   });
 
+  testWidgets('con autoCamera abre la cámara al entrar; si se cancela queda la pantalla',
+      (tester) async {
+    _phoneSize(tester);
+    final sources = <ImageSource>[];
+    Uint8List? photo = _pngPixel;
+    Widget screen(Key key) => _wrap(
+          _demoAi(),
+          CaptureScreen(
+            key: key,
+            autoCamera: true,
+            initialMode: ScanMode.meal,
+            lockMode: true,
+            onResult: (_) {},
+            pickImage: (source) async {
+              sources.add(source);
+              return photo;
+            },
+          ),
+        );
+    await tester.pumpWidget(screen(const Key('a')));
+    await tester.pumpAndSettle();
+    expect(sources, [ImageSource.camera]);
+    expect(_analyzeEnabled(tester), isTrue);
+
+    photo = null;
+    await tester.pumpWidget(screen(const Key('b')));
+    await tester.pumpAndSettle();
+    expect(sources, hasLength(2)); // no insiste
+    expect(_analyzeEnabled(tester), isFalse);
+    expect(find.text('Galería'), findsOneWidget);
+  });
+
   testWidgets('CaptureScreen se renderiza limpia en modo oscuro',
       (tester) async {
     _phoneSize(tester);
