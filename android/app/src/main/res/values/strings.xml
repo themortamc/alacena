@@ -6,5 +6,5 @@
     <string name="widget_photo_info">Abre la cámara para anotar una comida</string>
     <string name="widget_water_info">Un toque suma un vaso de agua</string>
     <string name="widget_training_info">Un toque anota tu último entreno</string>
-    <string name="widget_walk_info">Un toque suma 5 minutos de caminata</string>
+    <string name="widget_walk_info">Un toque suma 10 minutos de caminata</string>
 </resources>

@@ -18,6 +18,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,7 +32,7 @@ private const val WALK = "flutter.alacena_walking_v1"
 private const val STRENGTH = "flutter.alacena_strength_v1"
 private const val CARDIO = "flutter.alacena_cardio_v1"
 private const val GLASS_ML = 250
-private const val WALK_MIN = 5
+private const val WALK_MIN = 10
 
 private const val ORANGE = 0xFFFF9F0A.toInt()
 private const val PINK = 0xFFFF375F.toInt()
@@ -44,6 +45,13 @@ private fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).forma
 
 private fun json(p: SharedPreferences, key: String): JSONObject =
     runCatching { JSONObject(p.getString(key, null) ?: "{}") }.getOrDefault(JSONObject())
+
+/** 750 ml → "3 vasos". */
+private fun glasses(ml: Int): String {
+    val n = ml / GLASS_ML.toDouble()
+    val text = if (ml % GLASS_ML == 0) "${ml / GLASS_ML}" else String.format(Locale.GERMANY, "%.1f", n)
+    return if (ml == GLASS_ML) "1 vaso" else "$text vasos"
+}
 
 private fun number(v: Int): String = String.format(Locale.GERMANY, "%,d", v)
 
@@ -195,7 +203,7 @@ class TodayWidget : MorfoWidget(R.layout.widget_today) {
         v.setTextViewText(R.id.left, t.leftText)
         v.setTextViewText(R.id.left_label, t.leftLabel)
         v.setTextViewText(R.id.protein, "Proteína ${t.protein}/${t.proteinGoal} g")
-        v.setTextViewText(R.id.water, "Agua ${number(t.water)}/${number(t.waterGoal)} ml")
+        v.setTextViewText(R.id.water, "Agua ${glasses(t.water)} de ${ceil(t.waterGoal / GLASS_ML.toDouble()).toInt()}")
         v.setTextViewText(R.id.walk, "Caminata ${t.minutes} min")
         v.setOnClickPendingIntent(R.id.camera, open(c, MainActivity.ACTION_CAMERA))
         v.setOnClickPendingIntent(R.id.water_plus, count(c, WATER, GLASS_ML))
@@ -218,8 +226,8 @@ class CaloriesWidget : MorfoWidget(R.layout.widget_calories) {
 class CountersWidget : MorfoWidget(R.layout.widget_counters) {
     override fun fill(c: Context, v: RemoteViews) {
         val t = Today(c)
-        v.setTextViewText(R.id.water, "${number(t.water)} ml")
-        v.setTextViewText(R.id.water_label, "de ${number(t.waterGoal)}")
+        v.setTextViewText(R.id.water, glasses(t.water))
+        v.setTextViewText(R.id.water_label, "de ${ceil(t.waterGoal / GLASS_ML.toDouble()).toInt()}")
         v.setTextViewText(R.id.walk, "${t.minutes} min")
         v.setTextViewText(R.id.walk_label, "≈ ${number(t.steps)} pasos")
         v.setOnClickPendingIntent(R.id.water_minus, count(c, WATER, -GLASS_ML))
@@ -239,12 +247,12 @@ class PhotoWidget : MorfoWidget(R.layout.widget_photo) {
 class WaterWidget : MorfoWidget(R.layout.widget_water) {
     override fun fill(c: Context, v: RemoteViews) {
         val water = Today(c).water
-        v.setTextViewText(R.id.label, if (water == 0) "Agua" else "${number(water)} ml")
+        v.setTextViewText(R.id.label, if (water == 0) "Agua" else glasses(water))
         v.setOnClickPendingIntent(R.id.widget, count(c, WATER, GLASS_ML))
     }
 }
 
-/** Un ícono: suma 5 minutos de caminata y muestra los de hoy. */
+/** Un ícono: suma 10 minutos de caminata y muestra los de hoy. */
 class WalkWidget : MorfoWidget(R.layout.widget_walk) {
     override fun fill(c: Context, v: RemoteViews) {
         val minutes = Today(c).minutes

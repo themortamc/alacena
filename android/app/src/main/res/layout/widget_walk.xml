@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:gravity="center" android:orientation="vertical" android:contentDescription="Un toque suma 5 minutos de caminata">
+    android:gravity="center" android:orientation="vertical" android:contentDescription="Un toque suma 10 minutos de caminata">
 <ImageView android:id="@+id/icon" android:layout_width="52dp" android:layout_height="52dp"
     android:background="@drawable/widget_orange" android:padding="12dp" android:scaleType="fitCenter"
     android:src="@drawable/ic_foot" android:importantForAccessibility="no" />

@@ -9,13 +9,13 @@ import '../diary/day_goal.dart';
 import '../domain/calorie_calculator.dart';
 import 'walking_cubit.dart';
 
-/// Lo caminado el día elegido: +/- de a 5 minutos, o tocar para elegir los
+/// Lo caminado el día elegido: +/- de a 10 minutos, o tocar para elegir los
 /// minutos o los pasos en una rueda. Se suma a la meta de ese día.
 class WalkingRow extends StatelessWidget {
   const WalkingRow({super.key});
 
   Future<void> _pick(BuildContext context, DateTime day, int minutes) async {
-    const step = WalkingCubit.stepMinutes;
+    const step = WalkingCubit.wheelMinutes;
     final cubit = context.read<WalkingCubit>();
     final v = await showWheels(context, 'Caminata', [
       (

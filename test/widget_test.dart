@@ -145,12 +145,12 @@ void main() {
     expect(find.textContaining('0/2.100 KCAL', findRichText: true), findsOneWidget);
 
     for (var i = 0; i < 3; i++) {
-      await tester.tap(find.bySemanticsLabel('Agregar 5 minutos'));
+      await tester.tap(find.bySemanticsLabel('Agregar 10 minutos'));
       await tester.pumpAndSettle();
     }
-    expect(find.text('Caminata · 15 min'), findsOneWidget);
-    expect(find.text('≈ 1700 pasos · +31 kcal a tu meta'), findsOneWidget);
-    expect(find.textContaining('0/2.131 KCAL', findRichText: true), findsOneWidget);
+    expect(find.text('Caminata · 30 min'), findsOneWidget);
+    expect(find.text('≈ 3300 pasos · +62 kcal a tu meta'), findsOneWidget);
+    expect(find.textContaining('0/2.162 KCAL', findRichText: true), findsOneWidget);
 
     // Tocando la tarjeta se elige directo en la rueda.
     await tester.tap(find.byKey(const Key('pick-walk')));
@@ -159,11 +159,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Listo'));
     await tester.pumpAndSettle();
-    expect(find.text('Caminata · 30 min'), findsOneWidget);
+    expect(find.text('Caminata · 45 min'), findsOneWidget);
 
     // Quitar vuelve la meta atrás.
-    for (var i = 0; i < 6; i++) {
-      await tester.tap(find.bySemanticsLabel('Quitar 5 minutos'));
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.bySemanticsLabel('Quitar 10 minutos'));
       await tester.pumpAndSettle();
     }
     expect(find.text('Caminata'), findsOneWidget);

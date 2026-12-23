@@ -48,7 +48,7 @@ void main() {
     expect(goals['water'], 2300); // 35 ml × 66 kg
     expect(goals['kcalPerMinute'], closeTo(2.06, 0.01)); // 66 kg × 1,87 / 60
     calls.clear();
-    await tester.tap(find.bySemanticsLabel('Agregar 5 minutos'));
+    await tester.tap(find.bySemanticsLabel('Agregar 10 minutos'));
     await tester.pump(const Duration(seconds: 1));
     expect(calls, ['update']);
   });
@@ -66,9 +66,9 @@ void main() {
     expect(find.text('Caminata · 25 min'), findsOneWidget);
     expect(find.text('Fuerza 75 min'), findsOneWidget);
     // Sumar desde la app parte de lo que dejó el widget.
-    await tester.tap(find.bySemanticsLabel('Agregar 5 minutos'));
+    await tester.tap(find.bySemanticsLabel('Agregar 10 minutos'));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Caminata · 30 min'), findsOneWidget);
+    expect(find.text('Caminata · 35 min'), findsOneWidget);
   });
 
   testWidgets('"foto" en el widget abre la cámara una sola vez', (tester) async {
