@@ -244,6 +244,15 @@ class WaterWidget : MorfoWidget(R.layout.widget_water) {
     }
 }
 
+/** Un ícono: suma 5 minutos de caminata y muestra los de hoy. */
+class WalkWidget : MorfoWidget(R.layout.widget_walk) {
+    override fun fill(c: Context, v: RemoteViews) {
+        val minutes = Today(c).minutes
+        v.setTextViewText(R.id.label, if (minutes == 0) "Caminata" else "$minutes min")
+        v.setOnClickPendingIntent(R.id.widget, count(c, WALK, WALK_MIN))
+    }
+}
+
 /** Un ícono: anota el entreno de hoy. Ya anotado, o sin uno para repetir, abre la app. */
 class TrainingWidget : MorfoWidget(R.layout.widget_training) {
     override fun fill(c: Context, v: RemoteViews) {
@@ -263,7 +272,7 @@ class TrainingWidget : MorfoWidget(R.layout.widget_training) {
 /** Redibuja todos los widgets que haya en la pantalla de inicio. */
 fun refreshWidgets(context: Context) {
     val manager = AppWidgetManager.getInstance(context)
-    for (w in listOf(TodayWidget(), CaloriesWidget(), CountersWidget(), PhotoWidget(), WaterWidget(), TrainingWidget())) {
+    for (w in listOf(TodayWidget(), CaloriesWidget(), CountersWidget(), PhotoWidget(), WaterWidget(), WalkWidget(), TrainingWidget())) {
         val ids = manager.getAppWidgetIds(ComponentName(context, w.javaClass))
         if (ids.isNotEmpty()) w.onUpdate(context, manager, ids)
     }
@@ -277,6 +286,7 @@ fun pinWidget(context: Context, name: String?): Boolean {
         "counters" -> CountersWidget::class.java
         "photo" -> PhotoWidget::class.java
         "water" -> WaterWidget::class.java
+        "walk" -> WalkWidget::class.java
         "training" -> TrainingWidget::class.java
         else -> return false
     }

@@ -4,10 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../cubit/day_log_cubit.dart';
-import '../hydration/hydration_card.dart';
 import '../profile/profile_screen.dart';
-import '../training/training_card.dart';
-import '../walking/walking_card.dart';
 import 'diary_cards.dart';
 import '../widgets/meals_section.dart';
 
@@ -44,17 +41,11 @@ class DiaryScreen extends StatelessWidget {
               const SizedBox(height: 12),
               FadeSlideIn(delay: _d(2), child: const MacroPairRow()),
               const SizedBox(height: 12),
-              FadeSlideIn(delay: _d(3), child: const MealsSection()),
+              FadeSlideIn(delay: _d(3), child: const DayActionsCard()),
+              const SizedBox(height: 14),
+              FadeSlideIn(delay: _d(4), child: const MealsSection()),
               const SizedBox(height: 12),
-              FadeSlideIn(delay: _d(4), child: const DayWeightCard()),
-              const SizedBox(height: 12),
-              FadeSlideIn(delay: _d(5), child: const HydrationCard()),
-              const SizedBox(height: 12),
-              FadeSlideIn(delay: _d(6), child: const WalkingCard()),
-              const SizedBox(height: 12),
-              FadeSlideIn(delay: _d(7), child: const TrainingCard()),
-              const SizedBox(height: 12),
-              FadeSlideIn(delay: _d(8), child: const WeekCard()),
+              FadeSlideIn(delay: _d(5), child: const WeekCard()),
             ],
           ),
         ),

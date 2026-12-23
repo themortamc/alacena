@@ -8,7 +8,7 @@ import '../home/cubit/day_log_cubit.dart';
 import 'capture_screen.dart';
 import 'meal_result_screen.dart';
 
-/// Abre la cámara: foto → descripción → análisis → resultado, que se guarda
+/// Abre la cámara: foto → análisis (con el detalle que se sume) → resultado, que se guarda
 /// en el Diario.
 class CaptureScanLauncher extends ScanLauncher {
   const CaptureScanLauncher({this.pickImage});

@@ -11,6 +11,9 @@ import '../domain/adaptive_tdee.dart';
 import '../domain/week_summary.dart';
 import '../hydration/hydration_cubit.dart';
 import '../hydration/hydration_goal.dart';
+import '../hydration/hydration_row.dart';
+import '../training/training_row.dart';
+import '../walking/walking_row.dart';
 import 'day_goal.dart';
 
 String _thousands(int v) {
@@ -57,18 +60,18 @@ class DayRingsCard extends StatelessWidget {
         ];
 
         return GlassCard(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _CardTitle(state.isToday ? 'Anillos de hoy' : 'Anillos del día'),
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Semantics(
                     label: [for (final r in rings) '${r.label} ${r.value} ${r.unit}'].join(', '),
                     child: SizedBox.square(
-                      dimension: 148,
+                      dimension: 132,
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
@@ -77,8 +80,8 @@ class DayRingsCard extends StatelessWidget {
                               progress: rings[i].progress,
                               color: rings[i].color,
                               trackColor: rings[i].color.withValues(alpha: 0.22),
-                              size: 148 - i * 40.0,
-                              strokeWidth: 18,
+                              size: 132 - i * 36.0,
+                              strokeWidth: 16,
                             ),
                         ],
                       ),
@@ -94,13 +97,13 @@ class DayRingsCard extends StatelessWidget {
                             Text(r.label, style: AppText.footnote.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
                             Text.rich(
                               TextSpan(children: [
-                                TextSpan(text: r.value, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: r.color, letterSpacing: -0.3)),
+                                TextSpan(text: r.value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: r.color, letterSpacing: -0.3)),
                                 TextSpan(text: ' ${r.unit}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: r.color)),
                               ]),
                             ),
                             if (r.over)
                               Text('Te pasaste de la meta', style: AppText.caption.copyWith(color: AppColors.missing)),
-                            const SizedBox(height: 8),
+                            if (r != rings.last) const SizedBox(height: 4),
                           ],
                         ],
                       ),
@@ -157,23 +160,27 @@ class _MacroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = goal <= 0 ? 0.0 : (grams / goal).clamp(0.0, 1.0);
     return GlassCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      padding: const EdgeInsets.fromLTRB(14, 9, 14, 12),
       child: Semantics(
         label: '$label: $grams de $goal gramos',
         excludeSemantics: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _CardTitle(label),
-            const SizedBox(height: 10),
-            Text.rich(
-              TextSpan(children: [
-                TextSpan(text: '$grams', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: color, letterSpacing: -0.5)),
-                TextSpan(text: ' G', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color)),
-              ]),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(child: _CardTitle(label)),
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: '$grams', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: color, letterSpacing: -0.3)),
+                    TextSpan(text: '/$goal G', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color)),
+                  ]),
+                ),
+              ],
             ),
-            Text('de $goal g', style: AppText.caption),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: TweenAnimationBuilder<double>(
@@ -530,9 +537,33 @@ class WeightCard extends StatelessWidget {
   }
 }
 
-/// Peso del día elegido en el Diario: se anota o corrige día por día, como las comidas.
-class DayWeightCard extends StatelessWidget {
-  const DayWeightCard({super.key});
+/// Lo que se anota cada día, todo junto y a la vista al abrir la app.
+class DayActionsCard extends StatelessWidget {
+  const DayActionsCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget line() => Container(margin: const EdgeInsets.only(left: 52), height: 0.5, color: AppColors.border);
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          const DayWeightRow(),
+          line(),
+          const HydrationRow(),
+          line(),
+          const WalkingRow(),
+          line(),
+          const TrainingRow(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Peso del día elegido: se anota o corrige día por día, como las comidas.
+class DayWeightRow extends StatelessWidget {
+  const DayWeightRow({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -540,46 +571,34 @@ class DayWeightCard extends StatelessWidget {
       buildWhen: (a, b) => a.weights != b.weights || a.selectedDay != b.selectedDay,
       builder: (context, state) {
         final kg = state.selectedWeight;
+        final last = state.latestWeight;
         final future = state.selectedDay.isAfter(state.today);
-        return GlassCard(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Row(
-            children: [
-              // Centrado: al abrir la app, la cámara flota sobre la izquierda de la tarjeta.
-              Expanded(
-                child: Column(
-                  children: [
-                    const _CardTitle('Peso'),
-                    const SizedBox(height: 6),
-                    Text.rich(
-                      TextSpan(children: [
-                        TextSpan(
-                          text: kg == null ? '—' : _kg(kg),
-                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-                        ),
-                        TextSpan(
-                          text: ' kg',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
-                        ),
-                      ]),
-                    ),
-                  ],
-                ),
-              ),
-              if (!future)
-                PillButton(
-                  key: const Key('log-weight'),
-                  label: kg == null ? 'Anotar peso' : 'Corregir',
-                  icon: kg == null ? CupertinoIcons.plus : CupertinoIcons.pencil,
-                  color: AppColors.calories,
-                  onPressed: () async {
-                    final day = state.selectedDay;
-                    final v = await WeightCard._askWeight(context, kg ?? state.latestWeight);
-                    if (v != null && context.mounted) await context.read<DayLogCubit>().logWeight(v, day: day);
-                  },
-                ),
-            ],
-          ),
+        Future<void> ask() async {
+          final day = state.selectedDay;
+          final v = await WeightCard._askWeight(context, kg ?? last);
+          if (v != null && context.mounted) await context.read<DayLogCubit>().logWeight(v, day: day);
+        }
+
+        return DayRow(
+          icon: Icons.monitor_weight_outlined,
+          color: AppColors.calories,
+          title: kg == null ? 'Peso' : 'Peso · ${_kg(kg)} kg',
+          subtitle: kg != null
+              ? 'Toca para corregir'
+              : last == null
+                  ? 'Anota tu peso'
+                  : 'Último: ${_kg(last)} kg',
+          onTap: future ? null : ask,
+          buttons: [
+            CounterButton(
+              key: const Key('log-weight'),
+              icon: kg == null ? CupertinoIcons.plus : CupertinoIcons.pencil,
+              label: kg == null ? 'Anotar peso' : 'Corregir peso',
+              color: AppColors.calories,
+              filled: kg == null,
+              onPressed: future ? null : ask,
+            ),
+          ],
         );
       },
     );

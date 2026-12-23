@@ -144,6 +144,7 @@ void main() {
       }
       // El peso se anota día por día en el Diario, como las comidas.
       expect(find.text('Peso'), findsOneWidget);
+      expect(find.textContaining('Último: '), findsOneWidget);
       await tester.tap(find.byKey(const Key('log-weight')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('weight-field')), '200,5x');
@@ -154,7 +155,7 @@ void main() {
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       expect(find.textContaining('78,6', findRichText: true), findsOneWidget);
-      expect(find.text('Corregir'), findsOneWidget);
+      expect(find.bySemanticsLabel('Corregir peso'), findsOneWidget);
       final saved = (await SharedPreferences.getInstance()).getString('alacena_weights_v1')!;
       expect(saved, contains('78.6'));
 
@@ -162,7 +163,7 @@ void main() {
       final ayer = d0.subtract(const Duration(days: 1));
       await tester.tap(find.text('${ayer.day}').first);
       await tester.pumpAndSettle();
-      expect(find.text('Anotar peso'), findsOneWidget);
+      expect(find.bySemanticsLabel('Anotar peso'), findsOneWidget);
 
       // El gasto real y la meta sugerida viven en Perfil.
       await tester.tap(find.byKey(const Key('open-profile')));

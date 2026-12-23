@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -5,6 +6,8 @@ import 'package:alacena/screens/capture/capture.dart';
 import 'package:alacena/services/services.dart';
 import 'package:alacena/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -265,7 +268,7 @@ void main() {
       (tester) async {
     _phoneSize(tester);
     final sources = <ImageSource>[];
-    Uint8List? photo = _pngPixel;
+    Uint8List? photo;
     Widget screen(Key key) => _wrap(
           _demoAi(),
           CaptureScreen(
@@ -282,15 +285,16 @@ void main() {
         );
     await tester.pumpWidget(screen(const Key('a')));
     await tester.pumpAndSettle();
-    expect(sources, [ImageSource.camera]);
-    expect(_analyzeEnabled(tester), isTrue);
-
-    photo = null;
-    await tester.pumpWidget(screen(const Key('b')));
-    await tester.pumpAndSettle();
-    expect(sources, hasLength(2)); // no insiste
+    expect(sources, [ImageSource.camera]); // no insiste
     expect(_analyzeEnabled(tester), isFalse);
     expect(find.text('Galería'), findsOneWidget);
+
+    // Con foto va directo al análisis.
+    photo = _pngPixel;
+    await tester.pumpWidget(screen(const Key('b')));
+    await tester.pumpAndSettle();
+    expect(sources, hasLength(2));
+    expect(find.byType(ProgressScreen), findsOneWidget);
   });
 
   testWidgets('CaptureScreen se renderiza limpia en modo oscuro',
@@ -349,6 +353,86 @@ void main() {
     expect(find.text('3 de 3 listos'), findsOneWidget);
     expect(delivered, isNotNull);
     expect(delivered!.mode, ScanMode.meal);
+  });
+
+  testWidgets('Plato: la foto arranca sola y el detalle escrito mientras piensa entra en el cálculo', (tester) async {
+    _phoneSize(tester);
+    SharedPreferences.setMockInitialValues({});
+    final prompts = <String>[];
+    final replies = <Completer<http.Response>>[];
+    final config = AiConfigService();
+    await tester.runAsync(() => config.update(mode: AiMode.geminiCloud, geminiApiKey: 'k'));
+    final ai = AiOrchestratorService(
+      config: config,
+      localAi: _NoLocalAi(),
+      cloudAi: CloudAiClient(httpClient: MockClient((req) {
+        prompts.add(utf8.decode(req.bodyBytes));
+        replies.add(Completer());
+        return replies.last.future;
+      })),
+    );
+    http.Response reply(int grams) {
+      final meal = jsonEncode({
+        'kind': 'plato',
+        'title': 'Milanesa',
+        'items': [
+          {'name': 'Milanesa', 'grams': grams, 'kcal': 200, 'protein': 20, 'carbs': 10, 'fat': 8},
+        ],
+      });
+      final body = {
+        'candidates': [
+          {
+            'content': {
+              'parts': [
+                {'text': meal},
+              ],
+            },
+          },
+        ],
+      };
+      return http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
+    }
+
+    AlacenaAnalysisResult? delivered;
+    CaptureRequest? sent;
+    await tester.pumpWidget(_wrap(
+      ai,
+      CaptureScreen(
+        autoCamera: true,
+        lockMode: true,
+        initialMode: ScanMode.meal,
+        pickImage: (_) async => _pngPixel,
+        onResult: (_) {},
+        onResultWithRequest: (r, q) => (delivered, sent) = (r, q),
+      ),
+    ));
+    Future<void> wait(int seconds) async {
+      for (var i = 0; i < seconds * 4; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    // Sin tocar "Analizar": la foto ya salió para la IA.
+    await wait(2);
+    expect(prompts, hasLength(1));
+    expect(prompts.single, contains('no agregó descripción'));
+
+    // La primera respuesta llega mientras escribe: ni pasa al resultado ni se muestra.
+    await tester.enterText(find.byKey(const Key('progress-detail')), 'son 2, al horno');
+    replies.first.complete(reply(100));
+    await wait(4);
+    expect(delivered, isNull);
+    expect(find.textContaining('200 kcal'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('progress-use-detail')));
+    await wait(1);
+    expect(prompts, hasLength(2));
+    expect(prompts.last, contains('son 2, al horno'));
+    expect(prompts.last, contains(base64Encode(_pngPixel))); // con la misma foto
+    replies.last.complete(reply(300));
+    await wait(4);
+    expect(delivered!.dailyNutrition.kcal, 600);
+    expect(sent!.notes, 'son 2, al horno'); // queda guardado con la comida
   });
 
   testWidgets('ProgressScreen muestra hallazgos reales y se renderiza en modo oscuro',

@@ -66,6 +66,12 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_training_info"/>
         </receiver>
+        <receiver android:name=".WalkWidget" android:label="Caminata" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_walk_info"/>
+        </receiver>
         <receiver android:name=".CounterReceiver" android:exported="false"/>
         <receiver android:name=".TrainingReceiver" android:exported="false"/>
         <!-- Don't delete the meta-data below.

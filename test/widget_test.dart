@@ -221,6 +221,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Diario: una comida de antes se repite con un toque en el día elegido', (tester) async {
+    tester.view.physicalSize = const Size(411, 1000); // la letra de prueba ocupa más
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpAlacena(tester, {
+      'alacena_meals_v1': '[{"id":"a","name":"Milanesa con puré","type":"lunch","emoji":"x","eatenAt":"2026-12-01T13:00:00.000",'
+          '"kcal":700,"protein":40,"carbs":60,"fat":30,"detail":"al horno"}]',
+    });
+    // Al abrir se ve todo lo que se anota, sin bajar.
+    for (final key in ['log-weight', 'pick-water', 'pick-walk', 'pick-training']) {
+      expect(tester.getRect(find.byKey(Key(key))).bottom, lessThan(840), reason: key);
+    }
+    // El área que responde al dedo mide unos 9 mm.
+    expect(tester.getSize(find.byKey(const Key('log-weight'))), const Size(56, 56));
+
+    await tester.tap(find.bySemanticsLabel('Repetir Milanesa con puré, 700 kcal'));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.textContaining('700/2.100 KCAL', findRichText: true), findsOneWidget);
+    expect(find.byKey(const Key('repeat-meals')), findsNothing); // ya está en el día
+    final saved = (await SharedPreferences.getInstance()).getString('alacena_meals_v1')!;
+    expect('Milanesa con puré'.allMatches(saved), hasLength(2));
+    expect('al horno'.allMatches(saved), hasLength(2));
+    await tester.pump(const Duration(seconds: 2)); // se cierra el aviso
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Perfil: se carga la clave de Gemini', (tester) async {
     await _pumpAlacena(tester);
     await tester.tap(find.byKey(const Key('open-profile')));

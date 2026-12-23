@@ -18,6 +18,7 @@ class ProgressScreen extends StatefulWidget {
     super.key,
     required this.request,
     required this.onResult,
+    this.onResultWithRequest,
     this.stepBeat = const Duration(milliseconds: 650),
     this.autoAdvance,
     this.autoAdvanceDelay = const Duration(milliseconds: 450),
@@ -26,6 +27,10 @@ class ProgressScreen extends StatefulWidget {
 
   final CaptureRequest request;
   final ValueChanged<AlacenaAnalysisResult> onResult;
+
+  /// Si se pasa, se usa en vez de [onResult] y recibe también lo que se envió,
+  /// con el detalle que se haya escrito en esta pantalla.
+  final void Function(AlacenaAnalysisResult result, CaptureRequest request)? onResultWithRequest;
 
   /// Ritmo visual: cada agente se ve trabajando al menos este tiempo antes de
   /// pasar a "Listo". En modo demo el servicio responde al instante y, sin
@@ -50,6 +55,15 @@ class ProgressScreen extends StatefulWidget {
 class _ProgressScreenState extends State<ProgressScreen> {
   static const double _inFlightCap = 0.78;
 
+  late CaptureRequest _request = widget.request;
+
+  /// Cuenta los análisis: si se rehace con más detalle, la respuesta del
+  /// anterior ya no vale.
+  int _run = 0;
+
+  final _detail = TextEditingController();
+  final _detailFocus = FocusNode();
+
   bool _started = false;
   AlacenaAnalysisResult? _pending;
   AlacenaAnalysisResult? _result;
@@ -65,21 +79,25 @@ class _ProgressScreenState extends State<ProgressScreen> {
   bool _autoAdvanced = false;
 
   bool get _shouldAutoAdvance =>
-      widget.autoAdvance ?? widget.request.mode == ScanMode.meal;
+      widget.autoAdvance ?? _request.mode == ScanMode.meal;
 
   bool get _isReceipt =>
-      widget.request.mode == ScanMode.pantry &&
-      widget.request.hiddenNotes.toLowerCase().contains('ticket');
+      _request.mode == ScanMode.pantry &&
+      _request.hiddenNotes.toLowerCase().contains('ticket');
 
   @override
   void initState() {
     super.initState();
+    _detail.addListener(_onDetailChanged);
+    _detailFocus.addListener(_onDetailChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
   @override
   void dispose() {
     _cancelTimers();
+    _detail.dispose();
+    _detailFocus.dispose();
     super.dispose();
   }
 
@@ -89,8 +107,42 @@ class _ProgressScreenState extends State<ProgressScreen> {
     _advanceTimer?.cancel();
   }
 
+  /// Está escribiendo un detalle: no se pasa al resultado ni se muestra un
+  /// número que no lo tenga en cuenta.
+  bool get _writing =>
+      _request.mode == ScanMode.meal && (_detailFocus.hasFocus || _detail.text.trim().isNotEmpty);
+
+  void _onDetailChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (_writing && _result != null) {
+        _advanceTimer?.cancel();
+        _result = null;
+        _autoAdvanced = false;
+      }
+    });
+    if (!_writing) _maybeFinish();
+  }
+
+  /// Vuelve a analizar la misma foto con lo que escribió el usuario.
+  void _useDetail() {
+    final text = _detail.text.trim();
+    if (text.isEmpty) return;
+    _request = _request.withDetail(text);
+    _pending = null;
+    _detail.clear();
+    _detailFocus.unfocus();
+    _start();
+  }
+
+  void _deliver(AlacenaAnalysisResult result) {
+    final withRequest = widget.onResultWithRequest;
+    withRequest == null ? widget.onResult(result) : withRequest(result, _request);
+  }
+
   Future<void> _start() async {
     if (!mounted) return;
+    final run = ++_run;
     final ai = context.read<AiOrchestratorService>();
     _cancelTimers();
     setState(() {
@@ -111,14 +163,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
     );
 
     try {
-      final result = await widget.request.run(ai);
-      if (!mounted) return;
+      final result = await _request.run(ai);
+      if (!mounted || run != _run) return;
       _creep?.cancel();
       _pending = result;
       _maybeFinish();
     } catch (e) {
+      if (!mounted || run != _run) return;
       _cancelTimers();
-      if (!mounted) return;
       setState(() => _error = e is AiFailure ? e.message : 'Revisa tu conexión e intenta de nuevo.');
     }
   }
@@ -150,7 +202,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   void _maybeFinish() {
     final pending = _pending;
-    if (pending == null || _revealed < _stepCount) return;
+    if (pending == null || _result != null || _revealed < _stepCount || _writing) return;
     _beat?.cancel();
     _creep?.cancel();
     setState(() => _result = pending);
@@ -162,7 +214,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           : widget.autoAdvanceDelay;
       _advanceTimer = Timer(delay, () {
         if (!mounted || _result == null) return;
-        widget.onResult(_result!);
+        _deliver(_result!);
       });
     }
   }
@@ -211,7 +263,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   String _stepTitle(PipelineStep step) {
-    if (widget.request.mode == ScanMode.meal && step.id == 'shopping') {
+    if (_request.mode == ScanMode.meal && step.id == 'shopping') {
       return 'Calidad y recomendaciones';
     }
     return step.title;
@@ -235,7 +287,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   String _runningSubtitle(String id, String? serviceSubtitle) {
-    final req = widget.request;
+    final req = _request;
     if (req.mode == ScanMode.meal) {
       return switch (id) {
         'vision' => 'Identificando alimentos y porciones...',
@@ -275,7 +327,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     }
 
     final count = result.ingredients.length;
-    final people = widget.request.people;
+    final people = _request.people;
     return switch (id) {
       'vision' =>
         '$count ${count == 1 ? 'ingrediente identificado' : 'ingredientes identificados'}',
@@ -309,7 +361,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   @override
   Widget build(BuildContext context) {
     final ai = context.watch<AiOrchestratorService>();
-    final mode = widget.request.mode;
+    final mode = _request.mode;
     final steps = _started && ai.steps.isNotEmpty
         ? ai.steps
         : _placeholderSteps(mode);
@@ -349,7 +401,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         )
         .length;
 
-    final availableResult = _result ?? _pending;
+    final availableResult = _result ?? (_writing ? null : _pending);
     final engine = _engineLabel(ai);
 
     return GlassPage(
@@ -370,8 +422,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
               completedCount: completedCount,
               agentCount: steps.length,
               engineLabel: engine,
-              image: widget.request.imageBytes,
+              image: _request.imageBytes,
             ),
+            if (mode == ScanMode.meal) ...[
+              const SizedBox(height: 12),
+              _detailCard(),
+            ],
             const SizedBox(height: 20),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -452,6 +508,52 @@ class _ProgressScreenState extends State<ProgressScreen> {
     );
   }
 
+  Widget _detailCard() {
+    final hasText = _detail.text.trim().isNotEmpty;
+    return AnneCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_request.notes.trim().isNotEmpty) ...[
+            Text(
+              'Contando con: ${_request.notes.trim()}',
+              key: const Key('progress-notes'),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 10),
+          ],
+          TextField(
+            key: const Key('progress-detail'),
+            controller: _detail,
+            focusNode: _detailFocus,
+            minLines: 1,
+            maxLines: 4,
+            keyboardType: TextInputType.text,
+            textInputAction: TextInputAction.send,
+            textCapitalization: TextCapitalization.sentences,
+            onSubmitted: (_) => _useDetail(),
+            decoration: alacenaInputDecoration(
+              label: '¿Qué es y cuánto?',
+              hint: 'Ej.: 2 milanesas al horno, 1 cda de aceite',
+              helper: 'Opcional. La IA recalcula con lo que escribas.',
+            ),
+          ),
+          // Junto al texto y no en la barra de abajo: ahí lo taparía el teclado.
+          if (hasText || (_writing && _pending != null)) ...[
+            const SizedBox(height: 10),
+            PrimaryActionButton(
+              key: const Key('progress-use-detail'),
+              label: hasText ? 'Calcular con tu detalle' : 'Seguir sin detalle',
+              icon: hasText ? Icons.auto_awesome_outlined : Icons.arrow_forward_rounded,
+              onPressed: hasText ? _useDetail : _detailFocus.unfocus,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget? _buildBottomBar(BuildContext context) {
     if (_result case final result?) {
       return GlassBottomBar(
@@ -462,7 +564,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             icon: Icons.arrow_forward_rounded,
             onPressed: () {
               _advanceTimer?.cancel();
-              widget.onResult(result);
+              _deliver(result);
             },
           ),
           const SizedBox(height: 4),

@@ -8,6 +8,9 @@ import '../../../models/models.dart';
 abstract class MealLogRepository {
   Future<List<MealEntry>> mealsFor(DateTime day);
 
+  /// Todas las comidas registradas, para poder repetirlas.
+  Future<List<MealEntry>> all();
+
   /// Registra una comida (por ejemplo, un plato escaneado).
   Future<void> add(MealEntry entry);
 
@@ -41,6 +44,9 @@ bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month 
 /// Comidas en memoria (pruebas).
 class MockMealLogRepository implements MealLogRepository {
   final _added = <MealEntry>[];
+
+  @override
+  Future<List<MealEntry>> all() async => List.of(_added);
 
   @override
   Future<List<MealEntry>> mealsFor(DateTime day) async =>
@@ -85,6 +91,9 @@ class LocalMealLogRepository implements MealLogRepository {
     final saved = (await _read()).where((m) => _sameDay(m.eatenAt, day)).toList();
     return saved..sort((a, b) => a.eatenAt.compareTo(b.eatenAt));
   }
+
+  @override
+  Future<List<MealEntry>> all() => _read();
 
   /// Leer-modificar-escribir en fila: dos borrados seguidos no se pisan.
   Future<void> _queue = Future.value();

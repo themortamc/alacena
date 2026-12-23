@@ -12,9 +12,9 @@ import 'training_cubit.dart';
 typedef _Session = ({int strength, int cardio});
 
 /// El entreno del día elegido: un toque en + repite la última sesión y tocar la
-/// tarjeta deja elegir los minutos. El día que se falta no se anota nada.
-class TrainingCard extends StatelessWidget {
-  const TrainingCard({super.key});
+/// fila deja elegir los minutos. El día que se falta no se anota nada.
+class TrainingRow extends StatelessWidget {
+  const TrainingRow({super.key});
 
   static const _step = 5;
 
@@ -62,58 +62,32 @@ class TrainingCard extends StatelessWidget {
     final kcal = watchTrainedKcal(context, day);
     void pick() => _pick(context, day, done ? now : last ?? (strength: 60, cardio: 0));
 
-    return AppCard(
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              button: !future,
-              child: Pressable(
-                key: const Key('pick-training'),
-                onTap: future ? null : pick,
-                pressedScale: 0.98,
-                child: Row(
-                  children: [
-                    IconTile(icon: Icons.fitness_center, color: AppColors.calories),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(done ? _label(now) : 'Entreno', style: AppType.label.copyWith(fontSize: 16)),
-                          const SizedBox(height: 2),
-                          Text(
-                            done
-                                ? (kcal == 0 ? 'Toca para cambiar los minutos' : '+$kcal kcal a tu meta')
-                                : last == null
-                                    ? 'Anótalo solo los días que vas'
-                                    : 'Toca + para repetir: ${_label(last)}',
-                            style: AppText.footnote.copyWith(fontSize: 12.5, fontFeatures: AppType.tabular),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          CounterButton(
-            icon: done ? CupertinoIcons.minus : CupertinoIcons.plus,
-            label: done ? 'Quitar entreno' : 'Anotar entreno',
-            color: AppColors.calories,
-            filled: !done,
-            onPressed: future
-                ? null
-                : done
-                    ? () => _set(context, day, (strength: 0, cardio: 0))
-                    : last == null
-                        ? pick
-                        : () => _set(context, day, last),
-          ),
-        ],
-      ),
+    return DayRow(
+      key: const Key('pick-training'),
+      icon: Icons.fitness_center,
+      color: AppColors.calories,
+      title: done ? _label(now) : 'Entreno',
+      subtitle: done
+          ? (kcal == 0 ? 'Toca para cambiar los minutos' : '+$kcal kcal a tu meta')
+          : last == null
+              ? 'Anótalo solo los días que vas'
+              : 'Toca + para repetir: ${_label(last)}',
+      onTap: future ? null : pick,
+      buttons: [
+        CounterButton(
+          icon: done ? CupertinoIcons.minus : CupertinoIcons.plus,
+          label: done ? 'Quitar entreno' : 'Anotar entreno',
+          color: AppColors.calories,
+          filled: !done,
+          onPressed: future
+              ? null
+              : done
+                  ? () => _set(context, day, (strength: 0, cardio: 0))
+                  : last == null
+                      ? pick
+                      : () => _set(context, day, last),
+        ),
+      ],
     );
   }
 }

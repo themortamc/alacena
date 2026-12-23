@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../models/models.dart';
 import '../data/meal_log_repository.dart';
 import '../domain/adaptive_tdee.dart';
+import '../domain/repeat_meals.dart';
 
 class DayLogState {
   const DayLogState({
@@ -13,6 +14,7 @@ class DayLogState {
     this.weekTotals = const [],
     this.weights = const {},
     this.recentKcal = const {},
+    this.repeatable = const [],
     this.loading = true,
   });
 
@@ -30,6 +32,9 @@ class DayLogState {
   /// el gasto real ([AdaptiveTdee]).
   final Map<DateTime, double> weights;
   final Map<DateTime, int> recentKcal;
+
+  /// Comidas para repetir de un toque.
+  final List<MealEntry> repeatable;
   final bool loading;
 
   double? get latestWeight {
@@ -56,6 +61,7 @@ class DayLogState {
     List<Macros?>? weekTotals,
     Map<DateTime, double>? weights,
     Map<DateTime, int>? recentKcal,
+    List<MealEntry>? repeatable,
     bool? loading,
   }) =>
       DayLogState(
@@ -66,6 +72,7 @@ class DayLogState {
         weekTotals: weekTotals ?? this.weekTotals,
         weights: weights ?? this.weights,
         recentKcal: recentKcal ?? this.recentKcal,
+        repeatable: repeatable ?? this.repeatable,
         loading: loading ?? this.loading,
       );
 }
@@ -112,7 +119,10 @@ class DayLogCubit extends Cubit<DayLogState> {
     final from = state.today.subtract(const Duration(days: AdaptiveTdee.window - 1));
     final recent = await _repository.dailyKcal(from, state.today);
     final weights = await _repository.weights();
-    if (!isClosed) emit(state.copyWith(weekTotals: totals, weights: weights, recentKcal: recent));
+    final repeatable = repeatMeals(await _repository.all(), MealType.forTime(_clock()));
+    if (!isClosed) {
+      emit(state.copyWith(weekTotals: totals, weights: weights, recentKcal: recent, repeatable: repeatable));
+    }
   }
 
   /// Anota el peso de hoy (reemplaza el de hoy si ya había uno).
@@ -134,6 +144,22 @@ class DayLogCubit extends Cubit<DayLogState> {
   Future<void> addMeal(MealEntry entry) async {
     await _repository.add(entry);
     await load();
+  }
+
+  /// Anota [meal] otra vez, con los mismos valores, en el día elegido.
+  Future<void> repeatMeal(MealEntry meal) {
+    final now = _clock();
+    final d = state.selectedDay;
+    final type = MealType.forTime(now);
+    return addMeal(MealEntry(
+      id: 'repeat_${now.microsecondsSinceEpoch}',
+      name: meal.name,
+      type: type,
+      emoji: type.emoji,
+      eatenAt: DateTime(d.year, d.month, d.day, now.hour, now.minute),
+      macros: meal.macros,
+      detail: meal.detail,
+    ));
   }
 
   Future<void> removeMeal(String id) async {

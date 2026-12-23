@@ -98,6 +98,7 @@ class ProfileScreen extends StatelessWidget {
                           _WidgetRow('Agua y caminata', 'Suma sin abrir la app', 'counters'),
                           _WidgetRow('Foto', 'Un ícono: abre la cámara', 'photo'),
                           _WidgetRow('Agua', 'Un ícono: suma un vaso', 'water'),
+                          _WidgetRow('Caminata', 'Un ícono: suma 5 minutos', 'walk'),
                           _WidgetRow('Entreno', 'Un ícono: repite tu último entreno', 'training'),
                         ],
                       ),

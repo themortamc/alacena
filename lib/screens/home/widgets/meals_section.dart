@@ -43,12 +43,19 @@ class MealsSection extends StatelessWidget {
             ],
           );
         }
+        // Las que ya están en la lista del día no se ofrecen otra vez.
+        final eaten = {for (final m in state.meals) m.name};
+        final repeatable = [for (final m in state.repeatable) if (!eaten.contains(m.name)) m];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SectionRow(
               title: state.isToday ? 'Comidas de hoy' : 'Comidas del día',
             ),
+            if (repeatable.isNotEmpty && !state.selectedDay.isAfter(state.today)) ...[
+              _RepeatStrip(meals: repeatable),
+              const SizedBox(height: 10),
+            ],
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 260),
               switchInCurve: Curves.easeOutCubic,
@@ -57,6 +64,61 @@ class MealsSection extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Comidas de antes: un toque las anota de nuevo.
+class _RepeatStrip extends StatelessWidget {
+  const _RepeatStrip({required this.meals});
+
+  final List<MealEntry> meals;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 56,
+      child: ListView.separated(
+        key: const Key('repeat-meals'),
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        // Al abrir la app la cámara flota a la izquierda de esta fila: que no la tape.
+        padding: const EdgeInsets.only(left: 72),
+        itemCount: meals.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final m = meals[i];
+          return Semantics(
+            button: true,
+            label: 'Repetir ${m.name}, ${m.macros.kcal} kcal',
+            excludeSemantics: true,
+            child: AppCard(
+              padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
+              onTap: () async {
+                await context.read<DayLogCubit>().repeatMeal(m);
+                if (context.mounted) showToast(context, '${m.name} anotado');
+              },
+              child: Row(
+                children: [
+                  Icon(CupertinoIcons.plus_circle_fill, size: 24, color: AppColors.calories),
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 170),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label.copyWith(fontSize: 14)),
+                        Text('${m.macros.kcal} kcal', style: AppText.footnote.copyWith(fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

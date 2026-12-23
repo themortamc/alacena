@@ -90,12 +90,12 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(widget.icon, color: Colors.white, size: 18),
+                    Icon(widget.icon, color: AppColors.background, size: 18),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
                         widget.message,
-                        style: AppText.footnote.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+                        style: AppText.footnote.copyWith(color: AppColors.background, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],

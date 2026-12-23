@@ -60,6 +60,19 @@ class CaptureRequest {
   final String goal;
   final List<String> restrictions;
 
+  /// Lo mismo con [extra] sumado a lo que ya había escrito el usuario.
+  CaptureRequest withDetail(String extra) => CaptureRequest(
+        mode: mode,
+        imageBytes: imageBytes,
+        notes: [notes.trim(), extra.trim()].where((n) => n.isNotEmpty).join('. '),
+        hiddenNotes: hiddenNotes,
+        people: people,
+        weeklyBudget: weeklyBudget,
+        currency: currency,
+        goal: goal,
+        restrictions: restrictions,
+      );
+
   /// Hace falta una foto **o** una nota para analizar.
   bool get hasInput => imageBytes != null || notes.trim().isNotEmpty;
 

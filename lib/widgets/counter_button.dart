@@ -2,7 +2,9 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 
 import 'pressable.dart';
 
-/// Botón redondo de 40 px para sumar o quitar en un contador diario.
+/// Botón redondo para sumar o quitar en un contador diario. Se ve de 46 px y
+/// responde en 56 (unos 9 mm): lo que necesita el pulgar con una sola mano
+/// (Parhi, Karlson y Bederson, 2006).
 class CounterButton extends StatelessWidget {
   const CounterButton({
     super.key,
@@ -33,15 +35,16 @@ class CounterButton extends StatelessWidget {
           opacity: enabled ? 1 : 0.4,
           duration: const Duration(milliseconds: 150),
           child: Container(
-            width: 40,
-            height: 40,
+            width: 46,
+            height: 46,
+            margin: const EdgeInsets.all(5),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: filled ? color : color.withValues(alpha: 0.12),
             ),
             child: Icon(
               icon,
-              size: 18,
+              size: 21,
               color: filled ? CupertinoColors.white : color,
             ),
           ),

@@ -56,7 +56,8 @@ class CaptureScreen extends StatefulWidget {
   /// Solo para pruebas; por defecto usa `image_picker`.
   final ImageBytesPicker? pickImage;
 
-  /// Abre la cámara al entrar, sin tocar nada más.
+  /// Abre la cámara al entrar y analiza apenas hay foto, sin tocar nada más:
+  /// el detalle se escribe mientras la IA piensa ([ProgressScreen]).
   final bool autoCamera;
 
   final String title;
@@ -120,6 +121,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         !kIsWeb &&
         defaultTargetPlatform == TargetPlatform.android) {
       await _recoverLostAndroidImage();
+      if (mounted && widget.autoCamera && _imageBytes != null) return _analyze();
     }
     // En la web el navegador solo abre la cámara si el toque es directo.
     final canOpen = widget.pickImage != null || !kIsWeb;
@@ -190,10 +192,12 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   Future<void> _pick(ImageSource source) async {
     setState(() => _picking = true);
+    var picked = false;
     try {
       final bytes = await (widget.pickImage ?? _defaultPicker)(source);
       if (!mounted) return;
       if (bytes != null) setState(() => _imageBytes = bytes);
+      picked = bytes != null;
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -208,6 +212,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     } finally {
       if (mounted) setState(() => _picking = false);
     }
+    if (picked && mounted && widget.autoCamera) _analyze();
   }
 
   void _analyze() {
@@ -224,9 +229,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
           value: ai,
           child: ProgressScreen(
             request: request,
-            onResult: withRequest == null
-                ? widget.onResult
-                : (result) => withRequest(result, request),
+            onResult: widget.onResult,
+            onResultWithRequest: withRequest,
             resultActionLabel: widget.resultActionLabel,
           ),
         ),
