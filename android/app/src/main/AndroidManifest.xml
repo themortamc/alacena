@@ -48,7 +48,26 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_counters_info"/>
         </receiver>
+        <receiver android:name=".PhotoWidget" android:label="Foto" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_photo_info"/>
+        </receiver>
+        <receiver android:name=".WaterWidget" android:label="Agua" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_water_info"/>
+        </receiver>
+        <receiver android:name=".TrainingWidget" android:label="Entreno" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_training_info"/>
+        </receiver>
         <receiver android:name=".CounterReceiver" android:exported="false"/>
+        <receiver android:name=".TrainingReceiver" android:exported="false"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

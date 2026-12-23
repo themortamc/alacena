@@ -57,12 +57,14 @@ void main() {
     await start(tester);
     // El widget escribe directo en el almacenamiento, sin pasar por la app.
     await SharedPreferencesStorePlatform.instance.setValue('String', 'flutter.alacena_walking_v1', '{"${today()}":25}');
+    await SharedPreferencesStorePlatform.instance.setValue('String', 'flutter.alacena_strength_v1', '{"${today()}":75}');
     expect(find.text('Caminata · 25 min'), findsNothing);
     for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused, AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
       tester.binding.handleAppLifecycleStateChanged(s);
     }
     await tester.pumpAndSettle();
     expect(find.text('Caminata · 25 min'), findsOneWidget);
+    expect(find.text('Fuerza 75 min'), findsOneWidget);
     // Sumar desde la app parte de lo que dejó el widget.
     await tester.tap(find.bySemanticsLabel('Agregar 5 minutos'));
     await tester.pump(const Duration(seconds: 1));

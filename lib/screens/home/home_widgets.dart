@@ -29,8 +29,8 @@ class HomeWidgetsSync extends StatefulWidget {
 
   static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  /// Pide agregar un widget a la pantalla de inicio (`today`, `calories` o
-  /// `counters`). `false` si el celular no deja hacerlo desde la app.
+  /// Pide agregar un widget a la pantalla de inicio (los nombres
+  /// están en `pinWidget`, en `Widgets.kt`). `false` si el celular no deja hacerlo desde la app.
   static Future<bool> pin(String name) async {
     try {
       return await channel.invokeMethod<bool>('pin', name) ?? false;
@@ -71,13 +71,15 @@ class _HomeWidgetsSyncState extends State<HomeWidgetsSync> with WidgetsBindingOb
     if (state == AppLifecycleState.paused) _push();
   }
 
-  /// Con la app en segundo plano los widgets pudieron sumar agua o caminata.
+  /// Con la app en segundo plano los widgets pudieron sumar algo.
   Future<void> _reload() async {
     final water = context.read<HydrationCubit>();
     final walk = context.read<WalkingCubit>();
+    final strength = context.read<StrengthCubit>();
+    final cardio = context.read<CardioCubit>();
     final log = context.read<DayLogCubit>();
     await (await SharedPreferences.getInstance()).reload();
-    await Future.wait([water.load(), walk.load(), log.refreshDay()]);
+    await Future.wait([water.load(), walk.load(), strength.load(), cardio.load(), log.refreshDay()]);
   }
 
   /// Espera un momento: los cubits avisan antes de terminar de guardar.

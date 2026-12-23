@@ -225,7 +225,7 @@ void main() {
     await _pumpAlacena(tester);
     await tester.tap(find.byKey(const Key('open-profile')));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -900));
+    await tester.scrollUntilVisible(find.text('Clave de Gemini'), 300, scrollable: find.byType(Scrollable).last);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Clave de Gemini'));

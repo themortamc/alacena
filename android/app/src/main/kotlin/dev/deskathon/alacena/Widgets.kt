@@ -141,6 +141,32 @@ class CounterReceiver : BroadcastReceiver() {
     }
 }
 
+/** La última sesión de otro día (fuerza, cardio); `null` si no hay ninguna. */
+private fun lastTraining(p: SharedPreferences): Pair<Int, Int>? {
+    val strength = json(p, STRENGTH)
+    val cardio = json(p, CARDIO)
+    return (strength.keys().asSequence() + cardio.keys().asSequence())
+        .filter { it < todayKey() && strength.optInt(it) + cardio.optInt(it) > 0 }
+        .maxOrNull()?.let { strength.optInt(it) to cardio.optInt(it) }
+}
+
+/** Anota hoy la misma sesión que la última vez. Si hoy ya hay una, no la toca. */
+class TrainingReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val p = prefs(context)
+        val strength = json(p, STRENGTH)
+        val cardio = json(p, CARDIO)
+        val last = lastTraining(p)
+        if (last != null && strength.optInt(todayKey()) + cardio.optInt(todayKey()) == 0) {
+            p.edit()
+                .putString(STRENGTH, strength.put(todayKey(), last.first).toString())
+                .putString(CARDIO, cardio.put(todayKey(), last.second).toString())
+                .commit()
+        }
+        refreshWidgets(context)
+    }
+}
+
 abstract class MorfoWidget(private val layout: Int) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
         manager.updateAppWidget(ids, views(context))
@@ -203,10 +229,41 @@ class CountersWidget : MorfoWidget(R.layout.widget_counters) {
     }
 }
 
+/** Un ícono: abre la cámara. */
+class PhotoWidget : MorfoWidget(R.layout.widget_photo) {
+    override fun fill(c: Context, v: RemoteViews) =
+        v.setOnClickPendingIntent(R.id.widget, open(c, MainActivity.ACTION_CAMERA))
+}
+
+/** Un ícono: suma un vaso y muestra lo tomado. */
+class WaterWidget : MorfoWidget(R.layout.widget_water) {
+    override fun fill(c: Context, v: RemoteViews) {
+        val water = Today(c).water
+        v.setTextViewText(R.id.label, if (water == 0) "Agua" else "${number(water)} ml")
+        v.setOnClickPendingIntent(R.id.widget, count(c, WATER, GLASS_ML))
+    }
+}
+
+/** Un ícono: anota el entreno de hoy. Ya anotado, o sin uno para repetir, abre la app. */
+class TrainingWidget : MorfoWidget(R.layout.widget_training) {
+    override fun fill(c: Context, v: RemoteViews) {
+        val p = prefs(c)
+        val minutes = json(p, STRENGTH).optInt(todayKey()) + json(p, CARDIO).optInt(todayKey())
+        v.setImageViewResource(R.id.icon, if (minutes > 0) R.drawable.ic_check else R.drawable.ic_training)
+        v.setTextViewText(R.id.label, if (minutes > 0) "$minutes min" else "Entreno")
+        if (minutes == 0 && lastTraining(p) != null) {
+            v.setOnClickPendingIntent(
+                R.id.widget,
+                PendingIntent.getBroadcast(c, 0, Intent(c, TrainingReceiver::class.java), IMMUTABLE),
+            )
+        }
+    }
+}
+
 /** Redibuja todos los widgets que haya en la pantalla de inicio. */
 fun refreshWidgets(context: Context) {
     val manager = AppWidgetManager.getInstance(context)
-    for (w in listOf(TodayWidget(), CaloriesWidget(), CountersWidget())) {
+    for (w in listOf(TodayWidget(), CaloriesWidget(), CountersWidget(), PhotoWidget(), WaterWidget(), TrainingWidget())) {
         val ids = manager.getAppWidgetIds(ComponentName(context, w.javaClass))
         if (ids.isNotEmpty()) w.onUpdate(context, manager, ids)
     }
@@ -218,6 +275,9 @@ fun pinWidget(context: Context, name: String?): Boolean {
         "today" -> TodayWidget::class.java
         "calories" -> CaloriesWidget::class.java
         "counters" -> CountersWidget::class.java
+        "photo" -> PhotoWidget::class.java
+        "water" -> WaterWidget::class.java
+        "training" -> TrainingWidget::class.java
         else -> return false
     }
     // Existe desde Android 8.
