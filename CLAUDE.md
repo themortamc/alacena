@@ -1,4 +1,6 @@
-# Alacena
+# Morfómetro (ex Alacena)
+
+El nombre visible es Morfómetro; no cambiar el applicationId `dev.deskathon.alacena`, el paquete Dart `alacena` ni las claves `alacena_*`: se perderían los datos instalados.
 
 App Flutter (Android + web) para seguir calorías y macros sin balanza: una sola pantalla (Diario) + cámara + Perfil. Nació en la Deskathon 2026; hoy la mantiene una sola persona.
 

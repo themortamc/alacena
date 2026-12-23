@@ -5,6 +5,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PATH="$HOME/development/flutter/bin:$PATH"
+# El Java del sistema es solo JRE: Gradle necesita un JDK 21 con javac.
+for j in "$HOME"/.gradle/jdks/*-21-amd64-linux*/; do
+  [ -x "$j/bin/javac" ] && export JAVA_HOME="${j%/}"
+done
 APP=dev.deskathon.alacena
 APK=build/app/outputs/flutter-apk/app-release.apk
 RESPALDOS="$HOME/.local/share/alacena-respaldos"

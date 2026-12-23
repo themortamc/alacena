@@ -1,4 +1,4 @@
-# Alacena
+# Morfómetro
 
 App para seguir una definición (o cualquier meta de calorías) **sin pesar comida**: sacás una foto del plato y la app lleva la cuenta del día y de la semana contra tu meta.
 
@@ -11,7 +11,7 @@ App para seguir una definición (o cualquier meta de calorías) **sin pesar comi
 
 ## De dónde salió
 
-Alacena empezó en la **Deskathon 2026** (10 al 12 de diciembre), una hackathon de 48 horas que hicimos en un equipo de cinco. La idea original era sacarle una foto a la heladera y armar el menú de la semana con lo que había. **Salimos 7.º.**
+Morfómetro empezó como **Alacena** en la **Deskathon 2026** (10 al 12 de diciembre), una hackathon de 48 horas que hicimos en un equipo de cinco. La idea original era sacarle una foto a la heladera y armar el menú de la semana con lo que había. **Salimos 7.º.**
 
 Después de la hackathon la seguí por mi cuenta para usarla en mi propia definición. Saqué lo que no usaba y le agregué lo que me faltaba:
 

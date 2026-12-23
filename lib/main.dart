@@ -54,7 +54,7 @@ class _AlacenaAppState extends State<AlacenaApp> {
     return HomeProviders(
       scanLauncher: const CaptureScanLauncher(),
       child: MaterialApp(
-        title: 'Alacena',
+        title: 'Morfómetro',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.build(),
         home: const AppShell(),
