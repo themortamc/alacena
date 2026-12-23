@@ -440,8 +440,11 @@ class WeightCard extends StatelessWidget {
                     icon: CupertinoIcons.checkmark_circle_fill,
                     expand: true,
                     onPressed: () async {
-                      await context.read<ProfileCubit>().setKcalGoal(tdee.cutKcal);
-                      if (context.mounted) showToast(context, 'Meta actualizada: ${_thousands(tdee.cutKcal)} kcal');
+                      final profile = context.read<ProfileCubit>();
+                      await profile.setKcalGoal(tdee.cutKcal);
+                      if (context.mounted) {
+                        showToast(context, 'Meta actualizada: ${_thousands(profile.state.settings.goals.kcal)} kcal');
+                      }
                     },
                   )
                 else

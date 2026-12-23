@@ -1,6 +1,7 @@
 import 'package:alacena/models/models.dart';
 import 'package:alacena/screens/home/cubit/profile_cubit.dart';
 import 'package:alacena/screens/home/data/profile_repository.dart';
+import 'package:alacena/screens/home/domain/calorie_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -12,7 +13,59 @@ void main() {
       await cubit.stepGoal(MacroKind.kcal, 2);
       expect(cubit.state.settings.goals.kcal, base + 100);
       await cubit.stepGoal(MacroKind.kcal, -200);
-      expect(cubit.state.settings.goals.kcal, 800); // piso
+      final g = cubit.state.settings.goals;
+      expect(g.carbs, Macros.minCarbs); // piso: lo que suman los macros
+      expect(g.kcal, g.balanced.kcal);
+    });
+
+    test('las calorías y los macros siempre cierran', () async {
+      final cubit = ProfileCubit(repository: InMemoryProfileRepository());
+      await cubit.load();
+      Macros g() => cubit.state.settings.goals;
+      final base = g();
+      expect(base.balanced.kcal, base.kcal); // también los valores por defecto
+
+      await cubit.stepGoal(MacroKind.fat, 1);
+      expect((g().fat, g().kcal), (base.fat + 5, base.kcal + 45)); // 5 g × 9
+      await cubit.stepGoal(MacroKind.protein, 1);
+      expect(g().kcal, base.kcal + 65); // 5 g × 4
+      await cubit.stepGoal(MacroKind.carbs, -1);
+      expect(g().kcal, base.kcal + 45);
+
+      final before = g();
+      await cubit.stepGoal(MacroKind.kcal, -4);
+      expect(g().kcal, before.kcal - 200);
+      expect(g().carbs, before.carbs - 50); // solo se mueven los carbos
+      expect((g().protein, g().fat), (before.protein, before.fat));
+    });
+
+    test('metas de definición según el cuerpo', () {
+      BodyProfile body(Sex sex, ActivityLevel a, {int age = 30, int cm = 180}) =>
+          BodyProfile(sex: sex, age: age, heightCm: cm, activity: a);
+      // Mifflin-St Jeor: 10×80 + 6,25×180 − 5×30 + 5 = 1780; × 1,55 = 2759.
+      final b = body(Sex.male, ActivityLevel.moderate);
+      expect(CalorieCalculator.tdee(b, 80), 2760);
+      final g = CalorieCalculator.cutGoals(b, 80);
+      expect(g.kcal, 2210); // −20 %
+      expect(g.protein, 160); // 2 g por kg
+      expect(CalorieCalculator.tdee(body(Sex.female, ActivityLevel.moderate), 80), 2500);
+
+      // Cualquier cuerpo que dejan elegir las ruedas da metas coherentes.
+      for (final sex in Sex.values) {
+        for (final a in ActivityLevel.values) {
+          for (final kg in [30.0, 45.0, 66.0, 120.0, 300.0]) {
+            for (final (age, cm) in [(18, 230), (100, 120), (40, 170)]) {
+              final body_ = body(sex, a, age: age, cm: cm);
+              final m = CalorieCalculator.cutGoals(body_, kg);
+              final why = '$sex $a $kg kg $age años $cm cm: ${m.compactLabel}';
+              expect(m.kcal, lessThanOrEqualTo(CalorieCalculator.tdee(body_, kg)), reason: why);
+              expect(m.protein, greaterThan(0), reason: why);
+              expect(m.carbs, greaterThanOrEqualTo(Macros.minCarbs - 1), reason: why);
+              expect((m.balanced.kcal - m.kcal).abs(), lessThanOrEqualTo(2), reason: why);
+            }
+          }
+        }
+      }
     });
 
     test('se guarda y se vuelve a leer', () async {
@@ -38,6 +91,7 @@ void main() {
       expect(s.goals.kcal, 1900);
       expect(s.hydrationReminders, isTrue);
       expect(s.toJson().keys, isNot(contains('diet')));
+      expect(s.setupDone, isFalse); // se le piden los datos una vez
     });
   });
 }

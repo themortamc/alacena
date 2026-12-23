@@ -72,6 +72,7 @@ void main() {
   testWidgets('Diario: muestra la comida guardada y se borra deslizando', (tester) async {
     final at = DateTime.now();
     SharedPreferences.setMockInitialValues({
+        'alacena_profile_v1': '{"setupDone":true}',
       'alacena_meals_v1':
           '[{"id":"scan_1","name":"Pollo con arroz","type":"lunch","emoji":"🍗","eatenAt":"${at.toIso8601String()}","kcal":610,"protein":45,"carbs":70,"fat":14}]',
     });
@@ -130,6 +131,7 @@ void main() {
         if (i % 3 == 0) weights[d.toIso8601String().substring(0, 10)] = 80 - (21 - i) * 500 / 7700;
       }
       SharedPreferences.setMockInitialValues({
+        'alacena_profile_v1': '{"setupDone":true}',
         'alacena_meals_v1': '[${meals.join(',')}]',
         'alacena_weights_v1': '{${weights.entries.map((e) => '"${e.key}":${e.value}').join(',')}}',
       });

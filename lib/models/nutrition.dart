@@ -14,6 +14,16 @@ class Macros {
   final int carbs;
   final int fat;
 
+  /// Piso de carbohidratos al repartir las calorías de una meta.
+  static const minCarbs = 50;
+
+  /// Gramos de carbohidratos que completan [kcal] (4 kcal por gramo de
+  /// proteína o carbohidrato, 9 por gramo de grasa).
+  static int carbsFor(int kcal, int protein, int fat) => ((kcal - protein * 4 - fat * 9) / 4).round();
+
+  /// Estos gramos con las calorías que suman.
+  Macros get balanced => Macros(kcal: protein * 4 + carbs * 4 + fat * 9, protein: protein, carbs: carbs, fat: fat);
+
   Macros operator +(Macros o) => Macros(
         kcal: kcal + o.kcal,
         protein: protein + o.protein,

@@ -12,6 +12,7 @@ import '../cubit/profile_cubit.dart';
 import '../diary/diary_cards.dart';
 import '../hydration/hydration_goal.dart';
 import '../hydration/hydration_reminders.dart';
+import '../setup/setup_screen.dart';
 
 /// Perfil: metas, peso y gasto real, agua y ajustes de la app.
 class ProfileScreen extends StatelessWidget {
@@ -32,19 +33,25 @@ class ProfileScreen extends StatelessWidget {
               sliver: SliverList.list(
                 children: [
                   FadeSlideIn(child: _Header(settings: s)),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
+                  const FadeSlideIn(delay: Duration(milliseconds: 40), child: _BodyCard()),
                   FadeSlideIn(
                     delay: const Duration(milliseconds: 70),
                     child: _Section(
                       title: 'Metas diarias',
-                      action: 'Restablecer',
-                      onAction: cubit.resetGoals,
                       children: [
                         _GoalRow(label: 'Calorías', value: '${s.goals.kcal} kcal', color: AppColors.calories, kind: MacroKind.kcal),
                         _GoalRow(label: 'Proteína', value: '${s.goals.protein} g', color: AppColors.protein, kind: MacroKind.protein),
                         _GoalRow(label: 'Carbos', value: '${s.goals.carbs} g', color: AppColors.carbs, kind: MacroKind.carbs),
                         _GoalRow(label: 'Grasas', value: '${s.goals.fat} g', color: AppColors.fat, kind: MacroKind.fat),
                       ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                    child: Text(
+                      'Todo se mueve junto: si cambias un macro, cambian las calorías; si cambias las calorías, se ajustan los carbos.',
+                      style: AppText.footnote.copyWith(fontSize: 12),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -167,12 +174,10 @@ class _Header extends StatelessWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children, this.action, this.onAction});
+  const _Section({required this.title, required this.children});
 
   final String title;
   final List<Widget> children;
-  final String? action;
-  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -180,7 +185,7 @@ class _Section extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 8),
-        SectionHeader(title: title, actionLabel: action, onAction: onAction),
+        SectionHeader(title: title),
         GlassCard(
           padding: EdgeInsets.zero,
           child: Column(
@@ -202,7 +207,7 @@ class _Section extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.title, this.subtitle, required this.trailing, this.onTap});
+  const _Row({super.key, required this.title, this.subtitle, required this.trailing, this.onTap});
 
   final String title;
   final String? subtitle;
@@ -233,6 +238,36 @@ class _Row extends StatelessWidget {
       ),
     );
     return onTap == null ? content : Pressable(onTap: onTap, pressedScale: 0.99, child: content);
+  }
+}
+
+/// Peso, altura, edad y actividad; al tocarla se cambian y se recalcula todo.
+class _BodyCard extends StatelessWidget {
+  const _BodyCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final body = context.select((ProfileCubit c) => c.state.settings.body);
+    final kg = context.select((DayLogCubit c) => c.state.latestWeight);
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: _Row(
+        key: const Key('edit-body'),
+        title: 'Tus datos',
+        subtitle: body == null
+            ? 'Cárgalos para calcular tus metas'
+            : [
+                if (kg != null) '${kg.toStringAsFixed(1).replaceAll('.', ',')} kg',
+                '${body.heightCm} cm',
+                '${body.age} años',
+                body.activity.label,
+              ].join(' · '),
+        trailing: Icon(CupertinoIcons.chevron_right, size: 18, color: AppColors.textTertiary),
+        onTap: () => Navigator.of(context).push(
+          CupertinoPageRoute<void>(builder: (_) => const SetupScreen(editing: true)),
+        ),
+      ),
+    );
   }
 }
 

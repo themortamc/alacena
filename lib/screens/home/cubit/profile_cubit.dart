@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../models/models.dart';
 import '../data/profile_repository.dart';
+import '../domain/calorie_calculator.dart';
 
 class ProfileState {
   const ProfileState({this.settings = const ProfileSettings(), this.loaded = false});
@@ -34,31 +35,43 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
   }
 
-  /// Ajusta una meta en pasos (+1 / -1). Los valores tienen piso razonable.
-  Future<void> stepGoal(MacroKind kind, int steps) => _update((s) {
-        final g = s.goals;
-        int clamp(int v, int min, int max) => v.clamp(min, max);
-        final next = switch (kind) {
-          MacroKind.kcal => Macros(kcal: clamp(g.kcal + steps * kcalStep, 800, 6000), protein: g.protein, carbs: g.carbs, fat: g.fat),
-          MacroKind.protein => Macros(kcal: g.kcal, protein: clamp(g.protein + steps * macroStep, 10, 400), carbs: g.carbs, fat: g.fat),
-          MacroKind.carbs => Macros(kcal: g.kcal, protein: g.protein, carbs: clamp(g.carbs + steps * macroStep, 10, 800), fat: g.fat),
-          MacroKind.fat => Macros(kcal: g.kcal, protein: g.protein, carbs: g.carbs, fat: clamp(g.fat + steps * macroStep, 10, 300)),
-        };
-        return s.copyWith(goals: next);
-      });
+  /// Ajusta una meta en pasos (+1 / -1). Las calorías y los gramos siempre
+  /// cierran: tocar un macro recalcula las calorías; tocar las calorías mueve
+  /// los carbohidratos.
+  Future<void> stepGoal(MacroKind kind, int steps) {
+    final g = state.settings.goals;
+    final d = steps * macroStep;
+    final (p, c, f) = (g.protein, g.carbs, g.fat);
+    return switch (kind) {
+      MacroKind.kcal => setKcalGoal(g.kcal + steps * kcalStep),
+      MacroKind.protein => _setGrams((p + d).clamp(10, 400), c, f),
+      MacroKind.carbs => _setGrams(p, (c + d).clamp(10, 800), f),
+      MacroKind.fat => _setGrams(p, c, (f + d).clamp(10, 300)),
+    };
+  }
 
-  /// Reemplaza las metas (por ejemplo, con el resultado de la calculadora).
-  Future<void> setGoals(Macros goals) => _update((s) => s.copyWith(goals: goals));
+  Future<void> _setGrams(int protein, int carbs, int fat) => _update(
+        (s) => s.copyWith(goals: Macros(kcal: 0, protein: protein, carbs: carbs, fat: fat).balanced),
+      );
 
   /// Cambia solo las kcal: la proteína y la grasa se mantienen (en definición
-  /// la proteína no se toca) y los carbohidratos absorben la diferencia.
+  /// la proteína no se toca) y los carbohidratos absorben la diferencia. No
+  /// baja de lo que suman la proteína, la grasa y el mínimo de carbohidratos.
   Future<void> setKcalGoal(int kcal) => _update((s) {
         final g = s.goals;
-        final carbs = ((kcal - g.protein * 4 - g.fat * 9) / 4).round().clamp(50, 800);
-        return s.copyWith(goals: Macros(kcal: kcal, protein: g.protein, carbs: carbs, fat: g.fat));
+        final least = Macros(kcal: 0, protein: g.protein, carbs: Macros.minCarbs, fat: g.fat).balanced.kcal;
+        final next = kcal > 6000 ? 6000 : (kcal < least ? least : kcal);
+        return s.copyWith(
+          goals: Macros(kcal: next, protein: g.protein, carbs: Macros.carbsFor(next, g.protein, g.fat), fat: g.fat),
+        );
       });
 
-  Future<void> resetGoals() => _update((s) => s.copyWith(goals: ProfileSettings.defaultGoals));
+  /// Guarda los datos del cuerpo y calcula las metas con ellos.
+  Future<void> setBody(BodyProfile body, double kg) => _update(
+        (s) => s.copyWith(body: body, setupDone: true, goals: CalorieCalculator.cutGoals(body, kg)),
+      );
+
+  Future<void> skipSetup() => _update((s) => s.copyWith(setupDone: true));
 
   Future<void> setHydrationReminders(bool enabled) =>
       _update((s) => s.copyWith(hydrationReminders: enabled));

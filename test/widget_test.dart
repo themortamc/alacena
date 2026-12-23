@@ -1,12 +1,16 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker;
 import 'package:material_ui/material_ui.dart' show TextField;
-import 'package:flutter/widgets.dart' show CustomScrollView, Key, Scrollable;
+import 'package:flutter/widgets.dart' show CustomScrollView, Key, Offset, Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:alacena/main.dart';
+import 'package:alacena/models/models.dart';
+import 'package:alacena/screens/home/data/profile_repository.dart';
+import 'package:alacena/screens/home/domain/calorie_calculator.dart';
 
 Future<void> _pumpAlacena(WidgetTester tester, [Map<String, Object> prefs = const {}]) async {
-  SharedPreferences.setMockInitialValues(prefs);
+  SharedPreferences.setMockInitialValues({'alacena_profile_v1': '{"setupDone":true}', ...prefs});
   await tester.pumpWidget(const AlacenaApp());
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 200));
@@ -25,6 +29,99 @@ void main() {
     }
   });
 
+  group('Primer uso', () {
+    const body = BodyProfile(sex: Sex.male, age: 25, heightCm: 170, activity: ActivityLevel.moderate);
+
+    /// Abre la rueda de [key], la gira [items] lugares y confirma.
+    Future<void> spin(WidgetTester tester, String key, int items) async {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      if (items != 0) {
+        await tester.drag(find.byType(CupertinoPicker).first, Offset(0, -40.0 * items), warnIfMissed: false);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Listo'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> choose(WidgetTester tester) async {
+      await tester.tap(find.text('Hombre'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Moderado'));
+      await tester.tap(find.text('Moderado'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> save(WidgetTester tester) async {
+      await tester.scrollUntilVisible(find.byKey(const Key('setup-save')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('setup-save')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('pide los datos, calcula las metas y anota el peso', (tester) async {
+      await _pumpAlacena(tester, {'alacena_profile_v1': '{}'});
+      expect(find.text('Tus datos'), findsWidgets);
+      expect(find.byKey(const Key('camera-button')), findsNothing);
+
+      // Sin todos los datos no se puede guardar.
+      await save(tester);
+      expect(find.byKey(const Key('camera-button')), findsNothing);
+      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, 900));
+      await tester.pumpAndSettle();
+
+      await spin(tester, 'setup-weight', 0);
+      expect(find.text('70,0 kg'), findsOneWidget);
+      await spin(tester, 'setup-height', 0);
+      await spin(tester, 'setup-age', 0);
+      await choose(tester);
+      await save(tester);
+
+      expect(find.text('Anillos de hoy'), findsOneWidget);
+      final goals = CalorieCalculator.cutGoals(body, 70);
+      final s = await LocalProfileRepository().load();
+      expect(s.goals.kcal, goals.kcal);
+      expect(s.body!.heightCm, 170);
+      final weights = (await SharedPreferences.getInstance()).getString('alacena_weights_v1')!;
+      expect(weights, contains('70'));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('con un peso ya anotado lo usa y no inventa una pesada de hoy', (tester) async {
+      const old = '{"2026-12-01":66.0}';
+      await _pumpAlacena(tester, {'alacena_profile_v1': '{}', 'alacena_weights_v1': old});
+      expect(find.text('66,0 kg'), findsOneWidget);
+      await spin(tester, 'setup-height', 5);
+      expect(find.text('175 cm'), findsOneWidget);
+      await spin(tester, 'setup-age', 0);
+      await choose(tester);
+      await save(tester);
+      expect((await SharedPreferences.getInstance()).getString('alacena_weights_v1'), old);
+
+      // Desde Perfil se cambia y se recalcula.
+      await tester.tap(find.byKey(const Key('open-profile')));
+      await tester.pumpAndSettle();
+      expect(find.text('66,0 kg · 175 cm · 25 años · Moderado'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('edit-body')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sedentario'));
+      await tester.tap(find.text('Sedentario'));
+      await tester.pumpAndSettle();
+      final before = (await LocalProfileRepository().load()).goals.kcal;
+      await save(tester);
+      expect((await LocalProfileRepository().load()).goals.kcal, lessThan(before));
+      expect(find.textContaining('Sedentario'), findsOneWidget);
+    });
+
+    testWidgets('"Ahora no" entra al Diario y no vuelve a preguntar', (tester) async {
+      await _pumpAlacena(tester, {'alacena_profile_v1': '{}'});
+      await tester.tap(find.text('Ahora no'));
+      await tester.pumpAndSettle();
+      expect(find.text('Anillos de hoy'), findsOneWidget);
+      expect((await LocalProfileRepository().load()).setupDone, isTrue);
+    });
+  });
+
   testWidgets('Perfil se abre desde el Diario, sin Cocina, y la meta de agua sale del peso', (tester) async {
     await _pumpAlacena(tester, {'alacena_weights_v1': '{"2026-12-01":78.5}'});
     await tester.tap(find.byKey(const Key('open-profile')));
@@ -37,7 +134,7 @@ void main() {
     expect(find.text('2750 ml'), findsOneWidget); // 35 ml × 78,5 kg
     expect(find.textContaining('78,5 kg'), findsWidgets);
     expect(find.text('Gasto real'), findsWidgets); // el cálculo vive en Perfil
-    await tester.pump(const Duration(seconds: 2)); // animaciones de entrada
+    await tester.pumpAndSettle(const Duration(seconds: 1)); // animaciones de entrada
   });
 
   testWidgets('Perfil: se carga la clave de Gemini', (tester) async {

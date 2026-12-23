@@ -1,12 +1,16 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
 import '../../widgets/widgets.dart';
+import 'cubit/profile_cubit.dart';
 import 'diary/diary_screen.dart';
 import 'scan_launcher.dart';
+import 'setup/setup_screen.dart';
 
-/// Raíz de la app: el Diario, con la cámara flotando abajo a la izquierda.
+/// Raíz de la app: la primera vez pide los datos del cuerpo; después, el
+/// Diario con la cámara flotando abajo a la izquierda.
 /// Perfil se abre desde el botón de arriba a la derecha.
 class AppShell extends StatelessWidget {
   const AppShell({super.key});
@@ -23,11 +27,23 @@ class AppShell extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
           // El Scaffold va dentro de la columna para que en PC la cámara
           // quede junto al contenido y no en el borde de la ventana.
-          child: Scaffold(
-            backgroundColor: AppColors.background,
-            body: const DiaryScreen(),
-            floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-            floatingActionButton: CameraButton(onTap: () => showScanActions(context)),
+          child: BlocSelector<ProfileCubit, ProfileState, bool?>(
+            // `null` mientras carga: así no parpadea la pantalla inicial.
+            selector: (s) => s.loaded ? s.settings.setupDone : null,
+            builder: (context, setupDone) => AnimatedSwitcher(
+              duration: const Duration(milliseconds: 320),
+              switchInCurve: Curves.easeOutCubic,
+              child: switch (setupDone) {
+                null => const SizedBox.expand(),
+                false => const SetupScreen(),
+                true => Scaffold(
+                    backgroundColor: AppColors.background,
+                    body: const DiaryScreen(),
+                    floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+                    floatingActionButton: CameraButton(onTap: () => showScanActions(context)),
+                  ),
+              },
+            ),
           ),
         ),
       ),
@@ -35,7 +51,7 @@ class AppShell extends StatelessWidget {
   }
 }
 
-/// Botón redondo de cámara: abre "¿Qué quieres escanear?".
+/// Botón redondo que abre la cámara.
 class CameraButton extends StatelessWidget {
   const CameraButton({super.key, required this.onTap});
 
