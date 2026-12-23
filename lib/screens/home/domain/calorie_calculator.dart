@@ -3,26 +3,43 @@ import 'dart:math';
 import '../../../models/models.dart';
 
 /// Metas de definición a partir del cuerpo: basal (Mifflin-St Jeor) × cómo es
-/// el día + lo que suma el entrenamiento.
+/// el día + lo que suman las caminatas y el entrenamiento.
 /// Es el punto de partida: con dos semanas de datos lo corrige `AdaptiveTdee`.
 abstract final class CalorieCalculator {
   /// kcal por kg y hora que suma entrenar en vez de estar sentado (1,4 MET).
   /// Fuerza, contando descansos: 3,5 MET (Compendium 2024, código 02054).
   static const strengthPerKgHour = 3.5 - 1.4;
 
-  /// Cardio o deporte: unos 7 MET, menos el 28 % que el cuerpo compensa
-  /// gastando menos el resto del día (Careau 2021). En fuerza no se descuenta:
-  /// lo tapa el gasto anaeróbico que esos 3,5 MET no miden.
-  static const cardioPerKgHour = (7 - 1.4) * 0.72;
+  /// Del ejercicio aeróbico queda el 72 %: el resto el cuerpo lo compensa
+  /// gastando menos en reposo (Careau 2021). En fuerza no se descuenta: lo
+  /// tapa el gasto anaeróbico que esos 3,5 MET no miden.
+  static const _kept = 0.72;
 
-  /// Lo que suma el entrenamiento, promediado por día.
-  static int trainingKcal(BodyProfile b, double kg) =>
-      (kg * (b.strength.hoursPerDay * strengthPerKgHour + b.cardio.hoursPerDay * cardioPerKgHour)).round();
+  /// Caminar "al trabajo o a clase": 4 MET (Compendium 2024, código 17270).
+  static const walkingPerKgHour = (4 - 1.4) * _kept;
+
+  /// Cardio o deporte: unos 7 MET.
+  static const cardioPerKgHour = (7 - 1.4) * _kept;
+
+  /// Pasos por minuto al caminar normal (100 ya es intensidad moderada).
+  static const stepsPerMinute = 110;
+
+  /// Pasos por día que suman las caminatas, promediados en la semana.
+  static int walkingSteps(Training t) => (t.hoursPerDay * 60 * stepsPerMinute / 100).round() * 100;
+
+  /// kcal por día que suma una actividad, promediadas en la semana.
+  static int activityKcal(Training t, double kg, double perKgHour) => (t.hoursPerDay * kg * perKgHour).round();
+
+  /// Lo que suman caminatas y entrenamiento por día.
+  static int activeKcal(BodyProfile b, double kg) =>
+      activityKcal(b.walking, kg, walkingPerKgHour) +
+      activityKcal(b.strength, kg, strengthPerKgHour) +
+      activityKcal(b.cardio, kg, cardioPerKgHour);
 
   /// Gasto diario estimado.
   static int tdee(BodyProfile b, double kg) {
     final basal = 10 * kg + 6.25 * b.heightCm - 5 * b.age + (b.sex == Sex.male ? 5 : -161);
-    return ((basal * b.movement.factor + trainingKcal(b, kg)) / 10).round() * 10;
+    return ((basal * b.movement.factor + activeKcal(b, kg)) / 10).round() * 10;
   }
 
   /// 20 % menos que el gasto, 2 g de proteína por kg, 27 % de grasa (mínimo

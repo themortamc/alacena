@@ -6,6 +6,7 @@ class BodyProfile {
     required this.age,
     required this.heightCm,
     required this.movement,
+    this.walking = Training.none,
     this.strength = Training.none,
     this.cardio = Training.none,
   });
@@ -14,6 +15,9 @@ class BodyProfile {
   final int age;
   final int heightCm;
   final DailyMovement movement;
+
+  /// Caminatas: días por semana y minutos en total de cada uno de esos días.
+  final Training walking;
   final Training strength;
   final Training cardio;
 
@@ -22,6 +26,7 @@ class BodyProfile {
         'age': age,
         'heightCm': heightCm,
         'movement': movement.name,
+        'walking': walking.toJson(),
         'strength': strength.toJson(),
         'cardio': cardio.toJson(),
       };
@@ -38,6 +43,7 @@ class BodyProfile {
       age: age.toInt(),
       heightCm: height.toInt(),
       movement: movement,
+      walking: Training.fromJson(json['walking']),
       strength: Training.fromJson(json['strength']),
       cardio: Training.fromJson(json['cardio']),
     );
@@ -52,14 +58,15 @@ enum Sex {
   final String label;
 }
 
-/// Cómo es el día **sin contar el entrenamiento**. [factor] multiplica al
-/// metabolismo basal: valores medidos con agua doblemente marcada (Black 1996:
-/// sentado 1,4–1,5) y el cálculo por horas de FAO/OMS 2001 (de pie 8 h: 1,64).
+/// Cómo es el día **sin contar caminatas ni entrenamiento**. [factor]
+/// multiplica al metabolismo basal: sale del cálculo por horas de FAO/OMS 2001
+/// sin su hora de caminata (sedentario 1,46; de pie 8 h, 1,57). Sentado es el
+/// piso de lo medido con agua doblemente marcada (Black 1996: 1,4–1,5).
 enum DailyMovement {
-  seated('Casi todo sentado', 'Estudio, oficina o casa. Menos de 5.000 pasos', 1.40),
-  some('Algo de movimiento', 'Caminas un rato cada día. 5.000 a 10.000 pasos', 1.50),
-  onFeet('De pie o caminando', 'Buena parte del día. Más de 10.000 pasos', 1.65),
-  physical('Trabajo físico', 'Cargar, construir o limpiar durante horas', 1.85);
+  seated('Casi todo sentado', 'Estudio, oficina o casa', 1.40),
+  some('Algo de movimiento', 'Te levantas seguido, haces tareas de la casa', 1.45),
+  onFeet('Mucho tiempo de pie', 'Atención al público, cocina, docencia', 1.55),
+  physical('Trabajo físico', 'Cargar, construir o limpiar durante horas', 1.80);
 
   const DailyMovement(this.label, this.description, this.factor);
 
@@ -68,7 +75,7 @@ enum DailyMovement {
   final double factor;
 }
 
-/// Entrenamiento habitual: veces por semana y minutos de cada sesión.
+/// Actividad que se repite cada semana: veces por semana y minutos de cada sesión.
 class Training {
   const Training(this.perWeek, this.minutes);
 

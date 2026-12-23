@@ -28,7 +28,7 @@ class _SetupScreenState extends State<SetupScreen> {
   int? _height, _age;
   Sex? _sex;
   DailyMovement? _movement;
-  Training _strength = Training.none, _cardio = Training.none;
+  Training _walking = Training.none, _strength = Training.none, _cardio = Training.none;
 
   @override
   void initState() {
@@ -38,6 +38,7 @@ class _SetupScreenState extends State<SetupScreen> {
     _age = body?.age;
     _sex = body?.sex;
     _movement = body?.movement;
+    _walking = body?.walking ?? Training.none;
     _strength = body?.strength ?? Training.none;
     _cardio = body?.cardio ?? Training.none;
   }
@@ -50,6 +51,7 @@ class _SetupScreenState extends State<SetupScreen> {
       age: age,
       heightCm: height,
       movement: movement,
+      walking: _walking,
       strength: _strength,
       cardio: _cardio,
     );
@@ -68,6 +70,16 @@ class _SetupScreenState extends State<SetupScreen> {
   Widget build(BuildContext context) {
     final kg = _pickedKg ?? context.select((DayLogCubit c) => c.state.latestWeight);
     final body = _body;
+    // Promedio por día, para ver cuánto pesa cada actividad.
+    String hint(Training t, double perKgHour, String example, {bool steps = false}) {
+      if (t.perWeek == 0) return example;
+      final parts = [
+        if (steps) '${CalorieCalculator.walkingSteps(t)} pasos',
+        if (kg != null) '${CalorieCalculator.activityKcal(t, kg, perKgHour)} kcal',
+      ];
+      return parts.isEmpty ? example : '≈ ${parts.join(' y ')} por día';
+    }
+
     return AppleScaffold(
       title: 'Tus datos',
       previousPageTitle: widget.editing ? 'Perfil' : null,
@@ -139,7 +151,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const SectionHeader(title: 'Tu día, sin entrenar'),
+              const SectionHeader(title: 'Actividad: tu día normal'),
               GlassCard(
                 padding: EdgeInsets.zero,
                 child: Column(
@@ -152,14 +164,26 @@ class _SetupScreenState extends State<SetupScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const SectionHeader(title: 'Entrenamiento'),
+              const SectionHeader(title: 'Lo que sumas en la semana'),
               GlassCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
                     _ValueRow(
+                      key: const Key('setup-walking'),
+                      label: 'Caminatas',
+                      hint: hint(_walking, CalorieCalculator.walkingPerKgHour, 'Ida y vuelta a la facultad, al trabajo...', steps: true),
+                      value: _trainingLabel(_walking),
+                      onTap: () async {
+                        final v = await _pickTraining(context, 'Minutos por día, ida y vuelta', _walking, maxPerWeek: 7);
+                        if (v != null && mounted) setState(() => _walking = v);
+                      },
+                    ),
+                    const _Line(),
+                    _ValueRow(
                       key: const Key('setup-strength'),
                       label: 'Fuerza',
+                      hint: hint(_strength, CalorieCalculator.strengthPerKgHour, 'Pesas o máquinas, con los descansos'),
                       value: _trainingLabel(_strength),
                       onTap: () async {
                         final v = await _pickTraining(context, 'Fuerza', _strength);
@@ -170,6 +194,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     _ValueRow(
                       key: const Key('setup-cardio'),
                       label: 'Cardio o deporte',
+                      hint: hint(_cardio, CalorieCalculator.cardioPerKgHour, 'Correr, bici, fútbol...'),
                       value: _trainingLabel(_cardio),
                       onTap: () async {
                         final v = await _pickTraining(context, 'Cardio o deporte', _cardio);
@@ -220,9 +245,10 @@ class _Line extends StatelessWidget {
 }
 
 class _ValueRow extends StatelessWidget {
-  const _ValueRow({super.key, required this.label, required this.value, required this.onTap});
+  const _ValueRow({super.key, required this.label, this.hint, required this.value, required this.onTap});
 
   final String label;
+  final String? hint;
   final String? value;
   final VoidCallback onTap;
 
@@ -234,10 +260,21 @@ class _ValueRow extends StatelessWidget {
         onTap: onTap,
         pressedScale: 0.99,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 15, 12, 15),
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: hint == null ? 15 : 11),
           child: Row(
             children: [
-              Expanded(child: Text(label, style: AppText.body)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: AppText.body),
+                    if (hint != null) ...[
+                      const SizedBox(height: 2),
+                      Text(hint!, style: AppText.footnote.copyWith(fontSize: 12)),
+                    ],
+                  ],
+                ),
+              ),
               Text(
                 value ?? 'Elegir',
                 style: AppText.headline.copyWith(
@@ -308,7 +345,7 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = CalorieCalculator.cutGoals(body, kg);
     final spent = CalorieCalculator.tdee(body, kg);
-    final training = CalorieCalculator.trainingKcal(body, kg);
+    final active = CalorieCalculator.activeKcal(body, kg);
     Widget value(String label, String text, Color color) => Expanded(
           child: Column(
             children: [
@@ -327,7 +364,7 @@ class _PlanCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             spent > g.kcal
-                ? 'Gastas unas $spent al día${training == 0 ? '' : ' ($training por entrenar)'}. '
+                ? 'Gastas unas $spent al día${active == 0 ? '' : ' ($active por moverte)'}. '
                     'Son ${spent - g.kcal} menos, para perder grasa.'
                 : 'Es lo que gastas al día: no conviene bajar más.',
             style: AppText.footnote,
@@ -372,10 +409,10 @@ Future<double?> _pickWeight(BuildContext context, double initial) async {
 
 String _trainingLabel(Training t) => t.perWeek == 0 ? 'No hago' : '${t.perWeek} × ${t.minutes} min';
 
-/// Veces por semana y minutos por sesión, con los descansos incluidos.
-Future<Training?> _pickTraining(BuildContext context, String title, Training t) async {
+/// Veces por semana y minutos de cada una.
+Future<Training?> _pickTraining(BuildContext context, String title, Training t, {int maxPerWeek = 14}) async {
   final v = await _showWheels(context, title, [
-    (count: 15, initial: t.perWeek == 0 ? 3 : t.perWeek, label: (i) => i == 0 ? 'No hago' : '$i por sem.'),
+    (count: maxPerWeek + 1, initial: t.perWeek == 0 ? 3 : t.perWeek, label: (i) => i == 0 ? 'No hago' : '$i por sem.'),
     (count: 36, initial: (t.perWeek == 0 ? 60 : t.minutes) ~/ 5 - 1, label: (i) => '${(i + 1) * 5} min'),
   ]);
   if (v == null) return null;

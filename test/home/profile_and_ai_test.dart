@@ -40,8 +40,8 @@ void main() {
     });
 
     test('metas de definición según el cuerpo', () {
-      BodyProfile body(Sex sex, DailyMovement m, {int age = 30, int cm = 180, Training strength = Training.none}) =>
-          BodyProfile(sex: sex, age: age, heightCm: cm, movement: m, strength: strength);
+      BodyProfile body(Sex sex, DailyMovement m, {int age = 30, int cm = 180, Training walking = Training.none, Training strength = Training.none}) =>
+          BodyProfile(sex: sex, age: age, heightCm: cm, movement: m, walking: walking, strength: strength);
       // Mifflin-St Jeor: 10×80 + 6,25×180 − 5×30 + 5 = 1780; × 1,40 = 2492.
       final b = body(Sex.male, DailyMovement.seated);
       expect(CalorieCalculator.tdee(b, 80), 2490);
@@ -52,14 +52,20 @@ void main() {
 
       // Fuerza 5 × 75 min: 6,25 h × 80 kg × 2,1 / 7 días = 150 por día.
       final gym = body(Sex.male, DailyMovement.seated, strength: const Training(5, 75));
-      expect(CalorieCalculator.trainingKcal(gym, 80), 150);
+      expect(CalorieCalculator.activeKcal(gym, 80), 150);
       expect(CalorieCalculator.tdee(gym, 80), 2640);
       // Dentro del error (±246) de la ecuación oficial de EE. UU. y Canadá
       // (2023) para un hombre "inactivo", que es donde cae: 1,48 × basal.
       expect(2640, closeTo(753.07 - 10.83 * 30 + 6.5 * 180 + 14.1 * 80, 246));
 
+      // A la facultad 3 veces, 25 min de ida y 25 de vuelta: 150 min por semana.
+      const walk = Training(3, 50);
+      expect(CalorieCalculator.walkingSteps(walk), 2400);
+      expect(CalorieCalculator.activeKcal(body(Sex.male, DailyMovement.seated, walking: walk), 80), 53);
+
       // Los datos del cuerpo se guardan y se leen iguales.
-      expect(BodyProfile.fromJson(gym.toJson())!.toJson(), gym.toJson());
+      final all = body(Sex.male, DailyMovement.some, walking: walk, strength: const Training(5, 75));
+      expect(BodyProfile.fromJson(all.toJson())!.toJson(), all.toJson());
       expect(BodyProfile.fromJson({'sex': 'male'}), isNull);
 
       // Cualquier cuerpo que dejan elegir las ruedas da metas coherentes.

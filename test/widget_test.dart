@@ -55,6 +55,7 @@ void main() {
         await tester.pumpAndSettle();
         await spin(tester, 'setup-strength', 0);
         expect(find.text('3 × 60 min'), findsOneWidget);
+        expect(find.text('≈ 63 kcal por día'), findsOneWidget); // 70 kg × 3 h × 2,1 / 7 = 63
       }
     }
 
@@ -110,13 +111,13 @@ void main() {
       expect(find.text('66,0 kg · 175 cm · 25 años · Casi todo sentado'), findsOneWidget);
       await tester.tap(find.byKey(const Key('edit-body')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('De pie o caminando'));
-      await tester.tap(find.text('De pie o caminando'));
+      await tester.ensureVisible(find.text('Mucho tiempo de pie'));
+      await tester.tap(find.text('Mucho tiempo de pie'));
       await tester.pumpAndSettle();
       final before = (await LocalProfileRepository().load()).goals.kcal;
       await save(tester);
       expect((await LocalProfileRepository().load()).goals.kcal, greaterThan(before));
-      expect(find.textContaining('De pie o caminando'), findsOneWidget);
+      expect(find.textContaining('Mucho tiempo de pie'), findsOneWidget);
     });
 
     testWidgets('"Ahora no" entra al Diario y no vuelve a preguntar', (tester) async {
